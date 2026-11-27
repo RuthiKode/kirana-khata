@@ -28,7 +28,8 @@
   .foot { position: absolute; bottom: 28px; left: 80px; right: 80px; display: flex; justify-content: space-between; font-size: 16px; color: #6b6457; }
   .title { background: #c2410c; color: #fff; }
   .title .kicker, .title b { color: #ffedd5; }
-  .title p { font-size: 30px; }
+  .title p { font-size: 26px; margin: 10px 0; }
+  .title h1 { font-size: 64px; }
   table { border-collapse: collapse; width: 100%; font-size: 20px; }
   td, th { border-bottom: 1px solid #e7dfcf; padding: 10px 8px; text-align: left; vertical-align: top; }
   th { color: #6b6457; font-weight: 600; }
@@ -38,6 +39,11 @@
   .dense .card p { font-size: 19px; }
   .dense table { font-size: 18px; }
   .dense td, .dense th { padding: 8px 6px; }
+  .xdense { padding: 48px 70px; }
+  .xdense h2 { font-size: 34px; margin-bottom: 14px; }
+  .xdense table { font-size: 16px; }
+  .xdense td, .xdense th { padding: 6px 6px; }
+  .xdense p, .xdense li { font-size: 18px; margin-bottom: 6px; }
 </style>
 </head>
 <body>
@@ -48,7 +54,9 @@
   <p>A voice-first udhaar (credit) ledger for India's kirana shopkeepers.<br>
   The shopkeeper says one sentence in their own language, and the entry is written and read back.</p>
   <p class="quote" style="color:#1d1b16">"Ramesh ne 200 udhaar liye." → "Ramesh, ₹200 udhaar likha. Ab kul ₹650 baaki hai."</p>
-  <div class="foot" style="color:#ffedd5"><span>Team Kanyarasi</span><span>github.com/RuthiKode/kirana-khata</span></div>
+  <p style="font-size:22px">Live demo: https://kirana-khata-eta.vercel.app<br>
+  Code: https://github.com/RuthiKode/kirana-khata</p>
+  <div class="foot" style="color:#ffedd5"><span>Team Kanyarasi</span><span>Built for India Runs on Voice, 2026</span></div>
 </section>
 
 <section class="slide">
@@ -88,7 +96,7 @@
   <div class="foot"><span>Kirana Khata</span><span>Solution</span></div>
 </section>
 
-<section class="slide">
+<section class="slide dense">
   <p class="kicker">1 · Working prototype</p>
   <h2>Six languages, any script, no keys.</h2>
   <div class="cols">
@@ -106,7 +114,7 @@
       <p>2. Our rules transliterate Indic scripts and find the intent, amount and customer.</p>
       <p>3. The ledger updates and the reply is spoken back in the same language.</p>
       <p>4. Optional: a Claude model handles sentences the rules can't parse, only if a key is set.</p>
-      <p class="small">Node.js with no dependencies, a JSON file for the ledger, one-command Docker. 12 automated tests.</p>
+      <p class="small">Node.js with no dependencies, a JSON file for the ledger, one-command Docker, 12 automated test groups run on every push. Try it: https://kirana-khata-eta.vercel.app</p>
     </div>
   </div>
   <div class="foot"><span>Kirana Khata</span><span>Prototype</span></div>
@@ -114,7 +122,7 @@
 
 <section class="slide">
   <p class="kicker">2 · Who it is for</p>
-  <h2>Kirana shopkeepers: millions of shops, most still on paper.</h2>
+  <h2>Kirana shopkeepers: about 13 million shops, most still on paper.</h2>
   <div class="cols">
     <div>
       <ul>
@@ -124,26 +132,55 @@
       </ul>
     </div>
     <div class="card">
-      <h3>How many</h3>
-      <p>India has <b>millions of kirana stores</b>, the most common kind of shop in the country, and many sell on credit every day.</p>
-      <p>Even a small share of them is <b>hundreds of thousands of shopkeepers</b> who have never used a bookkeeping app.</p>
-      <p class="small">We will confirm the exact store count from a published source before the finale.</p>
+      <h3>Why they need it</h3>
+      <p>About <b>1 in 3 kirana customers</b> regularly buy on store credit (Flourish Ventures, 2022 survey; small sample, so indicative).</p>
+      <p>Shopkeepers already want a digital khata: typed ledger apps report <b>5–8 million merchants</b>. But typing still leaves out the shopkeeper who is busy at the counter or not comfortable with English menus.</p>
     </div>
   </div>
   <div class="foot"><span>Kirana Khata</span><span>Users</span></div>
 </section>
 
 <section class="slide dense">
+  <p class="kicker">2 · Addressable market</p>
+  <h2>13 million shops; we start with the half that speak Hindi or Telugu.</h2>
+  <table>
+    <tr><th></th><th>Size</th><th>How we got it</th></tr>
+    <tr><td><b>Total: kirana stores in India</b></td><td>~13 million</td><td>Invest India: ~13M kirana and neighbourhood stores. INFORMS: 12.79M traditional grocery stores in 2021.</td></tr>
+    <tr><td><b>Serviceable: Hindi and Telugu regions</b></td><td>~6.5 million</td><td>Census 2011: Hindi 43.6% + Telugu 6.7% of speakers ≈ 50%. <i>Assumption:</i> stores are spread like the population.</td></tr>
+    <tr><td><b>Our 18-month target</b></td><td>50,000 shops</td><td><i>Target:</i> under 1% of the serviceable market, reached through distributors and customer reminders (see launch plan).</td></tr>
+    <tr><td><b>Revenue, illustrative</b></td><td>~₹5 lakh / month</td><td><i>Assumption:</i> 10% of 50,000 shops pay ₹99 a month for premium reports and automatic reminders. The core ledger stays free.</td></tr>
+  </table>
+  <p class="small">Marathi, Tamil and Bengali already work in the prototype, which grows the serviceable market as we expand. Sources are on the last slide.</p>
+  <div class="foot"><span>Kirana Khata</span><span>Market</span></div>
+</section>
+
+<section class="slide dense">
+  <p class="kicker">2 · Competition</p>
+  <h2>Why voice wins where the notebook and typing apps don't</h2>
+  <table>
+    <tr><th></th><th>Paper notebook</th><th>Typed ledger apps (Khatabook, OkCredit)</th><th>Kirana Khata</th></tr>
+    <tr><td><b>How an entry is made</b></td><td>Write by hand</td><td>Open the app, find the customer, type the amount, tap through screens</td><td><b>Say one sentence</b></td></tr>
+    <tr><td><b>Hands busy at the counter</b></td><td>Hard</td><td>Hard</td><td><b>Works</b></td></tr>
+    <tr><td><b>Language</b></td><td>Any</td><td>Translated menus; typing names and numbers</td><td><b>Speak Hindi, Telugu, Marathi, Tamil, Bengali or a mix</b></td></tr>
+    <tr><td><b>Checks for mistakes</b></td><td>None</td><td>Shown on screen</td><td><b>Read aloud, plus asks about similar names and large amounts</b></td></tr>
+    <tr><td><b>Reminders</b></td><td>Awkward in person</td><td>Yes</td><td><b>Yes, by voice command, in the customer's language</b></td></tr>
+  </table>
+  <p>Typed apps proved shopkeepers want a digital khata. We make it as easy as talking, and we could also work alongside them as a voice front-end.</p>
+  <div class="foot"><span>Kirana Khata</span><span>Competition</span></div>
+</section>
+
+<section class="slide dense xdense">
   <p class="kicker">3 · What it depends on</p>
   <h2>Every dependency has a fallback, and the core needs no paid service.</h2>
   <table>
-    <tr><th>Dependency</th><th>Used for</th><th>If it gets costly or stops working</th></tr>
-    <tr><td><b>Browser speech service</b>: Google cloud speech (Chrome) or Microsoft (Edge), through the Web Speech API</td><td>Speech to text in hi-IN, te-IN, mr-IN, ta-IN, bn-IN, en-IN. Free, no key, needs internet.</td><td>The typing box always works. Next step: switch to open Indic speech models (for example AI4Bharat) or the government's Bhashini platform, behind the same <code>/api/command</code>.</td></tr>
-    <tr><td><b>Browser speech synthesis</b></td><td>Reading replies aloud. Free.</td><td>Replies are shown in large text when there's no voice for a language. Could switch to open Indic text-to-speech models.</td></tr>
-    <tr><td><b>Claude (optional)</b></td><td>Only for sentences the rules can't parse.</td><td>Off by default. Without a key, the rules handle every core flow, so cost and outages don't affect the product.</td></tr>
-    <tr><td><b>WhatsApp and SMS links</b></td><td>Reminders, sent from the shopkeeper's own phone.</td><td>No API and no per-message cost. SMS is the fallback when WhatsApp isn't available.</td></tr>
-    <tr><td><b>Hosting</b></td><td>A tiny Node server and a JSON file.</td><td>Runs on any ₹0–₹500 a month server, or on-device later.</td></tr>
+    <tr><th>Dependency</th><th>Used for</th><th>Cost today</th><th>If it gets costly or stops working</th></tr>
+    <tr><td><b>Browser speech service</b>: Google (Chrome) or Microsoft (Edge) cloud speech, through the Web Speech API</td><td>Speech to text in hi-IN, te-IN, mr-IN, ta-IN, bn-IN, en-IN. Needs internet.</td><td>₹0, no key</td><td>The typing box always works. Switch behind the same <code>/api/command</code> to Sarvam speech-to-text (₹30 per hour of audio), Google Cloud Speech-to-Text (~$0.016 per minute), or free options: the government's Bhashini platform or self-hosted AI4Bharat IndicConformer.</td></tr>
+    <tr><td><b>Browser speech synthesis</b></td><td>Reading replies aloud</td><td>₹0</td><td>Replies are shown in large text when there's no voice for a language. Could switch to open or paid Indic text-to-speech.</td></tr>
+    <tr><td><b>Claude (optional)</b></td><td>Only sentences the rules can't parse</td><td>₹0 (off by default)</td><td>The rules handle every core flow without it, so its cost or outages never block the product.</td></tr>
+    <tr><td><b>WhatsApp / SMS links</b></td><td>Reminders from the shopkeeper's own phone</td><td>₹0, no API</td><td>SMS is the fallback when WhatsApp isn't available.</td></tr>
+    <tr><td><b>Hosting</b></td><td>Small Node server + JSON file</td><td>₹0 (free tier)</td><td>Runs on any ₹0–₹500 a month server, or on the phone later.</td></tr>
   </table>
+  <p><b>Worst-case cost per shop:</b> about 30 entries a day at about 4 seconds each is roughly 1 hour of audio a month. That's about <b>₹30 per shop per month</b> on Sarvam if the free browser speech went away, still well under the ₹99 premium price.</p>
   <div class="foot"><span>Kirana Khata</span><span>Dependencies</span></div>
 </section>
 
@@ -160,7 +197,7 @@
     </div>
     <div>
       <ul>
-        <li><b>Grow through customers:</b> every reminder ends with "sent with Kirana Khata", and customers are often shopkeepers themselves.</li>
+        <li><b>Grow through customers:</b> reminders will carry a short "sent with Kirana Khata" line, and customers are often shopkeepers themselves.</li>
         <li><b>Grow through distributors:</b> wholesalers and FMCG field agents visit hundreds of shops each week.</li>
         <li><b>Spread the word:</b> short demo videos in the local language on WhatsApp and YouTube.</li>
         <li><b>Business model:</b> the core ledger stays free. Later, monthly reports, and with the shopkeeper's consent, a credit history for small-business loans.</li>
@@ -180,7 +217,24 @@
     <li><b>Multiple shops and logins</b>, and voice-recorded proof for each entry to settle disputes.</li>
   </ul>
   <p class="quote">Bolo, likh gaya. Speak it, and it's written.</p>
-  <div class="foot"><span>Team Kanyarasi</span><span>github.com/RuthiKode/kirana-khata</span></div>
+  <p style="font-size:21px">Live demo: https://kirana-khata-eta.vercel.app · Code: https://github.com/RuthiKode/kirana-khata</p>
+  <div class="foot"><span>Team Kanyarasi</span><span>Round 3 continues this idea</span></div>
+</section>
+
+<section class="slide dense xdense">
+  <p class="kicker">Sources</p>
+  <h2>Where the numbers come from</h2>
+  <ul class="small">
+    <li>~13 million kirana and neighbourhood stores: Invest India, "Modernization of kirana stores in India", https://investindia.gov.in/team-india-blogs/modernization-kirana-stores-india</li>
+    <li>12.79 million traditional grocery stores in 2021: INFORMS, https://pubsonline.informs.org/do/10.1287/orms.2023.01.01/full/</li>
+    <li>About a third of kirana customers regularly use store credit (198-customer survey, 2022): Flourish Ventures, "Digitizing the Corner Shop: India", https://flourishventures.com/research/digitizing-the-corner-shop/india-spotlight/</li>
+    <li>Khatabook 8M+ merchants and OkCredit 5M+ active merchants (2020–21): TechCrunch, https://techcrunch.com/?p=1991180 and https://techcrunch.com/?p=1888997</li>
+    <li>Hindi 43.6% and Telugu 6.7% of speakers: Census of India 2011, language data.</li>
+    <li>Sarvam speech-to-text at ₹30 per hour: https://sarvam.ai/api-pricing. Google Cloud Speech-to-Text at ~$0.016 per minute: https://cloud.google.com/speech-to-text/pricing</li>
+    <li>AI4Bharat IndicConformer, open speech recognition for 22 Indian languages: https://aikosh.indiaai.gov.in/home/models/details/indic_conformer_model_for_asr.html</li>
+  </ul>
+  <p class="small">Market sizes on the market slide that are marked "assumption" or "target" are our own estimates, not sourced facts.</p>
+  <div class="foot"><span>Kirana Khata</span><span>Sources</span></div>
 </section>
 
 </body>

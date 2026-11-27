@@ -1,5 +1,7 @@
 # Kirana Khata · बोलकर खाता
 
+[![CI](https://github.com/RuthiKode/kirana-khata/actions/workflows/ci.yml/badge.svg)](https://github.com/RuthiKode/kirana-khata/actions/workflows/ci.yml)
+
 **A voice-first udhaar (credit) ledger for India's kirana shopkeepers.**
 
 A shopkeeper taps one button and says *"Ramesh ne 200 udhaar liye"*. The app records the credit, reads the new balance back in their language, and can send the customer a polite WhatsApp or SMS reminder. They don't need to type, use English or fill in a form.
@@ -7,6 +9,20 @@ A shopkeeper taps one button and says *"Ramesh ne 200 udhaar liye"*. The app rec
 Built for **India Runs on Voice**, the Scaler × Wispr Flow hackathon, in the *Livelihoods and small business* theme.
 
 **Live demo:** https://kirana-khata-eta.vercel.app. Open it in Chrome or Edge and allow the microphone. The demo ledger resets from time to time.
+
+![Kirana Khata main screen: language chips, a large mic button, example sentences, today's totals and the customer list](docs/screenshot.png)
+
+## Try it in 60 seconds
+
+1. Open https://kirana-khata-eta.vercel.app in Chrome or Edge, tap the orange mic and allow the microphone.
+2. With **हिंदी** selected, say **"Ramesh ne 200 udhaar liye"**. Ramesh's balance goes up and the reply is read aloud.
+3. Say **"Anil ne 100 udhaar liye"**. The app asks *which Anil?* Answer **"Sharma"**.
+4. Tap **తెలుగు** and say **"రమేష్ బాకీ ఎంత?"** (Ramesh baaki entha?). The answer comes back in Telugu.
+5. Say **"Lakshmi ko yaad dilao"** in Hindi, then tap **WhatsApp** to see the reminder message.
+
+No mic? Tap any "Try saying" chip, or type the sentence into the box. Both go through the same pipeline as speech.
+
+The pitch deck is in [docs/pitch-deck.pdf](docs/pitch-deck.pdf).
 
 ## Run it
 
