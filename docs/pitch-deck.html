@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kirana Khata — Pitch deck</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", "Nirmala UI", system-ui, sans-serif; color: #1d1b16; }
+  .slide {
+    width: 1280px; height: 720px; padding: 64px 80px;
+    page-break-after: always; break-after: page;
+    background: #fbf7ef; position: relative; overflow: hidden;
+  }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .kicker { color: #c2410c; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 18px; margin: 0 0 10px; }
+  h1 { font-size: 72px; margin: 0 0 12px; line-height: 1.05; }
+  h2 { font-size: 46px; margin: 0 0 28px; line-height: 1.1; }
+  p, li { font-size: 25px; line-height: 1.45; }
+  ul { margin: 0; padding-left: 28px; }
+  li { margin-bottom: 12px; }
+  b { color: #9a3412; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+  .card { background: #fff; border: 2px solid #e7dfcf; border-radius: 18px; padding: 22px 26px; }
+  .card h3 { margin: 0 0 10px; font-size: 26px; color: #c2410c; }
+  .card p, .card li { font-size: 21px; margin: 0 0 8px; }
+  .quote { font-size: 34px; font-weight: 700; background: #fff7ed; border-left: 8px solid #c2410c; padding: 16px 24px; margin: 18px 0; }
+  .foot { position: absolute; bottom: 28px; left: 80px; right: 80px; display: flex; justify-content: space-between; font-size: 16px; color: #6b6457; }
+  .title { background: #c2410c; color: #fff; }
+  .title .kicker, .title b { color: #ffedd5; }
+  .title p { font-size: 30px; }
+  table { border-collapse: collapse; width: 100%; font-size: 20px; }
+  td, th { border-bottom: 1px solid #e7dfcf; padding: 10px 8px; text-align: left; vertical-align: top; }
+  th { color: #6b6457; font-weight: 600; }
+  .small { font-size: 19px; color: #6b6457; }
+  .dense h2 { font-size: 40px; margin-bottom: 20px; }
+  .dense p, .dense li { font-size: 21px; margin-bottom: 8px; }
+  .dense .card p { font-size: 19px; }
+  .dense table { font-size: 18px; }
+  .dense td, .dense th { padding: 8px 6px; }
+</style>
+</head>
+<body>
+
+<section class="slide title">
+  <p class="kicker">India Runs on Voice · Livelihoods and small business</p>
+  <h1>Kirana Khata<br>बोलकर खाता</h1>
+  <p>A voice-first udhaar (credit) ledger for India's kirana shopkeepers.<br>
+  The shopkeeper says one sentence in their own language, and the entry is written and read back.</p>
+  <p class="quote" style="color:#1d1b16">"Ramesh ne 200 udhaar liye." → "Ramesh, ₹200 udhaar likha. Ab kul ₹650 baaki hai."</p>
+  <div class="foot" style="color:#ffedd5"><span>Team Kanyarasi</span><span>github.com/RuthiKode/kirana-khata</span></div>
+</section>
+
+<section class="slide">
+  <p class="kicker">1 · Problem</p>
+  <h2>Credit is how kirana stores keep customers, and it lives in a paper notebook.</h2>
+  <ul>
+    <li>Neighbourhood shops sell on <b>udhaar</b> to regular customers and write each entry in a notebook.</li>
+    <li>Entries get lost or smudged, balances are <b>disputed</b>, and asking for money back is <b>awkward</b>.</li>
+    <li>Bookkeeping apps expect <b>typing, English menus and forms</b>. That doesn't work for a shopkeeper serving a queue with busy hands, who thinks in Hindi or Telugu.</li>
+    <li>So the money owed to the shop is the money it tracks worst.</li>
+  </ul>
+  <div class="foot"><span>Kirana Khata</span><span>Problem</span></div>
+</section>
+
+<section class="slide dense">
+  <p class="kicker">1 · Solution</p>
+  <h2>Speak the entry. Hear it back. Remind with one sentence.</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li><b>Record:</b> "Ramesh ne 200 udhaar liye" or "Sunita ne 500 diye".</li>
+        <li><b>Ask:</b> "Ramesh ka kitna baaki hai?" or "Is hafte kisse paisa lena hai?"</li>
+        <li><b>Remind:</b> "Lakshmi ko yaad dilao" opens a polite WhatsApp or SMS message in the shopkeeper's language.</li>
+        <li><b>Close the day:</b> "Aaj ka hisaab" gives today's credit, collections and total due.</li>
+        <li><b>Fix mistakes:</b> "Wapas karo" undoes the last entry.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Built so a wrong entry is never saved quietly</h3>
+      <p>• Every entry is repeated aloud.</p>
+      <p>• If two customers share a name, the app asks "Anil Kumar ya Anil Sharma?"</p>
+      <p>• Amounts above ₹10,000 need a spoken "haan".</p>
+      <p>• An unknown name gets "Naya grahak jodna hai?"</p>
+      <p>• If the app doesn't understand, nothing is saved and it asks the shopkeeper to say it again.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Kirana Khata</span><span>Solution</span></div>
+</section>
+
+<section class="slide">
+  <p class="kicker">1 · Working prototype</p>
+  <h2>Six languages, any script, no keys.</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li>Works in <b>Hindi, Telugu, Marathi, Tamil, Bengali and English</b>, including Hinglish.</li>
+        <li>Understands amounts as digits or words: "200", "do sau", "rendu vandalu", "இருநூறு".</li>
+        <li>Matches names across scripts, so <b>Ramesh = रमेश = రమేష్</b>.</li>
+        <li>Replies in the same language, in that language's own script, and speaks them aloud.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>How it works</h3>
+      <p>1. The browser turns speech into text with the Web Speech API.</p>
+      <p>2. Our rules transliterate Indic scripts and find the intent, amount and customer.</p>
+      <p>3. The ledger updates and the reply is spoken back in the same language.</p>
+      <p>4. Optional: a Claude model handles sentences the rules can't parse, only if a key is set.</p>
+      <p class="small">Node.js with no dependencies, a JSON file for the ledger, one-command Docker. 12 automated tests.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Kirana Khata</span><span>Prototype</span></div>
+</section>
+
+<section class="slide">
+  <p class="kicker">2 · Who it is for</p>
+  <h2>Kirana shopkeepers: millions of shops, most still on paper.</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li><b>Primary user:</b> the owner of a small neighbourhood shop, often aged 25–60, with a basic Android phone. Many have limited English and little typing habit.</li>
+        <li><b>Secondary users:</b> their regular customers, who get clear balances and polite reminders, and family members who share the counter.</li>
+        <li><b>Where:</b> towns and city neighbourhoods across India, starting with Hindi- and Telugu-speaking areas.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>How many</h3>
+      <p>India has <b>millions of kirana stores</b>, the most common kind of shop in the country, and many sell on credit every day.</p>
+      <p>Even a small share of them is <b>hundreds of thousands of shopkeepers</b> who have never used a bookkeeping app.</p>
+      <p class="small">We will confirm the exact store count from a published source before the finale.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Kirana Khata</span><span>Users</span></div>
+</section>
+
+<section class="slide dense">
+  <p class="kicker">3 · What it depends on</p>
+  <h2>Every dependency has a fallback, and the core needs no paid service.</h2>
+  <table>
+    <tr><th>Dependency</th><th>Used for</th><th>If it gets costly or stops working</th></tr>
+    <tr><td><b>Browser Web Speech API</b> (Chrome or Edge)</td><td>Speech to text in hi-IN, te-IN, mr-IN, ta-IN, bn-IN, en-IN. Free.</td><td>The typing box always works. Next step: switch to open Indic speech models (for example AI4Bharat) or the government's Bhashini platform, behind the same <code>/api/command</code>.</td></tr>
+    <tr><td><b>Browser speech synthesis</b></td><td>Reading replies aloud. Free.</td><td>Replies are shown in large text when there's no voice for a language. Could switch to open Indic text-to-speech models.</td></tr>
+    <tr><td><b>Claude (optional)</b></td><td>Only for sentences the rules can't parse.</td><td>Off by default. Without a key, the rules handle every core flow, so cost and outages don't affect the product.</td></tr>
+    <tr><td><b>WhatsApp and SMS links</b></td><td>Reminders, sent from the shopkeeper's own phone.</td><td>No API and no per-message cost. SMS is the fallback when WhatsApp isn't available.</td></tr>
+    <tr><td><b>Hosting</b></td><td>A tiny Node server and a JSON file.</td><td>Runs on any ₹0–₹500 a month server, or on-device later.</td></tr>
+  </table>
+  <div class="foot"><span>Kirana Khata</span><span>Dependencies</span></div>
+</section>
+
+<section class="slide dense">
+  <p class="kicker">4 · Launch plan</p>
+  <h2>Start with 20 shops, then let reminders bring in more.</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li><b>Weeks 1–4, pilot:</b> 10–20 kirana shops in two neighbourhoods, one Hindi and one Telugu. We set it up in person in 5 minutes using the shopkeeper's existing notebook.</li>
+        <li><b>Measure:</b> daily use after 4 weeks, seconds per entry compared with the notebook, correct on the first try in each language, and dues collected on time.</li>
+        <li><b>Fix:</b> what goes wrong in noisy shops, such as names, numbers and accents.</li>
+      </ul>
+    </div>
+    <div>
+      <ul>
+        <li><b>Grow through customers:</b> every reminder ends with "sent with Kirana Khata", and customers are often shopkeepers themselves.</li>
+        <li><b>Grow through distributors:</b> wholesalers and FMCG field agents visit hundreds of shops each week.</li>
+        <li><b>Spread the word:</b> short demo videos in the local language on WhatsApp and YouTube.</li>
+        <li><b>Business model:</b> the core ledger stays free. Later, monthly reports, and with the shopkeeper's consent, a credit history for small-business loans.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Kirana Khata</span><span>Launch</span></div>
+</section>
+
+<section class="slide">
+  <p class="kicker">Next</p>
+  <h2>What we'll build at the finale</h2>
+  <ul>
+    <li><b>Automatic language detection</b>, so there's no language button at all.</li>
+    <li><b>Offline-first Android app</b> that keeps entries on the phone and syncs when the network returns.</li>
+    <li><b>Indic speech models</b> tuned for noisy shops and local name spellings.</li>
+    <li><b>Multiple shops and logins</b>, and voice-recorded proof for each entry to settle disputes.</li>
+  </ul>
+  <p class="quote">Bolo, likh gaya. Speak it, and it's written.</p>
+  <div class="foot"><span>Team Kanyarasi</span><span>github.com/RuthiKode/kirana-khata</span></div>
+</section>
+
+</body>
+</html>
