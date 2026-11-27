@@ -1,0 +1,13 @@
+{
+  "name": "kirana-khata",
+  "version": "1.0.0",
+  "description": "A voice-first udhaar (credit) ledger for India's kirana shopkeepers.",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/parser.test.js"
+  },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}

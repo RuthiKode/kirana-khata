@@ -1,0 +1,91 @@
+# Kirana Khata · बोलकर खाता
+
+**A voice-first udhaar (credit) ledger for India's kirana shopkeepers.**
+
+A shopkeeper taps one button and says *"Ramesh ne 200 udhaar liye"*. The app records the credit, reads the new balance back in their language, and can send the customer a polite WhatsApp or SMS reminder. They don't need to type, use English or fill in a form.
+
+Built for **India Runs on Voice**, the Scaler × Wispr Flow hackathon, in the *Livelihoods and small business* theme.
+
+## Run it
+
+```bash
+docker compose up --build
+```
+
+Open **http://localhost:3000** in **Chrome or Edge** and allow the microphone.
+
+You don't need any keys or a `.env` file. Without Docker, run `node server.js` with Node 20 or newer. There are no dependencies to install.
+
+> Speech recognition uses the browser's Web Speech API, which works in Chrome and Edge on `localhost` or over HTTPS. In other browsers, type the sentence into the box under the mic instead.
+
+## What you can say
+
+| Language | Say | What happens |
+|---|---|---|
+| Hindi / Hinglish | `Ramesh ne 200 udhaar liye` | Adds ₹200 credit to Ramesh and speaks the new balance |
+| Hindi | `सुनीता ने 500 दिए` | Records a ₹500 payment from Sunita |
+| Telugu | `రమేష్ 200 అప్పు తీసుకున్నాడు` | Adds credit and replies in Telugu |
+| Telugu | `రమేష్ బాకీ ఎంత?` | Speaks Ramesh's balance |
+| Hindi | `Is hafte kisse paisa lena hai?` | Lists the 3 biggest dues |
+| Hindi | `Lakshmi ko yaad dilao` | Prepares a WhatsApp or SMS reminder in the shopkeeper's language |
+| Hindi | `Aaj ka hisaab` | Speaks today's credit, collections and total due |
+| Hindi | `Wapas karo` | Undoes the last entry |
+| Marathi, Tamil, Bengali, English | see the "Try saying" chips in the app | |
+
+Amounts work as digits or number words, for example `200`, `do sau`, `rendu vandalu`, `இருநூறு` or `two hundred`.
+
+### When things go wrong
+- **Two customers with the same name.** *"Anil ne 100 udhaar liye"* gets the reply "कौन से अनिल? अनिल कुमार या अनिल शर्मा?" Answer by voice or tap a name.
+- **Large amounts.** Anything over ₹10,000 needs a spoken *haan / avunu / yes* before it is saved.
+- **A new name.** *"Ravi ne 250 udhaar liye"* gets the reply "Ravi नया ग्राहक है। जोड़ दूँ?"
+- **Speech it can't understand.** Nothing is saved. The app shows what it heard and asks the shopkeeper to say it again.
+- **No voice for a language on the device.** The reply is shown in large text instead.
+
+## How it works
+
+```
+mic ──► Web Speech API (browser, hi-IN / te-IN / mr-IN / ta-IN / bn-IN / en-IN)
+          │ transcript in any script
+          ▼
+     POST /api/command ──► transliterate Indic scripts to Latin (src/translit.js)
+                             ├─ amount from digits or number words (src/numbers.js)
+                             ├─ intent + customer name rules (src/parser.js)
+                             ├─ optional AI fallback if a key is set (src/llm.js)
+                             └─ ledger update + reply in the same language (src/engine.js)
+          ▼
+   reply card + speechSynthesis reads it aloud
+```
+
+- **No keys needed.** Speech in and out happens in the browser, and understanding is done by rules in `src/`.
+- **Names match across scripts.** "Ramesh", "रमेश" and "రమేష్" reduce to the same consonant outline, so a customer is found whichever script the recogniser returns.
+- **Optional AI fallback.** Set `ANTHROPIC_API_KEY` to send sentences the rules couldn't parse to Claude. Without it, the app runs on its rules alone.
+- **Storage.** Data is kept in a JSON file at `data/khata.json`, which is created from `data/seed.json` on first run. **Reset demo data** in the footer restores the seed.
+
+## Project layout
+
+```
+server.js          HTTP server + JSON API (Node built-ins only)
+src/translit.js    Indic script → Latin, normalisation, name outlines
+src/numbers.js     Spoken numbers in 6 languages
+src/parser.js      Intents, keywords, name matching, yes/no
+src/engine.js      Conversation steps and ledger actions
+src/replies.js     Spoken replies in Hindi, Telugu, Marathi, Tamil, Bengali, English
+src/store.js       JSON-file ledger
+src/llm.js         Optional Claude fallback
+public/            Frontend (mic, reply card, customers, history)
+test/              node:test suite: run `npm test`
+```
+
+## API
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/api/state` | |
+| POST | `/api/command` | `{ "text": "Ramesh ne 200 udhaar liye", "lang": "hi", "pending": null }` |
+| POST | `/api/undo` | `{ "lang": "hi" }` |
+| POST | `/api/reset` | |
+
+## Limits of this prototype
+- The language is picked with one tap. The browser recogniser doesn't detect it automatically yet.
+- The ledger is for a single shop, with no login.
+- Reminders open WhatsApp or SMS with the message filled in. The shopkeeper presses send.

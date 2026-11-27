@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kirana Khata · बोलकर खाता</title>
+  <meta name="description" content="A voice-first udhaar ledger for India's kirana shopkeepers.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📒</text></svg>">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Kirana Khata <span class="sub">बोलकर खाता</span></h1>
+      <p class="shop" id="shop">…</p>
+    </div>
+    <span class="badge" id="aiBadge" title="The app understands speech with built-in rules. An AI fallback is used only if a key is set.">Rules · no key needed</span>
+  </header>
+
+  <main>
+    <section class="voice" aria-label="Speak to the ledger">
+      <div class="langs" id="langs" role="radiogroup" aria-label="Language you speak"></div>
+
+      <button class="mic" id="mic" aria-label="Tap and speak">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+      </button>
+      <p class="status" id="status">Tap the mic and speak</p>
+      <p class="heard" id="heard" aria-live="polite"></p>
+
+      <div class="reply" id="replyCard" hidden>
+        <p class="reply-text" id="reply" aria-live="assertive"></p>
+        <div class="choices" id="choices"></div>
+        <div class="links" id="links"></div>
+      </div>
+
+      <form class="typebox" id="typeForm">
+        <input id="typeInput" autocomplete="off" placeholder="…or type what you'd say">
+        <button type="submit">Send</button>
+      </form>
+
+      <div class="examples">
+        <span class="label">Try saying</span>
+        <div id="examples"></div>
+      </div>
+      <p class="note" id="voiceNote" hidden></p>
+    </section>
+
+    <section class="today" aria-label="Today">
+      <div><span class="k">Today's credit</span><b id="sCredit">₹0</b></div>
+      <div><span class="k">Collected today</span><b id="sCollected">₹0</b></div>
+      <div><span class="k">Total due</span><b id="sTotal">₹0</b></div>
+    </section>
+
+    <section class="panel" aria-label="Customers">
+      <h2>Customers <small>sorted by money due</small></h2>
+      <ul class="customers" id="customers"></ul>
+    </section>
+
+    <section class="panel" aria-label="Recent entries">
+      <h2>Recent entries <button class="ghost" id="undoBtn">↶ Undo last</button></h2>
+      <ul class="history" id="history"></ul>
+    </section>
+  </main>
+
+  <footer>
+    <span>Works in Chrome or Edge. Speech stays in your browser; entries are saved on this server.</span>
+    <button class="ghost small" id="resetBtn">Reset demo data</button>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

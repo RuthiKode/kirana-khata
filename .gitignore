@@ -1,0 +1,5 @@
+node_modules/
+.env
+data/khata.json
+.DS_Store
+.claude/
