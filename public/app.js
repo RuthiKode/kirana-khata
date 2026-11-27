@@ -26,6 +26,8 @@ const UI = {
   answer: { hi: 'जवाब दीजिए…', te: 'సమాధానం చెప్పండి…', mr: 'उत्तर द्या…', ta: 'பதில் சொல்லுங்கள்…', bn: 'উত্তর দিন…', en: 'Your answer…' },
   yes: { hi: 'हाँ', te: 'అవును', mr: 'हो', ta: 'ஆம்', bn: 'হ্যাঁ', en: 'Yes' },
   no: { hi: 'ना', te: 'వద్దు', mr: 'नाही', ta: 'வேண்டாம்', bn: 'না', en: 'No' },
+  notify: { hi: 'ग्राहक को WhatsApp भेजें', te: 'కస్టమర్‌కి WhatsApp పంపండి', mr: 'ग्राहकाला WhatsApp पाठवा', ta: 'வாடிக்கையாளருக்கு WhatsApp அனுப்பு', bn: 'গ্রাহককে WhatsApp পাঠান', en: 'Send customer a WhatsApp' },
+  receipt: { hi: 'आवाज़ की रसीद सेव हुई', te: 'వాయిస్ రసీదు సేవ్ అయింది', mr: 'आवाजाची पावती सेव्ह झाली', ta: 'குரல் ரசீது சேமிக்கப்பட்டது', bn: 'ভয়েস রসিদ সেভ হয়েছে', en: 'Voice receipt saved' },
 };
 
 const $ = (id) => document.getElementById(id);
@@ -52,15 +54,19 @@ async function api(path, body) {
   return res.json();
 }
 
-async function send(text, byVoice = false) {
+async function send(text, byVoice = false, audio = null) {
   text = text.trim();
   app.usedVoice = byVoice;
   if (!text) return;
   $('heard').textContent = `“${text}”`;
   setMic('busy');
   try {
-    const result = await api('/api/command', { text, lang: app.lang, pending: app.pending });
+    // When answering a follow-up ("haan", "Sharma"), the receipt is still the
+    // original sentence that named the customer and the amount.
+    const receiptAudio = app.pending ? app.pendingAudio : audio;
+    const result = await api('/api/command', { text, lang: app.lang, pending: app.pending, audio: receiptAudio || undefined });
     app.pending = result.status === 'pending' ? result.pending : null;
+    app.pendingAudio = app.pending ? receiptAudio : null;
     app.lastChangedCustomer = result.customerId || null;
     render(result.state);
     showReply(result);
@@ -90,7 +96,7 @@ function setupRecognition() {
   rec.maxAlternatives = 1;
 
   let finalText = '';
-  rec.onstart = () => { finalText = ''; app.micError = null; app.listening = true; setMic('listening'); };
+  rec.onstart = () => { finalText = ''; app.micError = null; app.listening = true; setMic('listening'); startRecording(); };
   rec.onresult = (e) => {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -104,14 +110,58 @@ function setupRecognition() {
     app.micError = e.error === 'not-allowed' || e.error === 'service-not-allowed'
       ? '🎤 Microphone blocked. Allow mic access in the address bar, or type below.'
       : null;
+    // Some phones can't share the mic between recognition and recording.
+    if (e.error === 'audio-capture') app.recordingOff = true;
   };
-  rec.onend = () => {
+  rec.onend = async () => {
     app.listening = false;
     setMic('idle');
-    if (finalText) send(finalText, true);
+    const audio = await stopRecording();
+    if (finalText) send(finalText, true, audio);
     else if (app.micError) $('status').textContent = app.micError;
   };
   return rec;
+}
+
+// ---------- Voice receipts ----------
+// While the browser recognises speech, we also record the same sentence, so it
+// can be played back later if a customer disputes an entry.
+
+async function startRecording() {
+  if (app.recordingOff || !window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) return;
+  try {
+    app.micStream = app.micStream || await navigator.mediaDevices.getUserMedia({ audio: true });
+    const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m));
+    const recorder = new MediaRecorder(app.micStream, type ? { mimeType: type, audioBitsPerSecond: 24000 } : undefined);
+    const chunks = [];
+    recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    recorder.start();
+    app.recorder = { recorder, chunks };
+  } catch {
+    app.recordingOff = true;
+  }
+}
+
+function stopRecording() {
+  const current = app.recorder;
+  app.recorder = null;
+  if (!current || current.recorder.state === 'inactive') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    current.recorder.onstop = () => {
+      const blob = new Blob(current.chunks, { type: current.recorder.mimeType || 'audio/webm' });
+      if (!blob.size || blob.size > 600 * 1024) return resolve(null);
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    };
+    current.recorder.stop();
+  });
+}
+
+function playReceipt(txId) {
+  window.speechSynthesis?.cancel();
+  new Audio(`/api/audio?id=${encodeURIComponent(txId)}`).play().catch(() => {});
 }
 
 function startListening() {
@@ -181,6 +231,14 @@ function showReply(result) {
   if (result.reminder) {
     links.append(link('WhatsApp', result.reminder.whatsapp, 'wa'), link('SMS', result.reminder.sms));
   }
+  if (result.notify) {
+    links.append(link(`📩 ${t('notify')}`, result.notify.whatsapp, 'wa'));
+  }
+  if (result.receipt && result.transactionId) {
+    const play = button(`▶ ${t('receipt')}`, () => playReceipt(result.transactionId));
+    play.className = 'receipt';
+    links.append(play);
+  }
 }
 
 function button(label, onClick) {
@@ -249,6 +307,13 @@ function render(state) {
     const when = document.createElement('span');
     when.className = 'when';
     when.textContent = new Date(tx.ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    if (tx.audio) {
+      const play = button('▶', () => playReceipt(tx.id));
+      play.className = 'ghost play';
+      play.title = 'Play the voice receipt for this entry';
+      play.setAttribute('aria-label', `Play voice receipt: ${tx.name} ${tx.amount}`);
+      when.prepend(play, ' ');
+    }
     li.append(what, when);
     hist.append(li);
   }

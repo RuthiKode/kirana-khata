@@ -21,6 +21,9 @@ const REPLIES = {
     newCustomer: (n) => `${n} नया ग्राहक है। जोड़ दूँ? हाँ या ना।`,
     cancelled: () => 'ठीक है, रद्द कर दिया।',
     yesOrNo: () => 'कृपया हाँ या ना बोलिए।',
+    receipt: (n, kind, a, b, shop) => (kind === 'credit'
+      ? `नमस्ते ${n} जी, आपके खाते में ${rs(a)} उधार लिखा गया। कुल बाकी ${rs(b)}। — ${shop}`
+      : `नमस्ते ${n} जी, आपसे ${rs(a)} मिले, धन्यवाद! बाकी ${rs(b)}। — ${shop}`),
     message: (n, b, shop) => `नमस्ते ${n} जी, आपका ${rs(b)} बाकी है। सुविधा हो तो चुका दीजिए। धन्यवाद! — ${shop}`,
   },
   te: {
@@ -40,6 +43,9 @@ const REPLIES = {
     newCustomer: (n) => `${n} కొత్త కస్టమర్. చేర్చాలా? అవును లేదా వద్దు.`,
     cancelled: () => 'సరే, రద్దు చేశాను.',
     yesOrNo: () => 'దయచేసి అవును లేదా వద్దు చెప్పండి.',
+    receipt: (n, kind, a, b, shop) => (kind === 'credit'
+      ? `నమస్తే ${n} గారు, మీ ఖాతాలో ${rs(a)} అప్పు రాశాము. మొత్తం బాకీ ${rs(b)}. — ${shop}`
+      : `నమస్తే ${n} గారు, మీ నుండి ${rs(a)} అందింది, ధన్యవాదాలు! ఇంకా బాకీ ${rs(b)}. — ${shop}`),
     message: (n, b, shop) => `నమస్తే ${n} గారు, మీ బాకీ ${rs(b)} ఉంది. వీలైనప్పుడు చెల్లించండి. ధన్యవాదాలు! — ${shop}`,
   },
   mr: {
@@ -59,6 +65,9 @@ const REPLIES = {
     newCustomer: (n) => `${n} नवीन ग्राहक आहे. जोडू का? हो किंवा नाही.`,
     cancelled: () => 'ठीक आहे, रद्द केले.',
     yesOrNo: () => 'कृपया हो किंवा नाही सांगा.',
+    receipt: (n, kind, a, b, shop) => (kind === 'credit'
+      ? `नमस्कार ${n}, तुमच्या खात्यात ${rs(a)} उधार लिहिले. एकूण बाकी ${rs(b)}. — ${shop}`
+      : `नमस्कार ${n}, तुमच्याकडून ${rs(a)} मिळाले, धन्यवाद! बाकी ${rs(b)}. — ${shop}`),
     message: (n, b, shop) => `नमस्कार ${n}, तुमचे ${rs(b)} बाकी आहेत. सोयीने भरा. धन्यवाद! — ${shop}`,
   },
   ta: {
@@ -78,6 +87,9 @@ const REPLIES = {
     newCustomer: (n) => `${n} புதிய வாடிக்கையாளர். சேர்க்கவா? ஆம் அல்லது வேண்டாம்.`,
     cancelled: () => 'சரி, ரத்து செய்தேன்.',
     yesOrNo: () => 'தயவுசெய்து ஆம் அல்லது வேண்டாம் சொல்லுங்கள்.',
+    receipt: (n, kind, a, b, shop) => (kind === 'credit'
+      ? `வணக்கம் ${n}, உங்கள் கணக்கில் ${rs(a)} கடன் எழுதப்பட்டது. மொத்த பாக்கி ${rs(b)}. — ${shop}`
+      : `வணக்கம் ${n}, உங்களிடமிருந்து ${rs(a)} வந்தது, நன்றி! மீதி பாக்கி ${rs(b)}. — ${shop}`),
     message: (n, b, shop) => `வணக்கம் ${n}, உங்கள் பாக்கி ${rs(b)}. வசதியாக செலுத்துங்கள். நன்றி! — ${shop}`,
   },
   bn: {
@@ -97,6 +109,9 @@ const REPLIES = {
     newCustomer: (n) => `${n} নতুন গ্রাহক। যোগ করব? হ্যাঁ বা না।`,
     cancelled: () => 'ঠিক আছে, বাতিল করলাম।',
     yesOrNo: () => 'হ্যাঁ বা না বলুন।',
+    receipt: (n, kind, a, b, shop) => (kind === 'credit'
+      ? `নমস্কার ${n}, আপনার খাতায় ${rs(a)} ধার লেখা হল। মোট বাকি ${rs(b)}। — ${shop}`
+      : `নমস্কার ${n}, আপনার থেকে ${rs(a)} পেলাম, ধন্যবাদ! বাকি ${rs(b)}। — ${shop}`),
     message: (n, b, shop) => `নমস্কার ${n}, আপনার ${rs(b)} বাকি আছে। সুবিধামতো দিয়ে দিন। ধন্যবাদ! — ${shop}`,
   },
   en: {
@@ -116,6 +131,9 @@ const REPLIES = {
     newCustomer: (n) => `${n} is a new customer. Add them? Yes or no.`,
     cancelled: () => 'Okay, cancelled.',
     yesOrNo: () => 'Please say yes or no.',
+    receipt: (n, kind, a, b, shop) => (kind === 'credit'
+      ? `Hello ${n}, ${rs(a)} has been added to your credit. Total due: ${rs(b)}. — ${shop}`
+      : `Hello ${n}, received ${rs(a)}, thank you! Still due: ${rs(b)}. — ${shop}`),
     message: (n, b, shop) => `Hello ${n}, ${rs(b)} is pending at our shop. Please pay when convenient. Thank you! — ${shop}`,
   },
 };

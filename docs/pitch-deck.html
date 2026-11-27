@@ -82,6 +82,7 @@
         <li><b>Remind:</b> "Lakshmi ko yaad dilao" opens a polite WhatsApp or SMS message in the shopkeeper's language.</li>
         <li><b>Close the day:</b> "Aaj ka hisaab" gives today's credit, collections and total due.</li>
         <li><b>Fix mistakes:</b> "Wapas karo" undoes the last entry.</li>
+        <li><b>Prove it:</b> every spoken entry is saved with a <b>voice receipt</b>, and the customer gets a WhatsApp confirmation.</li>
       </ul>
     </div>
     <div class="card">
@@ -94,6 +95,27 @@
     </div>
   </div>
   <div class="foot"><span>Kirana Khata</span><span>Solution</span></div>
+</section>
+
+<section class="slide">
+  <p class="kicker">1 · What's new: trust by voice</p>
+  <h2>Every entry is spoken, recorded and confirmed.</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li><b>Voice receipt.</b> While the shopkeeper speaks, the app also records that sentence and keeps it with the entry. Tap ▶ next to any entry to hear exactly what was said, and when.</li>
+        <li><b>Customer confirmation.</b> After each entry, one tap sends the customer a WhatsApp message in their language: "आपके खाते में ₹200 उधार लिखा गया। कुल बाकी ₹650।"</li>
+        <li><b>Undo removes both.</b> "Wapas karo" deletes the entry and its recording.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Why it matters</h3>
+      <p>The biggest pain with udhaar isn't writing it down. It's the argument later: "I never took that."</p>
+      <p>A notebook has handwriting and a typed app has a line of text. Kirana Khata has <b>the shopkeeper's own voice at the moment of sale</b>, and the customer has the confirmation on their own phone.</p>
+      <p>That makes disputes rare, and each confirmation carries the "📒 Kirana Khata" tag to the next shop.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Kirana Khata</span><span>Trust</span></div>
 </section>
 
 <section class="slide dense">
@@ -114,7 +136,7 @@
       <p>2. Our rules transliterate Indic scripts and find the intent, amount and customer.</p>
       <p>3. The ledger updates and the reply is spoken back in the same language.</p>
       <p>4. Optional: a Claude model handles sentences the rules can't parse, only if a key is set.</p>
-      <p class="small">Node.js with no dependencies, a JSON file for the ledger, one-command Docker, 12 automated test groups run on every push. Try it: https://kirana-khata-eta.vercel.app</p>
+      <p class="small">Node.js with no dependencies, a JSON file for the ledger, one-command Docker, 14 automated test groups run on every push. Try it: https://kirana-khata-eta.vercel.app</p>
     </div>
   </div>
   <div class="foot"><span>Kirana Khata</span><span>Prototype</span></div>
@@ -154,7 +176,7 @@
   <div class="foot"><span>Kirana Khata</span><span>Market</span></div>
 </section>
 
-<section class="slide dense">
+<section class="slide dense xdense">
   <p class="kicker">2 · Competition</p>
   <h2>Why voice wins where the notebook and typing apps don't</h2>
   <table>
@@ -163,6 +185,7 @@
     <tr><td><b>Hands busy at the counter</b></td><td>Hard</td><td>Hard</td><td><b>Works</b></td></tr>
     <tr><td><b>Language</b></td><td>Any</td><td>Translated menus; typing names and numbers</td><td><b>Speak Hindi, Telugu, Marathi, Tamil, Bengali or a mix</b></td></tr>
     <tr><td><b>Checks for mistakes</b></td><td>None</td><td>Shown on screen</td><td><b>Read aloud, plus asks about similar names and large amounts</b></td></tr>
+    <tr><td><b>Proof when a balance is disputed</b></td><td>Handwriting</td><td>A typed line</td><td><b>The shopkeeper's own recorded sentence, plus the WhatsApp confirmation the customer received</b></td></tr>
     <tr><td><b>Reminders</b></td><td>Awkward in person</td><td>Yes</td><td><b>Yes, by voice command, in the customer's language</b></td></tr>
   </table>
   <p>Typed apps proved shopkeepers want a digital khata. We make it as easy as talking, and we could also work alongside them as a voice front-end.</p>
@@ -178,7 +201,7 @@
     <tr><td><b>Browser speech synthesis</b></td><td>Reading replies aloud</td><td>₹0</td><td>Replies are shown in large text when there's no voice for a language. Could switch to open or paid Indic text-to-speech.</td></tr>
     <tr><td><b>Claude (optional)</b></td><td>Only sentences the rules can't parse</td><td>₹0 (off by default)</td><td>The rules handle every core flow without it, so its cost or outages never block the product.</td></tr>
     <tr><td><b>WhatsApp / SMS links</b></td><td>Reminders from the shopkeeper's own phone</td><td>₹0, no API</td><td>SMS is the fallback when WhatsApp isn't available.</td></tr>
-    <tr><td><b>Hosting</b></td><td>Small Node server + JSON file</td><td>₹0 (free tier)</td><td>Runs on any ₹0–₹500 a month server, or on the phone later.</td></tr>
+    <tr><td><b>Hosting and voice receipts</b></td><td>Small Node server, JSON ledger, short audio clips</td><td>₹0 (free tier)</td><td>A receipt is a few seconds of compressed audio, so thousands of them fit on any ₹0–₹500 a month server, or on the phone later.</td></tr>
   </table>
   <p><b>Worst-case cost per shop:</b> about 30 entries a day at about 4 seconds each is roughly 1 hour of audio a month. That's about <b>₹30 per shop per month</b> on Sarvam if the free browser speech went away, still well under the ₹99 premium price.</p>
   <div class="foot"><span>Kirana Khata</span><span>Dependencies</span></div>
@@ -197,7 +220,7 @@
     </div>
     <div>
       <ul>
-        <li><b>Grow through customers:</b> reminders will carry a short "sent with Kirana Khata" line, and customers are often shopkeepers themselves.</li>
+        <li><b>Grow through customers:</b> every reminder and confirmation the customer receives ends with "📒 Kirana Khata", and customers are often shopkeepers themselves.</li>
         <li><b>Grow through distributors:</b> wholesalers and FMCG field agents visit hundreds of shops each week.</li>
         <li><b>Spread the word:</b> short demo videos in the local language on WhatsApp and YouTube.</li>
         <li><b>Business model:</b> the core ledger stays free. Later, monthly reports, and with the shopkeeper's consent, a credit history for small-business loans.</li>
@@ -214,7 +237,7 @@
     <li><b>Automatic language detection</b>, so there's no language button at all.</li>
     <li><b>Offline-first Android app</b> that keeps entries on the phone and syncs when the network returns.</li>
     <li><b>Indic speech models</b> tuned for noisy shops and local name spellings.</li>
-    <li><b>Multiple shops and logins</b>, and voice-recorded proof for each entry to settle disputes.</li>
+    <li><b>Multiple shops and logins</b>, and voice receipts the customer can also play from their WhatsApp confirmation.</li>
   </ul>
   <p class="quote">Bolo, likh gaya. Speak it, and it's written.</p>
   <p style="font-size:21px">Live demo: https://kirana-khata-eta.vercel.app · Code: https://github.com/RuthiKode/kirana-khata</p>

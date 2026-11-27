@@ -160,3 +160,43 @@ test('Marathi, Tamil and Bengali examples from the app', async () => {
   assert.strictEqual(parse('இன்றைய கணக்கு').intent, 'summary');
   assert.strictEqual(parse('আজকের হিসাব').intent, 'summary');
 });
+
+test('customer confirmation message is ready to send after each entry', async () => {
+  store.reset();
+  const res = await engine.handle('Ramesh ne 200 udhaar liye', 'hi');
+  const msg = decodeURIComponent(res.notify.whatsapp.split('text=')[1]);
+  assert.match(msg, /₹200/);
+  assert.match(msg, /₹650/);
+  assert.match(msg, /Kirana Khata/);
+  const te = await engine.handle('సునీత 500 ఇచ్చింది', 'te');
+  assert.match(decodeURIComponent(te.notify.whatsapp), /ధన్యవాదాలు/);
+});
+
+test('voice receipts are stored, served and removed with undo', async () => {
+  store.reset();
+  const { server } = require('../server');
+  await new Promise((r) => server.listen(0, r));
+  const base = `http://localhost:${server.address().port}`;
+  try {
+    const fakeClip = Buffer.from('fake-opus-bytes').toString('base64');
+    const res = await fetch(`${base}/api/command`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text: 'Abdul ne 120 udhaar liye', lang: 'hi', audio: `data:audio/webm;codecs=opus;base64,${fakeClip}` }),
+    }).then((r) => r.json());
+    assert.strictEqual(res.receipt, true);
+    const clip = await fetch(`${base}/api/audio?id=${res.transactionId}`);
+    assert.strictEqual(clip.status, 200);
+    assert.strictEqual(clip.headers.get('content-type'), 'audio/webm');
+    assert.strictEqual(Buffer.from(await clip.arrayBuffer()).toString(), 'fake-opus-bytes');
+
+    // Not audio, or no such entry: refused.
+    assert.strictEqual(store.attachAudio(res.transactionId, 'data:text/html;base64,PGgxPg=='), false);
+    assert.strictEqual((await fetch(`${base}/api/audio?id=../../etc/passwd`)).status, 404);
+
+    await engine.handle('wapas karo', 'hi');
+    assert.strictEqual((await fetch(`${base}/api/audio?id=${res.transactionId}`)).status, 404);
+  } finally {
+    server.close();
+  }
+});

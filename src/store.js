@@ -38,7 +38,39 @@ function save() {
 function reset() {
   state = freshSeed();
   save();
+  fs.rmSync(AUDIO_DIR, { recursive: true, force: true });
   return state;
+}
+
+// ---------- Voice receipts ----------
+// The shopkeeper's own recorded sentence is kept next to each entry, so a
+// disputed balance can be settled by playing back what was said at the time.
+
+const AUDIO_DIR = path.join(DATA_DIR, 'audio');
+const AUDIO_TYPES = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3' };
+const MAX_AUDIO_BYTES = 600 * 1024;
+
+function attachAudio(txId, dataUrl) {
+  const tx = load().transactions.find((t) => t.id === txId);
+  const match = /^data:(audio\/[a-z0-9.+-]+)(?:;[^,]*)?;base64,(.+)$/i.exec(String(dataUrl || ''));
+  if (!tx || !match) return false;
+  const mime = match[1].toLowerCase();
+  const ext = AUDIO_TYPES[mime];
+  if (!ext) return false;
+  const bytes = Buffer.from(match[2], 'base64');
+  if (!bytes.length || bytes.length > MAX_AUDIO_BYTES) return false;
+  fs.mkdirSync(AUDIO_DIR, { recursive: true });
+  fs.writeFileSync(path.join(AUDIO_DIR, `${tx.id}.${ext}`), bytes);
+  tx.audio = mime;
+  save();
+  return true;
+}
+
+function audioFor(txId) {
+  const tx = load().transactions.find((t) => t.id === txId);
+  if (!tx || !tx.audio) return null;
+  const file = path.join(AUDIO_DIR, `${tx.id}.${AUDIO_TYPES[tx.audio]}`);
+  return fs.existsSync(file) ? { file, mime: tx.audio } : null;
 }
 
 function customers() {
@@ -75,6 +107,7 @@ function undoLast() {
   const idx = s.transactions.map((t) => !String(t.id).startsWith('seed-')).lastIndexOf(true);
   if (idx === -1) return null;
   const [removed] = s.transactions.splice(idx, 1);
+  if (removed.audio) fs.rmSync(path.join(AUDIO_DIR, `${removed.id}.${AUDIO_TYPES[removed.audio]}`), { force: true });
   save();
   return removed;
 }
@@ -112,4 +145,4 @@ function snapshot() {
   };
 }
 
-module.exports = { load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };
+module.exports = { attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };

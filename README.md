@@ -15,7 +15,7 @@ Built for **India Runs on Voice**, the Scaler × Wispr Flow hackathon, in the *L
 ## Try it in 60 seconds
 
 1. Open https://kirana-khata-eta.vercel.app in Chrome or Edge, tap the orange mic and allow the microphone.
-2. With **हिंदी** selected, say **"Ramesh ne 200 udhaar liye"**. Ramesh's balance goes up and the reply is read aloud.
+2. With **हिंदी** selected, say **"Ramesh ne 200 udhaar liye"**. Ramesh's balance goes up and the reply is read aloud. Tap **▶ Voice receipt** to hear your own sentence played back, or **📩 Send customer a WhatsApp** to see the confirmation Ramesh would get.
 3. Say **"Anil ne 100 udhaar liye"**. The app asks *which Anil?* Answer **"Sharma"**.
 4. Tap **తెలుగు** and say **"రమేష్ బాకీ ఎంత?"** (Ramesh baaki entha?). The answer comes back in Telugu.
 5. Say **"Lakshmi ko yaad dilao"** in Hindi, then tap **WhatsApp** to see the reminder message.
@@ -52,6 +52,15 @@ You don't need any keys or a `.env` file. Without Docker, run `node server.js` w
 
 Amounts work as digits or number words, for example `200`, `do sau`, `rendu vandalu`, `இருநூறு` or `two hundred`.
 
+### Trust: voice receipts and customer confirmations
+The biggest pain with udhaar is the argument later: "I never took that."
+
+- **Voice receipt.** While the browser recognises the sentence, the app also records it (MediaRecorder, a few KB of Opus audio). The clip is saved with the entry, and a ▶ button in *Recent entries* plays it back.
+- **Customer confirmation.** After each entry, one tap opens WhatsApp with a message in the shopkeeper's language, for example "नमस्ते रमेश जी, आपके खाते में ₹200 उधार लिखा गया। कुल बाकी ₹650।" Every confirmation and reminder ends with "📒 Kirana Khata".
+- **Undo removes both.** "Wapas karo" deletes the entry and its recording.
+- When you answer a follow-up question ("Sharma", "haan"), the receipt is still the original sentence that named the customer and amount.
+- Typed entries and example chips have no recording. Phones that can't share the mic between recognition and recording simply skip the receipt.
+
 ### When things go wrong
 - **Two customers with the same name.** *"Anil ne 100 udhaar liye"* gets the reply "कौन से अनिल? अनिल कुमार या अनिल शर्मा?" Answer by voice or tap a name.
 - **Large amounts.** Anything over ₹10,000 needs a spoken *haan / avunu / yes* before it is saved.
@@ -72,12 +81,13 @@ mic ──► Web Speech API (browser, hi-IN / te-IN / mr-IN / ta-IN / bn-IN / e
                              └─ ledger update + reply in the same language (src/engine.js)
           ▼
    reply card + speechSynthesis reads it aloud
+   + voice receipt saved (MediaRecorder clip → data/audio/) + WhatsApp confirmation link
 ```
 
 - **No keys needed.** Speech recognition goes through the browser's built-in speech service. Chrome sends audio to Google's speech servers and Edge to Microsoft's, so it needs internet but no key. Understanding is done by rules in `src/` on our own server.
 - **Names match across scripts.** "Ramesh", "रमेश" and "రమేష్" reduce to the same consonant outline, so a customer is found whichever script the recogniser returns.
 - **Optional AI fallback.** Set `ANTHROPIC_API_KEY` to send sentences the rules couldn't parse to Claude. Without it, the app runs on its rules alone.
-- **Storage.** Data is kept in a JSON file at `data/khata.json`, which is created from `data/seed.json` on first run. **Reset demo data** in the footer restores the seed.
+- **Storage.** Data is kept in a JSON file at `data/khata.json`, with voice receipts in `data/audio/`. The ledger file is created from `data/seed.json` on first run. **Reset demo data** in the footer restores the seed.
 
 ## Project layout
 
@@ -88,7 +98,7 @@ src/numbers.js     Spoken numbers in 6 languages
 src/parser.js      Intents, keywords, name matching, yes/no
 src/engine.js      Conversation steps and ledger actions
 src/replies.js     Spoken replies in Hindi, Telugu, Marathi, Tamil, Bengali, English
-src/store.js       JSON-file ledger
+src/store.js       JSON-file ledger + voice receipt clips
 src/llm.js         Optional Claude fallback
 public/            Frontend (mic, reply card, customers, history)
 test/              node:test suite: run `npm test`
@@ -99,7 +109,8 @@ test/              node:test suite: run `npm test`
 | Method | Path | Body |
 |---|---|---|
 | GET | `/api/state` | |
-| POST | `/api/command` | `{ "text": "Ramesh ne 200 udhaar liye", "lang": "hi", "pending": null }` |
+| POST | `/api/command` | `{ "text": "Ramesh ne 200 udhaar liye", "lang": "hi", "pending": null, "audio": "data:audio/webm;base64,…" }` (`audio` optional: the voice receipt) |
+| GET | `/api/audio?id=<entry id>` | Plays an entry's voice receipt |
 | POST | `/api/undo` | `{ "lang": "hi" }` |
 | POST | `/api/reset` | |
 

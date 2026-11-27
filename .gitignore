@@ -4,3 +4,4 @@ data/khata.json
 .DS_Store
 .claude/
 .vercel
+data/audio/

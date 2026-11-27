@@ -17,7 +17,12 @@ function nameIn(customer, lang) {
   return alias || customer.name;
 }
 
+// Every message a customer receives carries a small tag, so each reminder or
+// receipt also tells another shopkeeper about the app.
+const TAG = '\n📒 Kirana Khata';
+
 function reminderLinks(customer, message) {
+  message += TAG;
   const text = encodeURIComponent(message);
   const phone = (customer.phone || '').replace(/\D/g, '');
   return {
@@ -47,7 +52,9 @@ function apply(action, lang, { confirmed = false } = {}) {
   const tx = store.addTransaction(customer.id, action.kind, action.amount, action.text);
   const balance = store.balanceOf(customer.id);
   const reply = action.kind === 'credit' ? r.credit(name, action.amount, balance) : r.payment(name, action.amount, balance);
-  return { status: 'done', reply, customerId: customer.id, transactionId: tx.id };
+  // Customer confirmation: a ready-to-send WhatsApp/SMS so the customer has the record too.
+  const notify = reminderLinks(customer, r.receipt(name, action.kind, action.amount, balance, store.load().shop));
+  return { status: 'done', reply, customerId: customer.id, transactionId: tx.id, notify };
 }
 
 // Resolves "which customer?" for an action that names one.

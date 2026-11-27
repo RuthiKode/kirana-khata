@@ -25,7 +25,7 @@ function readBody(req) {
     let data = '';
     req.on('data', (chunk) => {
       data += chunk;
-      if (data.length > 100000) reject(new Error('too large'));
+      if (data.length > 1000000) reject(new Error('too large'));
     });
     req.on('end', () => {
       try { resolve(data ? JSON.parse(data) : {}); } catch { reject(new Error('bad json')); }
@@ -53,6 +53,8 @@ const routes = {
   'POST /api/command': async (body) => {
     const lang = LANGS.includes(body.lang) ? body.lang : 'hi';
     const result = await engine.handle(String(body.text || '').slice(0, 500), lang, body.pending || null);
+    // Voice receipt: keep the shopkeeper's recorded sentence with the new entry.
+    if (result.transactionId && body.audio) result.receipt = store.attachAudio(result.transactionId, body.audio);
     return { ...result, state: state() };
   },
   'POST /api/undo': async (body) => {
@@ -66,7 +68,16 @@ const routes = {
   },
 };
 
+function serveAudio(req, res) {
+  const id = new URL(req.url, 'http://x').searchParams.get('id') || '';
+  const audio = /^t[a-z0-9]+$/.test(id) ? store.audioFor(id) : null;
+  if (!audio) return send(res, 404, { error: 'no recording' });
+  res.writeHead(200, { 'content-type': audio.mime, 'cache-control': 'no-store' });
+  fs.createReadStream(audio.file).pipe(res);
+}
+
 async function handler(req, res) {
+  if (req.method === 'GET' && new URL(req.url, 'http://x').pathname === '/api/audio') return serveAudio(req, res);
   const key = `${req.method} ${new URL(req.url, 'http://x').pathname}`;
   const route = routes[key];
   if (!route) {
