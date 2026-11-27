@@ -102,7 +102,7 @@
     </div>
     <div class="card">
       <h3>How it works</h3>
-      <p>1. The browser turns speech into text with the Web Speech API.</p>
+      <p>1. The browser's speech service (Google or Microsoft cloud) turns speech into text. No key is needed.</p>
       <p>2. Our rules transliterate Indic scripts and find the intent, amount and customer.</p>
       <p>3. The ledger updates and the reply is spoken back in the same language.</p>
       <p>4. Optional: a Claude model handles sentences the rules can't parse, only if a key is set.</p>
@@ -138,7 +138,7 @@
   <h2>Every dependency has a fallback, and the core needs no paid service.</h2>
   <table>
     <tr><th>Dependency</th><th>Used for</th><th>If it gets costly or stops working</th></tr>
-    <tr><td><b>Browser Web Speech API</b> (Chrome or Edge)</td><td>Speech to text in hi-IN, te-IN, mr-IN, ta-IN, bn-IN, en-IN. Free.</td><td>The typing box always works. Next step: switch to open Indic speech models (for example AI4Bharat) or the government's Bhashini platform, behind the same <code>/api/command</code>.</td></tr>
+    <tr><td><b>Browser speech service</b>: Google cloud speech (Chrome) or Microsoft (Edge), through the Web Speech API</td><td>Speech to text in hi-IN, te-IN, mr-IN, ta-IN, bn-IN, en-IN. Free, no key, needs internet.</td><td>The typing box always works. Next step: switch to open Indic speech models (for example AI4Bharat) or the government's Bhashini platform, behind the same <code>/api/command</code>.</td></tr>
     <tr><td><b>Browser speech synthesis</b></td><td>Reading replies aloud. Free.</td><td>Replies are shown in large text when there's no voice for a language. Could switch to open Indic text-to-speech models.</td></tr>
     <tr><td><b>Claude (optional)</b></td><td>Only for sentences the rules can't parse.</td><td>Off by default. Without a key, the rules handle every core flow, so cost and outages don't affect the product.</td></tr>
     <tr><td><b>WhatsApp and SMS links</b></td><td>Reminders, sent from the shopkeeper's own phone.</td><td>No API and no per-message cost. SMS is the fallback when WhatsApp isn't available.</td></tr>

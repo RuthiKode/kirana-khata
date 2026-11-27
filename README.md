@@ -56,7 +56,7 @@ mic ──► Web Speech API (browser, hi-IN / te-IN / mr-IN / ta-IN / bn-IN / e
    reply card + speechSynthesis reads it aloud
 ```
 
-- **No keys needed.** Speech in and out happens in the browser, and understanding is done by rules in `src/`.
+- **No keys needed.** Speech recognition goes through the browser's built-in speech service. Chrome sends audio to Google's speech servers and Edge to Microsoft's, so it needs internet but no key. Understanding is done by rules in `src/` on our own server.
 - **Names match across scripts.** "Ramesh", "रमेश" and "రమేష్" reduce to the same consonant outline, so a customer is found whichever script the recogniser returns.
 - **Optional AI fallback.** Set `ANTHROPIC_API_KEY` to send sentences the rules couldn't parse to Claude. Without it, the app runs on its rules alone.
 - **Storage.** Data is kept in a JSON file at `data/khata.json`, which is created from `data/seed.json` on first run. **Reset demo data** in the footer restores the seed.
