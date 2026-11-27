@@ -19,6 +19,8 @@ function send(res, status, body, type = 'application/json; charset=utf-8') {
 }
 
 function readBody(req) {
+  // Vercel's runtime has already parsed the body; plain Node hasn't.
+  if (req.body !== undefined) return Promise.resolve(typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {});
   return new Promise((resolve, reject) => {
     let data = '';
     req.on('data', (chunk) => {
@@ -64,7 +66,7 @@ const routes = {
   },
 };
 
-const server = http.createServer(async (req, res) => {
+async function handler(req, res) {
   const key = `${req.method} ${new URL(req.url, 'http://x').pathname}`;
   const route = routes[key];
   if (!route) {
@@ -77,7 +79,9 @@ const server = http.createServer(async (req, res) => {
   } catch (err) {
     send(res, 400, { error: err.message });
   }
-});
+}
+
+const server = http.createServer(handler);
 
 if (require.main === module) {
   store.load();
@@ -87,4 +91,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { server };
+module.exports = { server, handler };
