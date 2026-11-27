@@ -32,6 +32,14 @@ test('amounts: digits and number words', () => {
   assert.strictEqual(amt('two hundred fifty'), 250);
   assert.strictEqual(amt('paanch hazaar'), 5000);
   assert.strictEqual(amt('kuch nahi'), null);
+  assert.strictEqual(amt('do sau'), 200);
+  assert.strictEqual(amt('200 ka udhaar likh do'), 200);
+  assert.strictEqual(amt('likh do 200'), 200);
+  assert.strictEqual(amt('kar do'), null);
+  assert.strictEqual(amt('Ramesh ka hisaab likh do'), null);
+  assert.strictEqual(amt('तीन सौ'), 300);
+  assert.strictEqual(amt('दो सौ रुपये'), 200);
+  assert.strictEqual(amt('sat sau'), 700);
 });
 
 test('intents in Hinglish, Devanagari, Telugu and English', () => {

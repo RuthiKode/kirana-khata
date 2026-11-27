@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests (parser, numbers, ledger flows)
+        run: npm test
+
+  docker:
+    # The same check the hackathon runs: fresh checkout, no .env, no keys.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose up
+        run: docker compose up --build -d
+      - name: Main screen is served on port 3000
+        run: |
+          for i in $(seq 1 30); do
+            curl -fs http://localhost:3000/ | grep -q "Kirana Khata" && break
+            sleep 2
+          done
+          curl -fs http://localhost:3000/ | grep -q "Kirana Khata"
+      - name: A spoken sentence is understood end to end
+        run: |
+          curl -fs -X POST http://localhost:3000/api/command \
+            -H 'content-type: application/json' \
+            -d '{"text":"Ramesh ne 200 udhaar liye","lang":"hi"}' | tee /dev/stderr | grep -q '"intent":"credit"'
+      - name: Logs
+        if: always()
+        run: docker compose logs
+      - name: Stop
+        if: always()
+        run: docker compose down

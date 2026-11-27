@@ -46,13 +46,33 @@ function splitCompound(token) {
   return [token];
 }
 
+// Number words that are also everyday words: "likh do" (write it), "so" (English),
+// "sat" (Hindi "saath"), "edu"/"aru" (Telugu verbs). They only count as numbers
+// when a "hundred/thousand" word sits next to them ("do sau", "so" after "do").
+const AMBIGUOUS_UNITS = normalizeSet(['do', 'sat', 'che', 'edu', 'aru', 'oru', 'nau', 'ath', 'tin', 'das']);
+const AMBIGUOUS_MULTIPLIERS = normalizeSet(['so', 'she']);
+
+function isMultiplier(token) {
+  return HUNDREDS.has(token) || THOUSANDS.has(token) || LAKHS.has(token);
+}
+
+function countsAsNumber(tokens, i) {
+  const token = tokens[i];
+  if (!isNumberWord(token)) return false;
+  if (AMBIGUOUS_UNITS.has(token)) return i + 1 < tokens.length && isMultiplier(tokens[i + 1]);
+  if (AMBIGUOUS_MULTIPLIERS.has(token)) return i > 0 && isNumberWord(tokens[i - 1]);
+  return true;
+}
+
 // Returns the first spoken amount in the token list, or null.
-function parseAmount(tokens) {
+function parseAmount(rawTokens) {
+  const tokens = rawTokens.flatMap(splitCompound);
   let total = 0;
   let current = 0;
   let seen = false;
-  for (const token of tokens.flatMap(splitCompound)) {
-    if (!isNumberWord(token)) {
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (!countsAsNumber(tokens, i)) {
       if (seen) break;
       continue;
     }
