@@ -6,7 +6,8 @@ const path = require('path');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const DATA_FILE = path.join(DATA_DIR, 'khata.json');
-const SEED_FILE = path.join(__dirname, '..', 'data', 'seed.json');
+// require() so serverless bundlers always ship the seed with the code.
+const SEED = require('../data/seed.json');
 
 let state = null;
 
@@ -22,7 +23,7 @@ function load() {
 }
 
 function freshSeed() {
-  const seed = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));
+  const seed = JSON.parse(JSON.stringify(SEED));
   const now = Date.now();
   // Seed entries are dated "yesterday" so today's summary starts clean.
   seed.transactions = seed.transactions.map((t, i) => ({ ...t, id: `seed-${i}`, ts: now - 86400000 - i * 3600000 }));
