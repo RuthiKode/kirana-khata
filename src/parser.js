@@ -67,10 +67,12 @@ function parse(text) {
   else if (hasAny(norm, KEYWORDS.dues)) intent = 'dues';
   else if (isQuestion) intent = 'balance';
 
-  const nameTokens = tokens
+  // Each word is tried with a case ending removed ("rameshki" -> "ramesh") and
+  // as spoken, so a name that merely ends like a suffix ("Abdulla") still matches.
+  const nameTokens = [...new Set(tokens
     .filter((t) => !isNumberWord(t) && t.length >= 2)
-    .map(stripSuffixes)
-    .filter((t) => !STOPWORDS.has(t) && !ALL_KEYWORDS.some((re) => re.test(t)) && skeleton(t).length >= 2);
+    .flatMap((t) => [stripSuffixes(t), t])
+    .filter((t) => !STOPWORDS.has(t) && !ALL_KEYWORDS.some((re) => re.test(t)) && skeleton(t).length >= 2))];
 
   return { intent, amount, norm, tokens, nameTokens };
 }

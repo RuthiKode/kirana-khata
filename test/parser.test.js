@@ -200,3 +200,10 @@ test('voice receipts are stored, served and removed with undo', async () => {
     server.close();
   }
 });
+
+test('a name that ends like a suffix still matches (Abdulla -> Abdul)', async () => {
+  store.reset();
+  const res = await engine.handle('अब्दुल्ला 300 उधार', 'hi');
+  assert.strictEqual(res.status, 'done', res.reply);
+  assert.strictEqual(res.customerId, 'c3');
+});
