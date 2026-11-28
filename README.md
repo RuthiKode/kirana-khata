@@ -8,6 +8,8 @@ A shopkeeper taps one button and says *"Ramesh ne 200 udhaar liye"*. The app rec
 
 Built for **India Runs on Voice**, the Scaler × Wispr Flow hackathon, in the *Livelihoods and small business* theme.
 
+**Demo video:** https://youtu.be/aYaDDDGqM0k (2½ min).
+
 **Live demo:** https://kirana-khata-eta.vercel.app. Open it in Chrome or Edge and allow the microphone. The demo ledger resets from time to time.
 
 ![Kirana Khata main screen: language chips, a large mic button, example sentences, today's totals and the customer list](docs/screenshot.png)
