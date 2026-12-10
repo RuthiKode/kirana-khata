@@ -82,7 +82,12 @@
     "speak": "বলুন",
     "balanceDue": "বকেয়া টাকা",
     "nobodyDue": "এখন কারো বাকি নেই।",
-    "date": "তারিখ"
+    "date": "তারিখ",
+    "flowBox": "Wispr Flow দিয়ে বলে লিখুন",
+    "flowHint": "Flow কী চেপে বলুন। থামলেই যোগ হবে।",
+    "fromFlow": "Wispr Flow থেকে পাঠানো",
+    "voiceInput": "ভয়েস ইনপুট",
+    "browserSpeech": "ব্রাউজারের ভয়েস চেনা"
   },
   "replies": {
     "credit": "{name}, {amount} ধার লিখলাম। এখন মোট বাকি {balance}।",

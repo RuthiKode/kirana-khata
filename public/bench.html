@@ -31,6 +31,7 @@
     .mic.small svg { width: 40px; height: 40px; }
     .done-list { font-size: 14px; color: var(--ink-2); max-height: 220px; overflow-y: auto; }
     .done-list li { padding: 6px 0; border-top: 1px solid var(--line); }
+    .flow-box { width: 100%; margin-top: 12px; min-height: 64px; padding: 8px 12px; border: 1px solid var(--edge); border-radius: 6px; background: var(--paper); font: inherit; font-size: 20px; }
   </style>
 </head>
 <body>
@@ -63,6 +64,12 @@
             <option value="street">Street / traffic</option>
           </select>
         </label>
+        <label>Voice input
+          <select id="engine">
+            <option value="browser">Browser speech (Chrome/Edge)</option>
+            <option value="flow">Wispr Flow (dictate into the box)</option>
+          </select>
+        </label>
         <label>Speaker label
           <input id="speaker" placeholder="S1, S2… (no real names)" maxlength="12">
         </label>
@@ -82,6 +89,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
       </button>
       <div class="heard-box" id="heard">Tap the mic and speak.</div>
+      <textarea class="flow-box" id="flowBox" rows="2" hidden aria-label="Dictate with Wispr Flow" placeholder="Hold your Wispr Flow key and say it. Press Enter if it does not move on."></textarea>
       <div class="actions">
         <button class="btn primary" id="keep" disabled>✓ Save &amp; next</button>
         <button class="btn ghost" id="redo" disabled>↺ Say again</button>

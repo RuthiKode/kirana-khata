@@ -87,6 +87,9 @@ const app = {
   openCustomer: null,
   editingLimit: false,
   addKind: 'credit',
+  // 'browser': the Speak button uses the browser's speech recognition.
+  // 'flow': the Speak button opens the Wispr Flow box; Flow does the listening.
+  inputMode: store('khata.input') === 'flow' ? 'flow' : 'browser',
 };
 
 function fill(text, vars) {
@@ -169,7 +172,8 @@ async function api(path, body) {
   return res.json();
 }
 
-async function send(text, byVoice = false, audio = null, alts = []) {
+// source: where the sentence came from, 'browser' speech, 'wispr-flow' or 'typed'.
+async function send(text, byVoice = false, audio = null, alts = [], source = 'typed') {
   text = text.trim();
   app.usedVoice = byVoice;
   if (!text) return;
@@ -179,7 +183,8 @@ async function send(text, byVoice = false, audio = null, alts = []) {
     // When answering a follow-up ("haan", "Sharma"), the receipt is still the
     // original sentence that named the customer and the amount.
     const receiptAudio = app.pending ? app.pendingAudio : audio;
-    const result = await api('/api/command', { text, alts, lang: app.lang, pending: app.pending, audio: receiptAudio || undefined });
+    const result = await api('/api/command', { text, alts, source, lang: app.lang, pending: app.pending, audio: receiptAudio || undefined });
+    result.source = source;
     app.pending = result.status === 'pending' ? result.pending : null;
     app.pendingAudio = app.pending ? receiptAudio : null;
     app.lastChangedCustomer = result.customerId || null;
@@ -264,7 +269,7 @@ function setupRecognition() {
     // Other guesses swap only the last spoken piece.
     const head = finals.slice(0, -1).join(' ');
     const alts = lastAlts.map((a) => `${head} ${a}`.trim());
-    if (text) send(text, true, audio, alts);
+    if (text) send(text, true, audio, alts, 'browser');
     else showReply({ reply: app.micError || t('noSpeech'), replyEn: app.micError ? null : (app.lang === 'en' ? null : pack('en').ui.noSpeech) }, 'error');
   };
   return rec;
@@ -320,7 +325,14 @@ function startListening() {
 }
 
 function toggleMic() {
-  if (!app.recognition) { openAdd(); return; }
+  // In Flow mode, Wispr Flow does the listening: put the cursor in its box.
+  if (app.inputMode === 'flow' || !app.recognition) {
+    if (app.inputMode !== 'flow' && !app.recognition) { openAdd(); return; }
+    if (!isDesktop()) showView('home');
+    $('flowInput').focus();
+    $('flowInput').scrollIntoView({ block: 'center' });
+    return;
+  }
   if (app.listening) app.recognition.stop();
   else startListening();
 }
@@ -386,6 +398,11 @@ function showReply(result, forced) {
     void stamp.offsetWidth; // restart the stamp animation
     stamp.classList.add('show');
   }
+
+  // Show that the sentence came from Wispr Flow.
+  const src = $('slipSource');
+  src.hidden = result.source !== 'wispr-flow';
+  if (!src.hidden) src.replaceChildren(el('span', 'flow-mark', 'Flow'), document.createTextNode(tb('fromFlow')));
 
   $('reply').textContent = result.reply;
   $('replyEn').textContent = result.replyEn || '';
@@ -547,7 +564,9 @@ function dayLabel(ts) {
 function entryRow(tx, label) {
   const row = el('div', 'entry');
   const who = el('div', 'who');
-  who.append(el('span', 'row-name', label));
+  const nameEl = el('span', 'row-name', label);
+  if (tx.source === 'wispr-flow') { const m = el('span', 'src-flow', 'Flow'); m.title = 'Entered with Wispr Flow'; nameEl.append(m); }
+  who.append(nameEl);
   who.append(el('small', '', new Date(tx.ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })));
   row.append(who);
   row.append(el('span', 'num cr', tx.type === 'credit' ? rupees(tx.amount) : ''));
@@ -561,6 +580,52 @@ function entryRow(tx, label) {
 }
 
 // History: a day book with udhaar and jama columns.
+function setInputMode(mode) {
+  app.inputMode = mode === 'flow' ? 'flow' : 'browser';
+  store('khata.input', app.inputMode);
+  $('app').dataset.input = app.inputMode;
+  const label = app.inputMode === 'flow' ? 'Wispr Flow' : tb('browserSpeech');
+  $('modeNow').textContent = label;
+  $('modeNowDesk').textContent = label;
+}
+
+// Wispr Flow inserts a whole phrase at once. Such a burst is sent by itself
+// after a short pause; normal typing still waits for Enter or Send.
+const FLOW_PAUSE_MS = 700;
+
+function bindFlowBox() {
+  const box = $('flowInput');
+  const form = $('flowForm');
+  let lastKey = 0;
+  let lastLen = 0;
+  let timer = null;
+  const disarm = () => { clearTimeout(timer); timer = null; form.removeAttribute('data-armed'); };
+  const submit = (source) => {
+    disarm();
+    const text = box.value.trim();
+    if (!text) return;
+    box.value = '';
+    lastLen = 0;
+    send(text, false, null, [], source);
+  };
+  box.addEventListener('keydown', (e) => {
+    lastKey = Date.now();
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(form.dataset.armed !== undefined ? 'wispr-flow' : 'typed'); return; }
+    disarm();
+  });
+  box.addEventListener('input', (e) => {
+    const grew = box.value.length - lastLen;
+    lastLen = box.value.length;
+    const typedJustNow = Date.now() - lastKey < 120;
+    const burst = grew >= 6 && !typedJustNow && /^insert(Text|FromPaste|ReplacementText|FromDrop)?$/.test(e.inputType || 'insertText');
+    if (!burst) return;
+    form.setAttribute('data-armed', '');
+    clearTimeout(timer);
+    timer = setTimeout(() => submit('wispr-flow'), FLOW_PAUSE_MS);
+  });
+  form.addEventListener('submit', (e) => { e.preventDefault(); submit(form.dataset.armed !== undefined ? 'wispr-flow' : 'typed'); });
+}
+
 function renderHistory() {
   const box = $('history');
   box.innerHTML = '';
@@ -899,6 +964,7 @@ async function resetDemo() {
 
 function bindActions() {
   const actions = {
+    inputMode: () => setInputMode(app.inputMode === 'flow' ? 'browser' : 'flow'),
     demo: runDemo,
     lang: openLangSheet,
     add: () => openAdd(),
@@ -937,6 +1003,7 @@ function bindActions() {
     send(app.addKind === 'credit' ? `${name} took ${amount} on credit` : `${name} paid ${amount}`);
   };
 
+  bindFlowBox();
   $('mic').onclick = toggleMic;
   $('fab').onclick = toggleMic;
   $('typeBtn').onclick = () => openAdd();
@@ -985,8 +1052,12 @@ async function init() {
   applyI18n();
   renderExamples();
   setMic('idle');
+  setInputMode(app.inputMode);
   showView(location.hash.slice(1) || 'home');
   updateNet();
+  // ?demo: the stage link. Skips onboarding and plays the guided demo.
+  const demoLink = new URLSearchParams(location.search).has('demo');
+  if (demoLink) store('khata.onboarded', true);
   if (!store('khata.onboarded')) onboarding.open('welcome');
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -1002,6 +1073,7 @@ async function init() {
     }
     render(state);
     flushQueue();
+    if (demoLink) { history.replaceState(null, '', location.pathname + location.hash); runDemo(); }
   } catch {
     // Offline at start-up: show the last khata this phone saw.
     const saved = store('khata.state');

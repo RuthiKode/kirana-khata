@@ -82,7 +82,12 @@
     "speak": "બોલો",
     "balanceDue": "બાકી રકમ",
     "nobodyDue": "હાલ કોઈનું બાકી નથી.",
-    "date": "તારીખ"
+    "date": "તારીખ",
+    "flowBox": "Wispr Flow થી બોલીને લખો",
+    "flowHint": "Flow કી દબાવીને બોલો. અટકતાં જ ઉમેરાશે.",
+    "fromFlow": "Wispr Flow માંથી મોકલ્યું",
+    "voiceInput": "અવાજ ઇનપુટ",
+    "browserSpeech": "બ્રાઉઝરની અવાજ ઓળખ"
   },
   "replies": {
     "credit": "{name}, {amount} ઉધાર લખ્યું. હવે કુલ બાકી {balance}.",

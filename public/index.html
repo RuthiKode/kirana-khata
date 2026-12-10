@@ -81,6 +81,7 @@
         <span class="brand-text"><span class="brand-name">Kirana Khata</span><span class="shop" id="shop">…</span></span>
       </div>
       <div class="bar-actions">
+        <button class="btn quiet sm desk-only" data-action="inputMode" id="modeBtnDesk"><svg class="ic"><use href="#i-mic"/></svg><span class="mode-now" id="modeNowDesk"></span></button>
         <button class="btn quiet sm desk-only" data-action="demo"><svg class="ic"><use href="#i-play-demo"/></svg><span data-i18n="demo">Guided demo</span></button>
         <button class="btn quiet sm desk-only" data-action="install" hidden><svg class="ic"><use href="#i-phone"/></svg><span data-i18n="install">Install app</span></button>
         <a class="btn quiet sm desk-only" data-action="csv" download><svg class="ic"><use href="#i-down"/></svg><span>CSV</span></a>
@@ -100,10 +101,21 @@
           <p class="heard" id="heard" aria-live="polite"></p>
         </div>
 
+        <!-- Wispr Flow types into any text box. Its dictation lands here and is sent on its own. -->
+        <form class="flow" id="flowForm">
+          <label class="flow-label" for="flowInput"><span class="flow-mark" aria-hidden="true">Flow</span><span data-i18n="flowBox">Dictate with Wispr Flow</span></label>
+          <textarea id="flowInput" rows="2" autocomplete="off" spellcheck="false" aria-describedby="flowHint"></textarea>
+          <div class="flow-foot">
+            <p class="flow-hint" id="flowHint" data-i18n="flowHint">Hold your Flow key and speak. It is added when you stop.</p>
+            <button class="btn primary sm" type="submit"><svg class="ic"><use href="#i-check"/></svg><span data-i18n="send">Send</span></button>
+          </div>
+        </form>
+
         <section class="slip" id="slip" aria-live="assertive" aria-atomic="true">
           <div class="slip-edge" aria-hidden="true"></div>
           <div class="slip-body">
             <span class="stamp" id="stamp" hidden></span>
+            <span class="slip-source" id="slipSource" hidden></span>
             <p class="slip-text" id="reply"></p>
             <p class="slip-en" id="replyEn" hidden></p>
             <div class="choices" id="choices"></div>
@@ -186,6 +198,7 @@
             <ul class="more-list">
               <li><button class="more-item" data-action="demo"><svg class="ic"><use href="#i-play-demo"/></svg><span data-i18n="demo">Guided demo</span></button></li>
               <li><button class="more-item" data-action="lang"><svg class="ic"><use href="#i-globe"/></svg><span data-i18n="changeLang">Change language</span></button></li>
+              <li><button class="more-item" data-action="inputMode"><svg class="ic"><use href="#i-mic"/></svg><span class="mode-text"><span data-i18n="voiceInput">Voice input</span><span class="mode-now" id="modeNow"></span></span></button></li>
               <li><button class="more-item" data-action="add"><svg class="ic"><use href="#i-plus"/></svg><span data-i18n="addEntry">Add entry</span></button></li>
               <li><button class="more-item" data-action="install" hidden><svg class="ic"><use href="#i-phone"/></svg><span data-i18n="install">Install app</span></button></li>
               <li><a class="more-item" data-action="csv" download><svg class="ic"><use href="#i-down"/></svg><span data-i18n="csv">Download CSV for Excel</span></a></li>

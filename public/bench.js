@@ -38,6 +38,10 @@ function save(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ }
 }
 
+// 'browser': the browser's speech recognition hears the speaker.
+// 'flow': the speaker dictates with Wispr Flow into the text box; Flow's text is what gets scored.
+const engine = () => $('engine').value;
+
 const state = {
   records: load('khata.bench', []),
   card: null,
@@ -87,6 +91,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null;
 
 function listen() {
+  if (engine() === 'flow') { $('flowBox').focus(); return; }
   if (!SR) { $('heard').textContent = 'This browser has no speech recognition. Use Chrome or Edge.'; return; }
   if (state.listening) { rec.stop(); return; }
   rec = new SR();
@@ -140,7 +145,7 @@ function keep() {
     alts: state.heard.alts,
     confidence: Math.round((state.heard.confidence || 0) * 100) / 100,
     expected,
-    source: 'web-speech',
+    source: engine() === 'flow' ? 'wispr-flow' : 'web-speech',
     noise: $('noise').value,
     speaker,
     ts: new Date().toISOString(),
@@ -171,6 +176,32 @@ $('lang').value = load('khata.bench.lang', 'hi');
 $('noise').value = load('khata.bench.noise', 'quiet');
 $('lang').onchange = () => { save('khata.bench.lang', $('lang').value); renderCard(); };
 $('noise').onchange = () => save('khata.bench.noise', $('noise').value);
+// Wispr Flow mode: Flow types the whole sentence at once; it is taken as heard
+// after a short pause, or on Enter.
+function takeFlowText() {
+  const text = $('flowBox').value.trim();
+  if (!text) return;
+  state.heard = { text, alts: [], confidence: null };
+  $('heard').textContent = `“${text}”`;
+  $('flowBox').value = '';
+  $('keep').disabled = false;
+  $('redo').disabled = false;
+}
+let flowTimer = null;
+let flowKey = 0;
+$('flowBox').addEventListener('keydown', (e) => {
+  flowKey = Date.now();
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); clearTimeout(flowTimer); takeFlowText(); }
+});
+$('flowBox').addEventListener('input', (e) => {
+  if (Date.now() - flowKey < 120 || (e.data || '').length < 6 && e.inputType !== 'insertFromPaste') return;
+  clearTimeout(flowTimer);
+  flowTimer = setTimeout(takeFlowText, 700);
+});
+$('engine').value = load('khata.bench.engine', 'browser');
+const showEngine = () => { $('flowBox').hidden = engine() !== 'flow'; save('khata.bench.engine', engine()); };
+$('engine').onchange = showEngine;
+showEngine();
 $('mic').onclick = listen;
 $('keep').onclick = keep;
 $('redo').onclick = listen;

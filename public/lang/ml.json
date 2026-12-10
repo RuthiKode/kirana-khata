@@ -82,7 +82,12 @@
     "speak": "പറയൂ",
     "balanceDue": "ബാക്കി തുക",
     "nobodyDue": "ഇപ്പോൾ ആർക്കും ബാക്കിയില്ല.",
-    "date": "തീയതി"
+    "date": "തീയതി",
+    "flowBox": "Wispr Flow വഴി പറഞ്ഞ് എഴുതൂ",
+    "flowHint": "Flow കീ അമർത്തി സംസാരിക്കൂ. നിർത്തുമ്പോൾ ചേരും.",
+    "fromFlow": "Wispr Flow വഴി അയച്ചത്",
+    "voiceInput": "ശബ്ദ ഇൻപുട്ട്",
+    "browserSpeech": "ബ്രൗസർ ശബ്ദ തിരിച്ചറിയൽ"
   },
   "replies": {
     "credit": "{name}, {amount} കടം എഴുതി. ആകെ ബാക്കി {balance}.",

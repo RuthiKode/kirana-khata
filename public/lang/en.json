@@ -82,7 +82,12 @@
     "speak": "Speak",
     "balanceDue": "Balance due",
     "nobodyDue": "Nobody owes you anything right now.",
-    "date": "Date"
+    "date": "Date",
+    "flowBox": "Dictate with Wispr Flow",
+    "flowHint": "Hold your Flow key and speak. It is added when you stop.",
+    "fromFlow": "Sent from Wispr Flow",
+    "voiceInput": "Voice input",
+    "browserSpeech": "Browser speech"
   },
   "replies": {
     "credit": "{name}, {amount} added on credit. Total due is now {balance}.",
