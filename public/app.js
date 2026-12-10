@@ -2,15 +2,19 @@
 // Speech recognition and speech output both run in the browser (Web Speech API),
 // so no keys or paid services are needed.
 //
-// Layout: a first-run welcome (language + quick tour), then a phone app with
-// tabs (Home / Customers / History / More) that becomes a two-column dashboard
-// on a laptop. All of the UI text follows the language the shopkeeper picked.
+// The screen is a khata: a page total, ruled ledgers with udhaar and jama
+// columns, and a receipt slip for every reply. On a phone there are tabs and one
+// Speak button; on a laptop a voice desk sits beside the ledgers.
 
+// ---------- Languages ----------
 // Languages come from the server (/api/langs) and each language's text from its
-// pack (/lang/<code>.json): UI labels, examples and the tour. English is the
-// default; with another language picked, labels show English and that language.
+// pack (/lang/<code>.json). English is the default; with another language
+// picked, labels show English and that language.
+
 const I18N = { list: [], packs: {} };
 const FALLBACK_LANGS = [{ code: 'en', name: 'English', english: 'English', speech: 'en-IN', scriptRange: 'A-Za-z', sample: 'Ramesh took 200 on credit' }];
+// Fonts for scripts Mukta does not cover; loaded only when that language is picked.
+const SCRIPT_FONTS = { te: 'Noto Sans Telugu', ta: 'Noto Sans Tamil', bn: 'Noto Sans Bengali', kn: 'Noto Sans Kannada', ml: 'Noto Sans Malayalam', gu: 'Noto Sans Gujarati', pa: 'Noto Sans Gurmukhi' };
 
 async function loadLangs() {
   try {
@@ -25,13 +29,22 @@ async function loadLangs() {
 async function loadPack(code) {
   if (I18N.packs[code]) return I18N.packs[code];
   const res = await fetch(`/lang/${code}.json`);
-  if (!res.ok) throw new Error(`No language pack for ${code}`);
-  I18N.packs[code] = await res.json();
-  return I18N.packs[code];
+  const data = res.ok ? await res.json() : null;
+  if (!data?.ui) throw new Error(`No language pack for ${code}`);
+  I18N.packs[code] = data;
+  return data;
 }
 
 const pack = (code = app.lang) => I18N.packs[code] || I18N.packs.en;
 const langMeta = (code = app.lang) => I18N.list.find((l) => l.code === code) || FALLBACK_LANGS[0];
+
+function useScriptFont(code) {
+  const family = SCRIPT_FONTS[code];
+  $('scriptFont').href = family ? `https://fonts.googleapis.com/css2?family=${family.replace(/ /g, '+')}:wght@400;500;600;700&display=swap` : '';
+  document.documentElement.style.setProperty('--script', family ? `"${family}"` : '"Mukta"');
+}
+
+// ---------- Small helpers ----------
 
 const $ = (id) => document.getElementById(id);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -59,6 +72,7 @@ const q = () => `s=${encodeURIComponent(SPACE)}`;
 const statementUrl = (customerId) => `${location.origin}/statement?c=${encodeURIComponent(customerId)}&${q()}`;
 const rupees = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 const isDesktop = () => window.matchMedia('(min-width: 960px)').matches;
+const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const app = {
   lang: store('khata.lang') || 'en',
@@ -69,7 +83,10 @@ const app = {
   lastChangedCustomer: null,
   queue: store('khata.queue') || [],
   filter: '',
-  editingLimit: null,
+  dayFilter: 'all',
+  openCustomer: null,
+  editingLimit: false,
+  addKind: 'credit',
 };
 
 function fill(text, vars) {
@@ -89,7 +106,7 @@ function bi(key, vars) {
   return { en, local: local && local !== en ? local : null };
 }
 
-// One-line bilingual text, for small labels: "Remind · గుర్తు చేయి".
+// One-line bilingual text for small labels: "Remind · గుర్తు చేయి".
 function tb(key, vars) {
   const { en, local } = bi(key, vars);
   return local ? `${en} · ${local}` : en;
@@ -98,17 +115,11 @@ function tb(key, vars) {
 // Two-line bilingual label: English on top, the chosen language under it.
 function biNode(key, vars) {
   const { en, local } = bi(key, vars);
-  const wrap = document.createElement('span');
-  wrap.className = local ? 'bi' : 'bi solo';
-  const top = document.createElement('span');
-  top.className = 'bi-en';
-  top.textContent = en;
-  wrap.append(top);
+  const wrap = el('span', local ? 'bi' : 'bi solo');
+  wrap.append(el('span', 'bi-en', en));
   if (local) {
-    const under = document.createElement('span');
-    under.className = 'bi-loc';
+    const under = el('span', 'bi-loc', local);
     under.lang = app.lang;
-    under.textContent = local;
     wrap.append(under);
   }
   return wrap;
@@ -121,18 +132,30 @@ function el(tag, cls, text) {
   return e;
 }
 
-function button(label, onClick, cls) {
-  const b = el('button', cls, label);
+function icon(name, cls = 'ic') {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', cls);
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', `#i-${name}`);
+  svg.append(use);
+  return svg;
+}
+
+function button(content, onClick, cls) {
+  const b = el('button', cls);
   b.type = 'button';
+  if (typeof content === 'string') b.textContent = content; else b.append(...[].concat(content));
   b.onclick = onClick;
   return b;
 }
 
-function link(label, href, cls) {
-  const a = el('a', cls, label);
+function link(content, href, cls) {
+  const a = el('a', cls);
   a.href = href;
   a.target = '_blank';
   a.rel = 'noopener';
+  a.append(...[].concat(content));
   return a;
 }
 
@@ -162,8 +185,7 @@ async function send(text, byVoice = false, audio = null, alts = []) {
     app.lastChangedCustomer = result.customerId || null;
     render(result.state);
     showReply(result);
-    // On a phone, a reply that needs a tap (yes/no, WhatsApp) is shown on Home.
-    if (!isDesktop() && currentView() !== 'home' && (app.pending || result.notify || result.reminder || result.intent !== 'limit')) showView('home');
+    if (app.openCustomer && result.customerId === app.openCustomer) openCustomer(app.openCustomer, { keepFocus: true });
     await new Promise((done) => speak(result.reply, () => {
       // Keep the conversation hands-free when the app asked a question.
       if (app.pending && app.recognition && app.usedVoice) startListening();
@@ -176,12 +198,12 @@ async function send(text, byVoice = false, audio = null, alts = []) {
         app.queue.push({ text, lang: app.lang });
         store('khata.queue', app.queue);
         updateNet();
-        showReply({ reply: `📶 No internet. Saved on this phone: “${text}”. It will be added when you're back online (${app.queue.length} waiting).` });
+        showReply({ reply: `No internet. Saved on this phone: “${text}”. It will be added when you're back online (${app.queue.length} waiting).` }, 'error');
       } else {
-        showReply({ reply: '📶 No internet. Please answer again once you are back online.' });
+        showReply({ reply: 'No internet. Answer again once you are back online.' }, 'error');
       }
     } else {
-      showReply({ reply: `⚠️ ${err.message}` });
+      showReply({ reply: `Something went wrong on the server (${err.message}). Try again.` }, 'error');
     }
   } finally {
     if (!app.listening) setMic('idle');
@@ -189,50 +211,61 @@ async function send(text, byVoice = false, audio = null, alts = []) {
 }
 
 // ---------- Speech in ----------
+// Listening keeps going through short pauses, so slow speakers are not cut off.
+// It stops after 2.5 s of silence, or when the shopkeeper taps Done.
+
+const SILENCE_MS = 2500;
 
 function setupRecognition() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
     $('voiceNote').hidden = false;
-    $('voiceNote').textContent = 'This browser has no speech recognition. Open the app in Chrome or Edge to speak, or type below.';
+    $('voiceNote').textContent = 'This browser has no speech recognition. Open the app in Chrome or Edge to speak, or use Type instead.';
     return null;
   }
   const rec = new SR();
   rec.interimResults = true;
-  rec.continuous = false;
+  rec.continuous = true;
   // Up to 3 guesses: the server picks the best reading and reads back when they disagree.
   rec.maxAlternatives = 3;
 
-  let finalText = '';
-  let finalAlts = [];
-  rec.onstart = () => { finalText = ''; finalAlts = []; app.micError = null; app.cancelled = false; app.listening = true; setMic('listening'); startRecording(); };
+  let finals = [];
+  let lastAlts = [];
+  let silence = null;
+  const armSilence = () => { clearTimeout(silence); silence = setTimeout(() => rec.stop(), SILENCE_MS); };
+
+  rec.onstart = () => { finals = []; lastAlts = []; app.micError = null; app.cancelled = false; app.listening = true; setMic('listening'); startRecording(); armSilence(); };
   rec.onresult = (e) => {
+    // Rebuild from all results each time; some phones repeat earlier ones.
+    finals = [];
     let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
+    for (let i = 0; i < e.results.length; i++) {
       const r = e.results[i];
-      if (r.isFinal) {
-        finalText += r[0].transcript;
-        finalAlts = Array.from(r, (alt) => alt.transcript.trim()).slice(1);
-      }
+      if (r.isFinal) { finals.push(r[0].transcript.trim()); lastAlts = Array.from(r, (alt) => alt.transcript.trim()).slice(1); }
       else interim += r[0].transcript;
     }
-    $('heard').textContent = finalText || interim;
-    $('listenText').textContent = finalText || interim;
+    const shown = [...finals, interim].join(' ').trim();
+    $('heard').textContent = shown;
+    $('listenText').textContent = shown;
+    armSilence();
   };
   rec.onerror = (e) => {
-    app.micError = e.error === 'not-allowed' || e.error === 'service-not-allowed'
-      ? `🎤 ${tb('micBlocked')}`
-      : null;
+    app.micError = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? tb('micBlocked') : null;
     // Some phones can't share the mic between recognition and recording.
     if (e.error === 'audio-capture') app.recordingOff = true;
   };
   rec.onend = async () => {
+    clearTimeout(silence);
     app.listening = false;
     setMic('idle');
     const audio = await stopRecording();
     if (app.cancelled) { app.cancelled = false; $('heard').textContent = ''; return; }
-    if (finalText) send(finalText, true, audio, finalAlts);
-    else $('status').textContent = app.micError || tb('noSpeech');
+    const text = finals.join(' ').trim();
+    // Other guesses swap only the last spoken piece.
+    const head = finals.slice(0, -1).join(' ');
+    const alts = lastAlts.map((a) => `${head} ${a}`.trim());
+    if (text) send(text, true, audio, alts);
+    else showReply({ reply: app.micError || t('noSpeech'), replyEn: app.micError ? null : (app.lang === 'en' ? null : pack('en').ui.noSpeech) }, 'error');
   };
   return rec;
 }
@@ -287,19 +320,21 @@ function startListening() {
 }
 
 function toggleMic() {
-  if (!app.recognition) { showView('home'); $('typeInput').focus(); return; }
+  if (!app.recognition) { openAdd(); return; }
   if (app.listening) app.recognition.stop();
-  else { if (!isDesktop()) showView('home'); startListening(); }
+  else startListening();
 }
 
 function setMic(mode) {
-  $('mic').classList.toggle('listening', mode === 'listening');
   $('mic').classList.toggle('busy', mode === 'busy');
-  $('fab').classList.toggle('listening', mode === 'listening');
-  const label = mode === 'listening' ? (app.pending ? tb('answer') : tb('listening')) : tb('idle');
-  $('status').textContent = label;
-  $('listenStatus').textContent = label;
+  $('fab').classList.toggle('busy', mode === 'busy');
+  const key = mode === 'listening' ? (app.pending ? 'answer' : 'listening') : 'idle';
+  $('status').replaceChildren(biNode(key));
+  $('listenStatus').replaceChildren(biNode(key));
+  const wasOpen = !$('listen').hidden;
   $('listen').hidden = mode !== 'listening';
+  if (mode === 'listening' && !wasOpen) { app.listenReturn = document.activeElement; $('listenDone').focus(); }
+  if (mode !== 'listening' && wasOpen) app.listenReturn?.focus?.();
 }
 
 // ---------- Speech out ----------
@@ -332,18 +367,34 @@ function updateVoiceNote(voice) {
   if (!voice) note.textContent = tb('noVoice');
 }
 
-// ---------- Reply card ----------
+// ---------- Receipt slip ----------
 
-function showReply(result) {
-  $('replyCard').hidden = false;
+function showReply(result, forced) {
+  const slip = $('slip');
+  const wrote = Boolean(result.transactionId) || (result.intent === 'limit' && result.status === 'done');
+  const state = forced || (result.status === 'pending' ? 'ask' : wrote ? 'ok' : 'info');
+  slip.dataset.state = state;
+
+  // The stamp says what happened: written to the khata, or waiting for an answer.
+  const stamp = $('stamp');
+  const STAMPS = { ok: ['ok', 'check', 'saved'], ask: ['ask', 'mic', 'needsAnswer'] };
+  stamp.hidden = !STAMPS[state];
+  if (STAMPS[state]) {
+    const [cls, ic, key] = STAMPS[state];
+    stamp.className = `stamp ${cls}`;
+    stamp.replaceChildren(icon(ic), document.createTextNode(tb(key)));
+    void stamp.offsetWidth; // restart the stamp animation
+    stamp.classList.add('show');
+  }
+
   $('reply').textContent = result.reply;
   $('replyEn').textContent = result.replyEn || '';
   $('replyEn').hidden = !result.replyEn;
+
   const choices = $('choices');
   const links = $('links');
   choices.innerHTML = '';
   links.innerHTML = '';
-
   if (result.status === 'pending' && result.pending) {
     if (result.pending.type === 'choose') {
       for (const id of result.pending.options) {
@@ -355,17 +406,20 @@ function showReply(result) {
     }
   }
   if (result.reminder) {
-    links.append(link('WhatsApp', whatsapp(result.reminder, result.customerId), 'wa'), link('SMS', result.reminder.sms));
+    links.append(link([icon('whatsapp'), 'WhatsApp'], whatsapp(result.reminder, result.customerId), 'wa'), link('SMS', result.reminder.sms));
   }
-  if (result.notify) {
-    links.append(link(`📩 ${tb('notify')}`, whatsapp(result.notify, result.customerId), 'wa'));
+  if (result.notify) links.append(link([icon('whatsapp'), tb('notify')], whatsapp(result.notify, result.customerId), 'wa'));
+  if (result.customerId && (result.notify || result.reminder)) links.append(link([icon('file'), tb('statement')], statementUrl(result.customerId)));
+  if (result.receipt && result.transactionId) links.append(button([icon('play'), tb('receipt')], () => playReceipt(result.transactionId)));
+
+  slip.setAttribute('data-open', '');
+  if (state === 'error' && !reduceMotion()) {
+    slip.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }], { duration: 280, easing: 'ease-out', composite: 'add' });
   }
-  if (result.customerId && (result.notify || result.reminder)) {
-    links.append(link(`📄 ${tb('statement')}`, statementUrl(result.customerId)));
-  }
-  if (result.receipt && result.transactionId) {
-    links.append(button(`▶ ${tb('receipt')}`, () => playReceipt(result.transactionId)));
-  }
+}
+
+function closeSlip() {
+  $('slip').removeAttribute('data-open');
 }
 
 // The message plus a link to the customer's own statement page (with voice receipts).
@@ -374,57 +428,82 @@ function whatsapp(m, customerId) {
   return `https://wa.me/${m.phone || ''}?text=${encodeURIComponent(text)}`;
 }
 
-// ---------- Rendering ----------
+// ---------- Ledgers ----------
 
-const AVATAR_COLORS = ['#c8501a', '#167a43', '#7c3aed', '#0e7490', '#b45309', '#be185d', '#4d7c0f', '#1d4ed8'];
-function avatar(name) {
-  const initials = name.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const a = el('span', 'avatar', initials);
-  a.style.background = AVATAR_COLORS[h % AVATAR_COLORS.length];
-  return a;
+// The name in the chosen language's script when we know it.
+function localName(c) {
+  if (app.lang === 'en') return '';
+  const re = new RegExp(`[${langMeta().scriptRange}]`);
+  return (c.aliases || []).find((a) => re.test(a)) || '';
 }
 
-// The name in the shopkeeper's script when we know it.
-function localName(c) {
-  const re = app.lang === 'en' ? null : new RegExp(`[${langMeta().scriptRange}]`);
-  return (re && (c.aliases || []).find((a) => re.test(a))) || '';
+function limitNode(c) {
+  const used = Math.max(0, c.balance) / c.limit;
+  const box = el('div', `limit${used > 1 ? ' over' : used >= 0.75 ? ' warn' : ''}`);
+  const bar = el('div', 'limit-bar');
+  bar.setAttribute('role', 'meter');
+  bar.setAttribute('aria-valuemin', '0');
+  bar.setAttribute('aria-valuemax', String(c.limit));
+  bar.setAttribute('aria-valuenow', String(Math.max(0, c.balance)));
+  bar.setAttribute('aria-label', `${tb('limit')} ${rupees(c.limit)}`);
+  const fill = el('i');
+  fill.style.width = `${Math.min(100, Math.round(used * 100))}%`;
+  bar.append(fill);
+  const txt = used > 1 ? `${tb('limit')} ${rupees(c.limit)} · ${rupees(c.balance - c.limit)} ${tb('over')}` : `${tb('limit')} ${rupees(c.limit)}`;
+  box.append(bar, el('span', '', txt));
+  return box;
+}
+
+function tagsFor(c) {
+  const tags = [];
+  if (c.balance > c.limit) tags.push(el('span', 'tag over', tb('overLimit')));
+  if (c.balance > 0 && c.overdueDays >= 15) tags.push(el('span', 'tag late', tb('days', { n: c.overdueDays })));
+  return tags;
+}
+
+function remindButton(c) {
+  const b = button(icon('bell'), (e) => { e.stopPropagation(); send(`remind ${c.name}`); }, 'remind-btn');
+  b.setAttribute('aria-label', `${tb('remind')}: ${c.name}`);
+  return b;
 }
 
 function render(state) {
   app.state = state;
   if (state.backup) store('khata.state', state);
   $('shop').textContent = state.shop;
-  $('aiBadge').textContent = state.ai?.enabled ? `Understanding: rules + AI fallback (${state.ai.model})` : 'Understanding: built-in rules · no API key needed';
-
-  $('sCredit').textContent = rupees(state.summary.credit);
-  $('sCollected').textContent = rupees(state.summary.collected);
+  $('aiBadge').textContent = state.ai?.enabled ? `Understanding: rules + AI fallback (${state.ai.model})` : 'Understanding: built-in rules, no API key needed';
   $('sTotal').textContent = rupees(state.summary.total);
-
+  $('sCredit').textContent = `+${rupees(state.summary.credit)}`;
+  $('sCollected').textContent = `−${rupees(state.summary.collected)}`;
+  $('custNames').replaceChildren(...state.customers.map((c) => { const o = el('option'); o.value = c.name; return o; }));
   renderAttention();
   renderCustomers();
   renderHistory();
 }
 
+// Home: who to collect from. Over-limit first, then the longest overdue.
 function renderAttention() {
   const box = $('attention');
   box.innerHTML = '';
   const owing = app.state.customers.filter((c) => c.balance > 0);
-  const flagged = owing
-    .map((c) => ({ c, over: c.balance > c.limit, late: c.overdueDays >= 15 }))
-    .filter((x) => x.over || x.late)
-    .sort((a, b) => (b.over - a.over) || (b.c.overdueDays - a.c.overdueDays));
-  const rows = flagged.length ? flagged.slice(0, 4) : owing.slice(0, 2).map((c) => ({ c }));
-  if (!rows.length) { box.append(el('li', 'empty', tb('allGood'))); return; }
-  for (const { c, over, late } of rows) {
-    const li = el('li');
-    const who = el('div', 'who');
-    who.append(el('div', 'n', c.name));
-    const why = over ? `${tb('overLimit')} · ${tb('limit')} ${rupees(c.limit)}` : late ? `⏰ ${tb('days', { n: c.overdueDays })}` : tb('topDue');
-    who.append(el('div', 'why', why));
-    li.append(avatar(c.name), who, el('span', 'amt', rupees(c.balance)));
-    li.append(button('🔔', () => send(`remind ${c.name}`), 'play'));
+  const flagged = owing.filter((c) => c.balance > c.limit || c.overdueDays >= 15)
+    .sort((a, b) => ((b.balance > b.limit) - (a.balance > a.limit)) || (b.overdueDays - a.overdueDays));
+  const rows = (flagged.length ? flagged : owing).slice(0, 5);
+  if (!rows.length) { box.append(el('li', 'empty', tb('nobodyDue'))); return; }
+  for (const c of rows) {
+    const li = el('li', 'cust-item');
+    const row = button([], () => openCustomer(c.id), 'row cust');
+    const main = el('span', 'row-main');
+    const name = el('span', 'row-name', c.name);
+    const alias = localName(c);
+    if (alias) name.append(el('span', 'row-alias', alias));
+    const meta = el('span', 'row-meta');
+    const tags = tagsFor(c);
+    if (tags.length) meta.append(...tags);
+    else if (c.overdueDays >= 7) meta.append(tb('days', { n: c.overdueDays }));
+    main.append(name, meta);
+    row.append(main, el('span', 'row-amt cr', rupees(c.balance)));
+    li.append(row, remindButton(c));
     box.append(li);
   }
 }
@@ -436,69 +515,22 @@ function renderCustomers() {
   const shown = app.state.customers.filter((c) => !f || [c.name, ...(c.aliases || [])].some((n) => n.toLowerCase().includes(f)));
   $('custCount').textContent = String(app.state.customers.length);
   if (!shown.length) { list.append(el('li', 'empty', tb('noMatch'))); return; }
-
   for (const c of shown) {
-    const li = el('li', 'cust');
-    if (c.id === app.lastChangedCustomer) li.classList.add('flash');
-
-    const top = el('div', 'cust-top');
-    const name = el('div', 'cust-name');
-    const line = el('div');
-    line.append(el('span', 'n', c.name));
+    const li = el('li', 'cust-item');
+    const row = button([], () => openCustomer(c.id), 'row cust');
+    const grid = el('span', 'row-main cust-row-grid');
+    const who = el('span', '');
+    const name = el('span', 'row-name', c.name);
     const alias = localName(c);
-    if (alias) line.append(el('span', 'a', alias));
-    name.append(line);
-    const tags = el('div', 'tags');
-    if (c.balance > c.limit) tags.append(el('span', 'tag red', tb('overLimit')));
-    if (c.balance > 0 && c.overdueDays >= 15) tags.append(el('span', c.overdueDays >= 30 ? 'tag red' : 'tag', `⏰ ${c.overdueDays}d`));
-    if (tags.childNodes.length) name.append(tags);
-    const bal = el('div', 'cust-bal');
-    const b = el('b', c.balance > 0 ? '' : 'zero', c.balance > 0 ? rupees(c.balance) : `✓ ${tb('clear')}`);
-    bal.append(b);
-    top.append(avatar(c.name), name, bal);
-    li.append(top);
-
-    // How much of the credit limit is used.
-    const used = Math.max(0, c.balance) / c.limit;
-    const lim = el('div', `limit${used > 1 ? ' over' : used >= 0.75 ? ' warn' : ''}`);
-    const bar = el('div', 'limit-bar');
-    const fill = el('i');
-    fill.style.width = `${Math.min(100, Math.round(used * 100))}%`;
-    bar.append(fill);
-    const txt = el('div', 'limit-txt');
-    txt.append(el('span', '', `${tb('limit')} ${rupees(c.limit)}`), el('span', '', used > 1 ? `${rupees(c.balance - c.limit)} ${tb('over')}` : `${Math.round(used * 100)}%`));
-    lim.append(bar, txt);
-    li.append(lim);
-
-    const actions = el('div', 'cust-actions');
-    if (app.editingLimit === c.id) {
-      const form = el('form', 'limit-form');
-      const input = el('input');
-      input.type = 'number';
-      input.min = '100';
-      input.step = '100';
-      input.inputMode = 'numeric';
-      input.value = String(c.limit);
-      input.setAttribute('aria-label', `${tb('setLimit')}: ${c.name}`);
-      const save = el('button', '', tb('save'));
-      save.type = 'submit';
-      form.append(input, save, button('✕', () => { app.editingLimit = null; renderCustomers(); }));
-      form.onsubmit = (e) => {
-        e.preventDefault();
-        const amount = Math.round(Number(input.value));
-        app.editingLimit = null;
-        // Goes through the same pipeline as speech, so the reply is spoken too.
-        if (amount > 0) send(`${c.name} limit ${amount}`);
-        else renderCustomers();
-      };
-      actions.append(form);
-      setTimeout(() => input.focus(), 0);
-    } else {
-      if (c.balance > 0) actions.append(button(`🔔 ${tb('remind')}`, () => send(`remind ${c.name}`)));
-      actions.append(link(`📄 ${tb('statement')}`, statementUrl(c.id)));
-      actions.append(button(`⚙ ${tb('setLimit')}`, () => { app.editingLimit = c.id; renderCustomers(); }));
-    }
-    li.append(actions);
+    if (alias) name.append(el('span', 'row-alias', alias));
+    who.append(name);
+    const tags = tagsFor(c);
+    if (tags.length) { const meta = el('span', 'row-meta'); meta.append(...tags); who.append(meta); }
+    const amt = el('span', c.balance > 0 ? 'row-amt cr' : 'row-amt zero', c.balance > 0 ? rupees(c.balance) : tb('clear'));
+    grid.append(who, limitNode(c), amt);
+    row.append(grid);
+    li.append(row, c.balance > 0 ? remindButton(c) : el('span', 'remind-btn-space'));
+    if (c.id === app.lastChangedCustomer) li.classList.add('changed');
     list.append(li);
   }
 }
@@ -512,30 +544,130 @@ function dayLabel(ts) {
   return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
+function entryRow(tx, label) {
+  const row = el('div', 'entry');
+  const who = el('div', 'who');
+  who.append(el('span', 'row-name', label));
+  who.append(el('small', '', new Date(tx.ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })));
+  row.append(who);
+  row.append(el('span', 'num cr', tx.type === 'credit' ? rupees(tx.amount) : ''));
+  row.append(el('span', 'num pd', tx.type === 'payment' ? rupees(tx.amount) : ''));
+  if (tx.audio) {
+    const play = button(icon('play'), () => playReceipt(tx.id), 'play');
+    play.setAttribute('aria-label', `${tb('receipt')}: ${label} ${rupees(tx.amount)}`);
+    row.append(play);
+  } else row.append(el('span'));
+  return row;
+}
+
+// History: a day book with udhaar and jama columns.
 function renderHistory() {
   const box = $('history');
   box.innerHTML = '';
-  const txs = app.state.transactions;
+  const txs = app.state.transactions.filter((tx) => app.dayFilter === 'all' || tx.type === app.dayFilter);
   if (!txs.length) { box.append(el('p', 'empty', tb('empty'))); return; }
   let lastDay = null;
   for (const tx of txs) {
     const day = dayLabel(tx.ts);
     if (day !== lastDay) { box.append(el('div', 'day', day)); lastDay = day; }
-    const row = el('div', `entry ${tx.type}`);
-    row.append(el('span', 'dot', tx.type === 'credit' ? '↑' : '↓'));
-    const what = el('div', 'what');
-    what.append(el('div', 'n', tx.name));
-    what.append(el('small', '', `${tx.type === 'credit' ? tb('udhaar') : tb('paid')} · ${new Date(tx.ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`));
-    row.append(what);
-    if (tx.audio) {
-      const play = button('▶', () => playReceipt(tx.id), 'play');
-      play.title = 'Play the voice receipt for this entry';
-      play.setAttribute('aria-label', `Play voice receipt: ${tx.name} ${tx.amount}`);
-      row.append(play);
-    }
-    row.append(el('span', 'amt', `${tx.type === 'credit' ? '+' : '−'}${rupees(tx.amount)}`));
-    box.append(row);
+    box.append(entryRow(tx, tx.name));
   }
+}
+
+// ---------- Dialogs: language, customer khata, add entry ----------
+
+let dialogReturn = null;
+
+function openSheet(id, focusEl) {
+  dialogReturn = document.activeElement;
+  const wrap = $(id);
+  wrap.hidden = false;
+  (focusEl || wrap.querySelector('input, button'))?.focus();
+}
+
+function closeSheet(id) {
+  $(id).hidden = true;
+  if (id === 'custSheet') app.openCustomer = null;
+  dialogReturn?.focus?.();
+}
+
+function trapFocus(e) {
+  const wrap = $$('.sheet-wrap').find((w) => !w.hidden);
+  if (!wrap || e.key !== 'Tab') return;
+  const items = [...wrap.querySelectorAll('button, a[href], input')].filter((x) => !x.disabled && x.offsetParent !== null);
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}
+
+async function openCustomer(id, { keepFocus = false } = {}) {
+  app.openCustomer = id;
+  app.editingLimit = false;
+  let st;
+  try {
+    st = await api(`/api/customer?c=${encodeURIComponent(id)}`);
+  } catch {
+    return;
+  }
+  const c = app.state.customers.find((x) => x.id === id) || { ...st.customer, balance: st.balance, limit: st.limit, overdueDays: st.overdueDays };
+  $('ckName').textContent = c.name;
+  $('ckAlias').textContent = localName(c);
+  const due = $('ckDue');
+  due.className = c.balance > 0 ? 'ck-amt' : 'ck-amt zero';
+  due.textContent = c.balance > 0 ? rupees(c.balance) : tb('clear');
+  $('ckLimit').replaceWith(Object.assign(limitNode(c), { id: 'ckLimit' }));
+  renderCustomerActions(c);
+  const entries = $('ckEntries');
+  entries.innerHTML = '';
+  if (!st.entries.length) entries.append(el('p', 'empty', tb('empty')));
+  for (const e of [...st.entries].reverse()) {
+    entries.append(entryRow(e, new Date(e.ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })));
+  }
+  if (!keepFocus || $('custSheet').hidden) openSheet('custSheet', $('custSheet').querySelector('[data-close]'));
+}
+
+function renderCustomerActions(c) {
+  const box = $('ckActions');
+  box.innerHTML = '';
+  if (app.editingLimit) {
+    const form = el('form', 'limit-form');
+    const input = el('input');
+    Object.assign(input, { type: 'number', min: '100', step: '100', inputMode: 'numeric', value: String(c.limit) });
+    input.setAttribute('aria-label', `${tb('setLimit')}: ${c.name}`);
+    const save = el('button', 'btn primary');
+    save.type = 'submit';
+    save.append(icon('check'), biNode('save'));
+    form.append(input, save);
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const amount = Math.round(Number(input.value));
+      app.editingLimit = false;
+      // Goes through the same pipeline as speech, so the reply is spoken too.
+      if (amount > 0) send(`${c.name} limit ${amount}`); else renderCustomerActions(c);
+    };
+    box.append(form);
+    setTimeout(() => input.focus(), 0);
+    return;
+  }
+  const add = button([icon('plus'), biNode('addEntry')], () => { closeSheet('custSheet'); openAdd(c.name); }, 'btn primary');
+  box.append(add);
+  if (c.balance > 0) box.append(button([icon('bell'), biNode('remind')], () => send(`remind ${c.name}`), 'btn'));
+  box.append(link([icon('file'), biNode('statement')], statementUrl(c.id), 'btn'));
+  box.append(button([icon('gauge'), biNode('setLimit')], () => { app.editingLimit = true; renderCustomerActions(c); }, 'btn'));
+}
+
+function openAdd(name = '') {
+  $('addName').value = name;
+  $('addAmount').value = '';
+  setAddKind('credit');
+  openSheet('addSheet', name ? $('addAmount') : $('addName'));
+}
+
+function setAddKind(kind) {
+  app.addKind = kind;
+  for (const b of $$('.kind-btn')) b.setAttribute('aria-checked', String(b.dataset.kind === kind));
 }
 
 // ---------- Language ----------
@@ -545,7 +677,9 @@ function applyI18n() {
   for (const e of $$('[data-i18n]')) if (pack('en').ui[e.dataset.i18n]) e.replaceChildren(biNode(e.dataset.i18n));
   for (const e of $$('[data-i18n-ph]')) e.placeholder = tb(e.dataset.i18nPh);
   const meta = langMeta();
-  $('langPill').textContent = meta.code === 'en' ? 'English' : `${meta.name} · English`;
+  $('langPillText').textContent = meta.name;
+  $('langPill').setAttribute('aria-label', `${tb('changeLang')}: ${meta.english}`);
+  for (const e of $$('[aria-label="Speak"], [data-speak-label]')) { e.dataset.speakLabel = '1'; e.setAttribute('aria-label', tb('speak')); }
   updateDemoButtons();
 }
 
@@ -555,6 +689,7 @@ async function setLang(code) {
   if (code !== app.lang) app.pending = null;
   app.lang = code;
   store('khata.lang', code);
+  useScriptFont(code);
   applyI18n();
   renderExamples();
   setMic('idle');
@@ -569,24 +704,32 @@ function langCards(box, onPick) {
     card.type = 'button';
     card.setAttribute('role', 'radio');
     card.setAttribute('aria-checked', String(l.code === app.lang));
-    card.append(el('span', 'native', l.name), el('span', 'eng', l.code === 'en' ? 'Default' : l.english), el('span', 'sample', `“${l.sample}”`));
+    const native = el('span', 'native', l.name);
+    native.lang = l.code;
+    card.append(native, el('span', 'eng', l.code === 'en' ? 'Default' : l.english), el('span', 'sample', `“${l.sample}”`));
     card.onclick = () => onPick(l.code);
     box.append(card);
   }
 }
 
 function openLangSheet() {
-  langCards($('sheetLangs'), async (code) => { $('langSheet').hidden = true; await setLang(code); });
-  $('langSheet').hidden = false;
+  langCards($('sheetLangs'), async (code) => { closeSheet('langSheet'); await setLang(code); });
+  openSheet('langSheet', $('sheetLangs').querySelector('[aria-checked="true"]'));
 }
 
 function renderExamples() {
   const box = $('examples');
   box.innerHTML = '';
-  for (const ex of pack().examples || []) box.append(button(ex, () => send(ex)));
+  for (const ex of (pack().examples || []).slice(0, isDesktop() ? 6 : 3)) {
+    const li = el('li');
+    const b = button(ex, () => send(ex));
+    b.lang = app.lang;
+    li.append(b);
+    box.append(li);
+  }
 }
 
-// ---------- Views (phone tabs) ----------
+// ---------- Views (phone tabs; no animation: they are used all day) ----------
 
 function currentView() {
   return $('app').dataset.view;
@@ -595,7 +738,9 @@ function currentView() {
 function showView(name) {
   if (!['home', 'customers', 'history', 'more'].includes(name)) name = 'home';
   $('app').dataset.view = name;
-  for (const tab of $$('.tab')) tab.classList.toggle('on', tab.dataset.go === name);
+  for (const tab of $$('.tab')) {
+    if (tab.dataset.go === name) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
+  }
   if (location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
   if (!isDesktop()) window.scrollTo({ top: 0 });
 }
@@ -613,12 +758,13 @@ const onboarding = {
     if (step === 'lang') langCards($('obLangs'), async (code) => { await setLang(code); this.slide = 0; this.go('tour'); });
     if (step === 'tour') this.renderSlide();
     $('onboard').scrollTop = 0;
+    $('onboard').querySelector(`[data-step="${step}"] button`)?.focus();
   },
   renderSlide() {
     const slides = pack().tour || pack('en').tour;
-    const [icon, title, desc, eg] = slides[this.slide];
+    const [, title, desc, eg] = slides[this.slide];
     const card = el('div', 'tour-card');
-    card.append(el('div', 'tour-icon', icon), el('h3', '', title), el('p', '', desc), el('span', 'eg', eg));
+    card.append(el('p', 'tour-step', `${this.slide + 1} / ${slides.length}`), el('h3', '', title), el('p', '', desc), el('span', 'eg', eg));
     $('tour').replaceChildren(card);
     $('tourDots').replaceChildren(...slides.map((_, i) => el('span', i === this.slide ? 'on' : '')));
     $('tourNext').replaceChildren(biNode(this.slide === slides.length - 1 ? 'letsGo' : 'next'));
@@ -641,7 +787,7 @@ function updateNet() {
   const box = $('net');
   box.hidden = navigator.onLine && !n;
   box.textContent = !navigator.onLine
-    ? `📶 Offline. You can still read the khata${n ? `; ${n} entr${n === 1 ? 'y is' : 'ies are'} waiting to be added` : ''}.`
+    ? `Offline. You can still read the khata${n ? `; ${n} entr${n === 1 ? 'y is' : 'ies are'} waiting to be added` : ''}.`
     : `Adding ${n} saved entr${n === 1 ? 'y' : 'ies'}…`;
 }
 
@@ -655,7 +801,7 @@ async function flushQueue() {
       app.queue.shift();
       store('khata.queue', app.queue);
       render(result.state);
-      showReply({ ...result, reply: `✅ ${result.reply}` });
+      showReply(result);
       if (result.status === 'pending') { app.pending = result.pending; app.lang = item.lang; }
     }
   } catch { /* still offline: keep the rest */ }
@@ -676,6 +822,7 @@ const DEMO = [
   { lang: 'hi', say: 'haan', cap: 'The shopkeeper decides: yes, write it' },
   { lang: 'hi', say: 'Ramesh ki limit 5000 karo', cap: 'Raise a customer\'s limit by voice' },
   { lang: 'te', say: 'రమేష్ బాకీ ఎంత?', cap: 'Same ledger, now in Telugu' },
+  { lang: 'kn', say: 'ಸುನೀತಾ 300 ಉದ್ರಿ ತಗೊಂಡ', cap: 'And in Kannada' },
   { lang: 'hi', say: 'Lakshmi ko yaad dilao', cap: 'A polite WhatsApp reminder, ready to send' },
   { lang: 'hi', say: 'Aaj ka hisaab', cap: 'Today\'s summary, spoken' },
 ];
@@ -691,6 +838,7 @@ async function runDemo() {
   if (app.demo) { app.demo.stop = true; return; }
   const run = { stop: false };
   app.demo = run;
+  const startLang = app.lang;
   updateDemoButtons();
   showView('home');
   const cap = $('demoCaption');
@@ -710,11 +858,12 @@ async function runDemo() {
       await send(step.say);
       await sleep(1500);
     }
-    cap.textContent = run.stop ? 'Demo stopped.' : 'That was the whole flow. Now tap the mic and say something yourself.';
+    cap.textContent = run.stop ? 'Demo stopped.' : 'That was the whole flow. Now tap Speak and say something yourself.';
   } catch (err) {
     cap.textContent = `Demo stopped: ${err.message}`;
   }
   app.demo = null;
+  await setLang(startLang);
   updateDemoButtons();
   setMic('idle');
   setTimeout(() => { if (!app.demo) cap.hidden = true; }, 8000);
@@ -741,10 +890,10 @@ async function undoLast() {
 }
 
 async function resetDemo() {
-  if (!confirm('Reset the ledger to the demo customers?')) return;
+  if (!confirm('Reset the ledger to the demo customers? Entries you added will be removed.')) return;
   const result = await api('/api/reset', {});
   app.pending = null;
-  $('replyCard').hidden = true;
+  closeSlip();
   render(result.state);
 }
 
@@ -752,6 +901,7 @@ function bindActions() {
   const actions = {
     demo: runDemo,
     lang: openLangSheet,
+    add: () => openAdd(),
     tour: () => { onboarding.slide = 0; onboarding.open('tour'); },
     reset: resetDemo,
     install: async () => {
@@ -767,18 +917,33 @@ function bindActions() {
     else if (actions[b.dataset.action]) b.addEventListener('click', actions[b.dataset.action]);
   }
   for (const b of $$('[data-go]')) b.addEventListener('click', () => showView(b.dataset.go));
+  for (const b of $$('[data-filter]')) {
+    b.addEventListener('click', () => {
+      app.dayFilter = b.dataset.filter;
+      for (const x of $$('[data-filter]')) x.setAttribute('aria-checked', String(x === b));
+      renderHistory();
+    });
+  }
+  for (const b of $$('[data-close]')) b.addEventListener('click', () => closeSheet(b.closest('.sheet-wrap').id));
+  for (const w of $$('.sheet-wrap')) w.addEventListener('click', (e) => { if (e.target === w) closeSheet(w.id); });
+  for (const b of $$('.kind-btn')) b.addEventListener('click', () => setAddKind(b.dataset.kind));
+
+  $('addForm').onsubmit = (e) => {
+    e.preventDefault();
+    const name = $('addName').value.trim();
+    const amount = Math.round(Number($('addAmount').value));
+    if (!name || !(amount > 0)) return;
+    closeSheet('addSheet');
+    send(app.addKind === 'credit' ? `${name} took ${amount} on credit` : `${name} paid ${amount}`);
+  };
 
   $('mic').onclick = toggleMic;
   $('fab').onclick = toggleMic;
+  $('typeBtn').onclick = () => openAdd();
+  $('slipClose').onclick = closeSlip;
   $('listenDone').onclick = () => app.recognition?.stop();
   $('listenCancel').onclick = () => { app.cancelled = true; app.recognition?.abort(); };
   $('langPill').onclick = openLangSheet;
-  $('langSheet').onclick = (e) => { if (e.target === $('langSheet')) $('langSheet').hidden = true; };
-  $('typeForm').onsubmit = (e) => {
-    e.preventDefault();
-    send($('typeInput').value);
-    $('typeInput').value = '';
-  };
   $('search').oninput = (e) => { app.filter = e.target.value; renderCustomers(); };
   $('undoBtn').onclick = undoLast;
 
@@ -793,10 +958,17 @@ function bindActions() {
   }
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { $('langSheet').hidden = true; if (app.listening) { app.cancelled = true; app.recognition?.abort(); } }
+    trapFocus(e);
+    if (e.key === 'Escape') {
+      const open = $$('.sheet-wrap').find((w) => !w.hidden);
+      if (open) closeSheet(open.id);
+      else if (app.listening) { app.cancelled = true; app.recognition?.abort(); }
+      else closeSlip();
+    }
     if (e.code === 'Space' && document.activeElement === document.body && $('onboard').hidden) { e.preventDefault(); toggleMic(); }
   });
   window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
+  window.matchMedia('(min-width: 960px)').addEventListener('change', renderExamples);
   window.speechSynthesis?.addEventListener?.('voiceschanged', () => updateVoiceNote(voiceFor(app.lang)));
   window.addEventListener('online', () => { updateNet(); flushQueue(); });
   window.addEventListener('offline', updateNet);
@@ -807,6 +979,7 @@ async function init() {
   try { await loadPack('en'); } catch { /* offline with nothing cached */ }
   if (!I18N.list.some((l) => l.code === app.lang)) app.lang = 'en';
   try { await loadPack(app.lang); } catch { app.lang = 'en'; }
+  useScriptFont(app.lang);
   app.recognition = setupRecognition();
   bindActions();
   applyI18n();
@@ -833,7 +1006,7 @@ async function init() {
     // Offline at start-up: show the last khata this phone saw.
     const saved = store('khata.state');
     if (saved) render(saved);
-    showReply({ reply: '📶 Offline. Showing your last saved khata.' });
+    showReply({ reply: 'Offline. Showing the last khata saved on this phone.' }, 'error');
   }
 }
 

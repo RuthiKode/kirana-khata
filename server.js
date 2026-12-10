@@ -118,6 +118,11 @@ async function route(req, res) {
   if (req.method === 'GET' && pathname === '/api/audio') return serveAudio(req, res);
   if (req.method === 'GET' && pathname === '/api/export.csv') return serveCsv(res);
   if (req.method === 'GET' && pathname === '/statement') return serveStatement(req, res);
+  if (req.method === 'GET' && pathname === '/api/customer') {
+    // One customer's full khata (every entry, running balance) for the customer page.
+    const st = store.statementFor(new URL(req.url, 'http://x').searchParams.get('c') || '');
+    return st ? send(res, 200, { ...st, limit: store.limitOf(st.customer) }) : send(res, 404, { error: 'no such customer' });
+  }
   const key = `${req.method} ${pathname}`;
   const action = routes[key];
   if (!action) {
