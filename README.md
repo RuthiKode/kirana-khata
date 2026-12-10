@@ -12,7 +12,9 @@ Built for **India Runs on Voice**, the Scaler × Wispr Flow hackathon, in the *L
 
 **Demo video:** https://youtu.be/aYaDDDGqM0k (2½ min).
 
-**Live demo:** https://kirana-khata-eta.vercel.app. Open it in Chrome or Edge and allow the microphone. The demo ledger resets from time to time.
+**Live demo:** https://kirana-khata-eta.vercel.app. Open it in Chrome or Edge and allow the microphone. Each browser gets its own private demo ledger.
+
+**Stage link:** https://kirana-khata-eta.vercel.app/?demo skips the welcome and plays the guided demo, no microphone needed.
 
 ![Kirana Khata main screen: language chips, a large mic button, example sentences, today's totals and the customer list](docs/screenshot.png)
 
@@ -95,6 +97,20 @@ Each language is one file, `public/lang/<code>.json`: UI labels, spoken replies 
 - **Safety:** the browser's top 3 speech guesses are all read. If no udhaar/payment word was heard, the name was only a near match, or the guesses disagree on the amount, the app reads the entry back ("Ramesh, ₹200 udhaar. Add it?") before saving.
 - Kannada, Malayalam, Gujarati, Punjabi, Marathi, Tamil and Bengali text was drafted without a native-speaker review yet (`meta.nativeReviewed: false` in each pack).
 
+## Wispr Flow
+
+Wispr Flow is a voice keyboard: it types what you say into any text box on Android, iOS, Mac and Windows, cleaning up fillers and getting names right. Kirana Khata is built to take its dictation:
+
+- **Dictate with Wispr Flow** box under the mic. Hold the Flow key and speak. When Flow drops in a whole sentence, the app sends it by itself after a short pause, so the shopkeeper never touches the keyboard. Ordinary typing still waits for Enter.
+- **More → Voice input → Wispr Flow** makes the Speak button open that box instead of the browser's own speech recognition, so the two never fight over the mic.
+- Every entry remembers where it came from: browser speech, Wispr Flow, typing or WhatsApp. The day book marks Flow entries, and the CSV has an *Entered by* column.
+- The voice test recorder (`/bench.html`) has a **Wispr Flow** mode, so `npm run bench` compares Flow with the browser's speech recognition on the same situations.
+- Wispr's transcription API is invite-only. `src/asr.js` already has an adapter for it (16 kHz WAV, the shop's language plus English, customer names as dictionary context), switched on by `WISPR_API_URL` and `WISPR_API_KEY`, for WhatsApp voice notes.
+
+## WhatsApp
+
+A shopkeeper can message the shop's WhatsApp number instead of opening the app: `Ramesh ne 200 udhaar liye` gets the same reply the app would speak, plus a link to Ramesh's statement. Each phone number has its own private ledger and language (`lang te`), `haan` answers a read-back, and `ledger` lists who owes the most. Voice notes are transcribed when a speech service is configured, otherwise the bot asks for text. Setup (Meta developer app, test number, webhook): [docs/whatsapp-setup.md](docs/whatsapp-setup.md).
+
 ## How accurate is it?
 
 `npm run bench` runs labelled sentences through the real engine and writes [bench/report.md](bench/report.md). For each language it reports intent, amount, customer and all-correct rates. It also counts **wrong entries saved**: times the app wrote a wrong udhaar, payment or limit without asking. A miss that only asks again is safe; a wrong entry is not.
@@ -137,6 +153,8 @@ src/store.js       JSON-file ledger + voice receipt clips
 src/llm.js         Optional Claude fallback
 public/            Frontend (mic, reply card, customers, history)
 src/statement.js   Customer statement page
+src/whatsapp.js    WhatsApp webhook: per-number ledgers, read-back over chat
+src/asr.js         Optional server speech-to-text (Wispr Flow API) for voice notes
 public/sw.js       Service worker (offline app shell)
 test/              node:test suite: run `npm test`
 ```
@@ -152,6 +170,7 @@ All calls take the visitor's private ledger id in an `x-space` header, or `?s=` 
 | GET | `/api/audio?id=<entry id>` | Plays an entry's voice receipt |
 | GET | `/statement?c=<customer id>` | Customer statement page (printable) |
 | GET | `/api/export.csv` | The whole khata as CSV |
+| GET/POST | `/api/whatsapp` | Meta WhatsApp Cloud API webhook (verification and messages) |
 | POST | `/api/restore` | Browser hands back its copy of a lost ledger (only if the server one is untouched) |
 | POST | `/api/undo` | `{ "lang": "hi" }` |
 | POST | `/api/reset` | |
