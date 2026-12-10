@@ -1,12 +1,13 @@
 {
   "shop": "Lakshmi Kirana Store",
+  "creditLimit": 2000,
   "customers": [
-    { "id": "c1", "name": "Ramesh", "aliases": ["रमेश", "రమేష్", "ரமேஷ்", "রমেশ"], "phone": "" },
-    { "id": "c2", "name": "Sunita", "aliases": ["सुनीता", "సునీత", "சுனிதா", "সুনীতা"], "phone": "" },
-    { "id": "c3", "name": "Abdul", "aliases": ["अब्दुल", "అబ్దుల్", "அப்துல்", "আবদুল"], "phone": "" },
-    { "id": "c4", "name": "Lakshmi", "aliases": ["लक्ष्मी", "లక్ష్మి", "லட்சுமி", "লক্ষ্মী"], "phone": "" },
-    { "id": "c5", "name": "Anil Kumar", "aliases": ["अनिल कुमार", "అనిల్ కుమార్"], "phone": "" },
-    { "id": "c6", "name": "Anil Sharma", "aliases": ["अनिल शर्मा", "అనిల్ శర్మ"], "phone": "" }
+    { "id": "c1", "name": "Ramesh", "aliases": [ "रमेश", "రమేష్", "ரமேஷ்", "রমেশ" ], "phone": "" },
+    { "id": "c2", "name": "Sunita", "aliases": [ "सुनीता", "సునీత", "சுனிதா", "সুনীতা" ], "phone": "" },
+    { "id": "c3", "name": "Abdul", "aliases": [ "अब्दुल", "అబ్దుల్", "அப்துல்", "আবদুল" ], "phone": "", "limit": 20000 },
+    { "id": "c4", "name": "Lakshmi", "aliases": [ "लक्ष्मी", "లక్ష్మి", "லட்சுமி", "লক্ষ্মী" ], "phone": "" },
+    { "id": "c5", "name": "Anil Kumar", "aliases": [ "अनिल कुमार", "అనిల్ కుమార్" ], "phone": "" },
+    { "id": "c6", "name": "Anil Sharma", "aliases": [ "अनिल शर्मा", "అనిల్ శర్మ" ], "phone": "" }
   ],
   "transactions": [
     { "customerId": "c1", "type": "credit", "amount": 450, "text": "seed" },

@@ -95,6 +95,7 @@ function restore(data) {
       name: c.name.slice(0, 80),
       aliases: Array.isArray(c.aliases) ? c.aliases.filter((a) => typeof a === 'string').map((a) => a.slice(0, 80)).slice(0, 8) : [],
       phone: typeof c.phone === 'string' ? c.phone.replace(/[^\d+]/g, '').slice(0, 16) : '',
+      ...(Number(c.limit) > 0 && Number(c.limit) <= 10000000 ? { limit: Number(c.limit) } : {}),
     });
   }
   const cleanTx = [];
@@ -105,7 +106,8 @@ function restore(data) {
     cleanTx.push({ id: String(t.id || '').slice(0, 40) || `t${Math.random().toString(36).slice(2, 10)}`, customerId: t.customerId, type: t.type, amount, text: String(t.text || '').slice(0, 200), ts: Number(t.ts) || Date.now() });
   }
   const shop = typeof data.shop === 'string' ? data.shop.slice(0, 80) : load().shop;
-  spaces.set(spaceId(), { shop, customers: cleanCustomers, transactions: cleanTx });
+  const creditLimit = Number(data.creditLimit) > 0 && Number(data.creditLimit) <= 10000000 ? Number(data.creditLimit) : DEFAULT_LIMIT;
+  spaces.set(spaceId(), { shop, creditLimit, customers: cleanCustomers, transactions: cleanTx });
   untouched.delete(spaceId());
   save();
   return true;
@@ -159,6 +161,26 @@ function addCustomer(name, alias) {
   const id = `c${Date.now().toString(36)}`;
   const customer = { id, name, aliases: alias && alias !== name ? [alias] : [], phone: '' };
   load().customers.push(customer);
+  untouched.delete(spaceId());
+  save();
+  return customer;
+}
+
+const DEFAULT_LIMIT = 2000;
+
+// The most udhaar a customer may owe before the app asks first: their own
+// limit if one was set, otherwise the shop's.
+function limitOf(customer) {
+  const own = Number(customer?.limit);
+  if (Number.isFinite(own) && own > 0) return own;
+  const shop = Number(load().creditLimit);
+  return Number.isFinite(shop) && shop > 0 ? shop : DEFAULT_LIMIT;
+}
+
+function setLimit(customerId, amount) {
+  const customer = getCustomer(customerId);
+  if (!customer || !(amount > 0)) return null;
+  customer.limit = amount;
   untouched.delete(spaceId());
   save();
   return customer;
@@ -258,17 +280,18 @@ function exportCsv() {
 // Everything except the audio, so the browser can keep a copy of its own khata.
 function backup() {
   const s = load();
-  return { shop: s.shop, customers: s.customers, transactions: s.transactions.map(({ audio, ...t }) => t) };
+  return { shop: s.shop, creditLimit: s.creditLimit, customers: s.customers, transactions: s.transactions.map(({ audio, ...t }) => t) };
 }
 
 function snapshot() {
   const s = load();
   return {
     shop: s.shop,
-    customers: s.customers.map((c) => ({ ...c, balance: balanceOf(c.id), overdueDays: overdueDays(c.id) })).sort((a, b) => b.balance - a.balance),
+    creditLimit: limitOf(null),
+    customers: s.customers.map((c) => ({ ...c, balance: balanceOf(c.id), overdueDays: overdueDays(c.id), limit: limitOf(c) })).sort((a, b) => b.balance - a.balance),
     transactions: s.transactions.slice(-25).reverse().map((t) => ({ ...t, name: getCustomer(t.customerId)?.name || '?' })),
     summary: summary(),
   };
 }
 
-module.exports = { backup, statementFor, exportCsv, overdueDays, inSpace, spaceId, isFresh, restore, attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };
+module.exports = { limitOf, setLimit, backup, statementFor, exportCsv, overdueDays, inSpace, spaceId, isFresh, restore, attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };

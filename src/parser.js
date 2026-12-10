@@ -1,6 +1,6 @@
 // Rule-based understanding of what the shopkeeper said. Works with no API key.
 // Input: the raw transcript (any script). Output: { intent, amount, tokens }.
-// Intents: credit, payment, balance, dues, remind, summary, undo, unknown.
+// Intents: credit, payment, balance, dues, remind, summary, undo, limit, unknown.
 
 const { normalize, skeleton } = require('./translit');
 const { parseAmount, isNumberWord } = require('./numbers');
@@ -8,6 +8,7 @@ const { parseAmount, isNumberWord } = require('./numbers');
 // Stems are matched against normalized Latin text, so one list covers
 // "udhaar", "उधार" and English. Short words use word boundaries.
 const KEYWORDS = {
+  limit: [/\blimit/, /\bhadd\b/, /\bparimiti\b/, /\bvarampu\b/, /\bmaryada\b/],
   undo: [/\bundo\b/, /\bvapas kar/, /\bvapas\b/, /\bgalat\b/, /\bhata\b/, /\bhatao\b/, /\bmita/, /\bvenaki\b/, /\bvenak/, /\bcancel last\b/, /\bdelete last\b/, /\bmuche\b/, /\bnik/],
   summary: [/\bhisab/, /\bhishob/, /\bsummary\b/, /\baaj ka\b/, /\baj ka\b/, /\btoday\b/, /\bleka\b/, /\biroju\b/, /\bkanaku\b/, /\binru\b/, /\bajker\b/, /\bajcha\b/],
   remind: [/\byad\b/, /\byaad\b/, /\bremind/, /\bgurtu/, /\bninaiv/, /\bathvan/, /\bmone kor/, /\bmessage\b/],
@@ -58,7 +59,8 @@ function parse(text) {
   const isQuestion = /\?/.test(text) || hasAny(norm, KEYWORDS.balance);
 
   let intent = 'unknown';
-  if (hasAny(norm, KEYWORDS.undo) && !amount) intent = 'undo';
+  if (amount && hasAny(norm, KEYWORDS.limit)) intent = 'limit';
+  else if (hasAny(norm, KEYWORDS.undo) && !amount) intent = 'undo';
   else if (hasAny(norm, KEYWORDS.summary) && !amount) intent = 'summary';
   else if (hasAny(norm, KEYWORDS.remind) && !amount) intent = 'remind';
   else if (amount && hasAny(norm, KEYWORDS.credit)) intent = 'credit';

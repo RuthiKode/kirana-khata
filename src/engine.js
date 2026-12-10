@@ -47,8 +47,17 @@ function apply(action, lang, { confirmed = false } = {}) {
     const message = r.message(name, balance, store.load().shop);
     return { status: 'done', reply: r.remind(name), customerId: customer.id, reminder: reminderLinks(customer, message) };
   }
-  if (action.amount > CONFIRM_ABOVE && !confirmed) {
-    return { status: 'pending', reply: r.confirm(name, action.amount), pending: { type: 'confirm', action } };
+  if (action.kind === 'limit') {
+    store.setLimit(customer.id, action.amount);
+    return { status: 'done', reply: r.limitSet(name, action.amount), customerId: customer.id, limit: action.amount };
+  }
+  // One question covers both checks: a big amount, or udhaar past the customer's limit.
+  const after = store.balanceOf(customer.id) + action.amount;
+  const limit = store.limitOf(customer);
+  const overLimit = action.kind === 'credit' && after > limit;
+  if ((overLimit || action.amount > CONFIRM_ABOVE) && !confirmed) {
+    const reply = overLimit ? r.overLimit(name, after, limit) : r.confirm(name, action.amount);
+    return { status: 'pending', reply, pending: { type: 'confirm', reason: overLimit ? 'limit' : 'large', action }, customerId: customer.id };
   }
   const tx = store.addTransaction(customer.id, action.kind, action.amount, action.text);
   const balance = store.balanceOf(customer.id);
@@ -136,6 +145,7 @@ async function handle(text, lang = 'hi', pending = null) {
     case 'payment':
     case 'balance':
     case 'remind':
+    case 'limit':
       result = withCustomer(parsed.intent, parsed, text, lang);
       break;
     case 'dues': {
