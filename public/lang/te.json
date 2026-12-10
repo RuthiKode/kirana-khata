@@ -1,0 +1,276 @@
+{
+  "meta": {
+    "code": "te",
+    "name": "తెలుగు",
+    "english": "Telugu",
+    "speech": "te-IN",
+    "script": "Telugu",
+    "scriptRange": "\\u0C00-\\u0C7F",
+    "block": "0x0C00",
+    "dropsFinalA": false,
+    "sample": "రమేష్ 200 అప్పు తీసుకున్నాడు",
+    "nativeReviewed": true
+  },
+  "ui": {
+    "idle": "మైక్ నొక్కి మాట్లాడండి",
+    "listening": "వింటున్నాను…",
+    "answer": "సమాధానం చెప్పండి…",
+    "yes": "అవును",
+    "no": "వద్దు",
+    "notify": "కస్టమర్‌కి WhatsApp పంపండి",
+    "receipt": "వాయిస్ రసీదు",
+    "skip": "దాటవేయి",
+    "next": "తర్వాత",
+    "letsGo": "మొదలుపెడదాం",
+    "watchDemo": "▶ 1 నిమిషం డెమో చూడండి",
+    "home": "హోమ్",
+    "customers": "కస్టమర్లు",
+    "historyTab": "లెక్కలు",
+    "history": "ఇటీవలి ఎంట్రీలు",
+    "more": "మరిన్ని",
+    "todayCredit": "ఈరోజు అప్పు",
+    "collected": "ఈరోజు వసూలు",
+    "totalDue": "మొత్తం బాకీ",
+    "attention": "గమనించండి",
+    "allGood": "అంతా బాగుంది 👍",
+    "seeAll": "అన్నీ చూడండి",
+    "search": "పేరు వెతకండి",
+    "undo": "చివరిది తీసేయి",
+    "typeHere": "…లేదా ఇక్కడ రాయండి",
+    "send": "పంపు",
+    "trySaying": "ఇలా చెప్పండి",
+    "demo": "డెమో చూడండి",
+    "stopDemo": "డెమో ఆపు",
+    "install": "యాప్ ఇన్‌స్టాల్ చేయండి",
+    "csv": "Excel కోసం CSV",
+    "changeLang": "భాష మార్చండి",
+    "tourAgain": "పరిచయం మళ్ళీ చూడండి",
+    "reset": "డెమో డేటా రీసెట్",
+    "done": "అయింది",
+    "cancel": "రద్దు",
+    "limit": "పరిమితి",
+    "overLimit": "పరిమితి దాటింది",
+    "setLimit": "పరిమితి మార్చు",
+    "save": "సేవ్",
+    "remind": "గుర్తు చేయి",
+    "statement": "ఖాతా",
+    "clear": "బాకీ లేదు",
+    "today": "ఈరోజు",
+    "yesterday": "నిన్న",
+    "udhaar": "అప్పు",
+    "paid": "చెల్లింపు",
+    "days": "{n} రోజులుగా బాకీ",
+    "topDue": "ఎక్కువ బాకీ",
+    "empty": "ఇంకా ఎంట్రీలు లేవు. మొదటిది చేర్చడానికి మైక్ నొక్కండి.",
+    "noMatch": "ఈ పేరుతో కస్టమర్ లేరు",
+    "over": "దాటింది",
+    "noSpeech": "ఏమీ వినపడలేదు. మైక్ నొక్కి మళ్ళీ చెప్పండి.",
+    "micBlocked": "మైక్ ఆఫ్‌లో ఉంది. బ్రౌజర్‌లో అనుమతి ఇవ్వండి, లేదా కింద రాయండి.",
+    "noVoice": "ఈ ఫోన్‌లో ఈ భాష గొంతు లేదు, అందుకే జవాబులు స్క్రీన్‌పై కనిపిస్తాయి.",
+    "chooseLang": "మీ భాష ఎంచుకోండి",
+    "chooseLangSub": "షాప్‌లో మాట్లాడే భాష",
+    "start": "మొదలుపెట్టండి"
+  },
+  "replies": {
+    "credit": "{name}, {amount} అప్పు రాశాను. మొత్తం బాకీ {balance}.",
+    "payment": "{name} నుండి {amount} వచ్చింది. ఇంకా బాకీ {balance}.",
+    "balance": "{name} బాకీ {balance}.",
+    "balanceZero": "{name} కి బాకీ ఏమీ లేదు.",
+    "dues": "ఎక్కువ బాకీ ఉన్నవారు: {list}.",
+    "duesNone": "ఎవరికీ బాకీ లేదు.",
+    "remind": "{name} కి గుర్తు సందేశం సిద్ధంగా ఉంది.",
+    "summary": "ఈరోజు {credit} అప్పు ఇచ్చారు, {collected} వసూలు అయ్యింది. మొత్తం బాకీ {total}.",
+    "undo": "చివరి ఎంట్రీ తీసేశాను.",
+    "undoNone": "తీసేయడానికి ఏమీ లేదు.",
+    "unknown": "అర్థం కాలేదు. మళ్ళీ చెప్పగలరా?",
+    "noName": "కస్టమర్ పేరు అర్థం కాలేదు. మళ్ళీ చెప్పండి.",
+    "notFound": "{name} అనే కస్టమర్ లేరు.",
+    "choose": "ఏ {first}? {options}?",
+    "or": " లేదా ",
+    "confirm": "{amount} పెద్ద మొత్తం. {name} కోసం ఖాయం చేయాలా? అవును లేదా వద్దు చెప్పండి.",
+    "overLimit": "{name} పరిమితి {limit}, ఇప్పుడు {balance} అవుతుంది. అయినా రాయాలా? అవును లేదా వద్దు.",
+    "limitSet": "{name} అప్పు పరిమితి {limit} పెట్టాను.",
+    "newCustomer": "{name} కొత్త కస్టమర్. చేర్చాలా? అవును లేదా వద్దు.",
+    "cancelled": "సరే, రద్దు చేశాను.",
+    "yesOrNo": "దయచేసి అవును లేదా వద్దు చెప్పండి.",
+    "receiptCredit": "నమస్తే {name} గారు, మీ ఖాతాలో {amount} అప్పు రాశాము. మొత్తం బాకీ {balance}. — {shop}",
+    "receiptPayment": "నమస్తే {name} గారు, మీ నుండి {amount} అందింది, ధన్యవాదాలు! ఇంకా బాకీ {balance}. — {shop}",
+    "message": "నమస్తే {name} గారు, మీ బాకీ {balance} ఉంది. వీలైనప్పుడు చెల్లించండి. ధన్యవాదాలు! — {shop}",
+    "readBackCredit": "{name}, {amount} అప్పు. రాయాలా? అవును లేదా వద్దు.",
+    "readBackPayment": "{name} నుండి {amount} వచ్చింది. రాయాలా? అవును లేదా వద్దు."
+  },
+  "lexicon": {
+    "intents": {
+      "undo": [
+        "venaki",
+        "venak*"
+      ],
+      "summary": [
+        "leka",
+        "iroju",
+        "లెక్క*"
+      ],
+      "remind": [
+        "gurtu*"
+      ],
+      "dues": [
+        "evaru",
+        "evari*",
+        "ekkuva"
+      ],
+      "balance": [
+        "enta",
+        "entha",
+        "baki"
+      ],
+      "credit": [
+        "apu",
+        "aruvu",
+        "*tisuk*",
+        "*tisku*",
+        "అప్పు*",
+        "రాయి",
+        "రాసుకో"
+      ],
+      "payment": [
+        "*ichad*",
+        "*ichin*",
+        "ichar*",
+        "*chelin*",
+        "*chelut*",
+        "కట్టి*",
+        "చెల్లించ*"
+      ],
+      "limit": [
+        "parimiti",
+        "లిమిట్"
+      ]
+    },
+    "numbers": {
+      "units": {
+        "okati": 1,
+        "rendu": 2,
+        "mudu": 3,
+        "nalugu": 4,
+        "aidu": 5,
+        "aru": 6,
+        "edu": 7,
+        "enimidi": 8,
+        "tomidi": 9,
+        "padi": 10,
+        "iravai": 20,
+        "mupai": 30,
+        "nalabhai": 40,
+        "yabhai": 50
+      },
+      "hundreds": [
+        "vanda",
+        "vandalu",
+        "vandala"
+      ],
+      "thousands": [
+        "veyi",
+        "vela"
+      ],
+      "lakhs": [
+        "laksha"
+      ],
+      "ambiguous": [
+        "edu",
+        "aru"
+      ],
+      "ambiguousMultipliers": []
+    },
+    "grammar": {
+      "suffixes": [
+        "garu",
+        "gari",
+        "nunchi",
+        "nundi",
+        "ki",
+        "ku",
+        "ni"
+      ],
+      "stopwords": [
+        "garu",
+        "gari",
+        "aka",
+        "apu",
+        "nundi",
+        "nunchi",
+        "ki",
+        "ku",
+        "undi",
+        "unna",
+        "unnadi",
+        "ivali",
+        "ivalsi",
+        "iche",
+        "ichadu",
+        "ichindi",
+        "tisukunadu",
+        "tisukunaru",
+        "chepandi",
+        "cheppu",
+        "evaru",
+        "evari",
+        "rupayalu",
+        "rayi",
+        "anna",
+        "tho"
+      ],
+      "yes": [
+        "avunu",
+        "avnu",
+        "sare",
+        "అవును",
+        "సరే"
+      ],
+      "no": [
+        "vadu",
+        "vadhu",
+        "vaddu",
+        "వద్దు",
+        "కాదు"
+      ],
+      "first": [
+        "modati",
+        "modhati",
+        "okati"
+      ],
+      "second": [
+        "rendava",
+        "rendu"
+      ]
+    }
+  },
+  "examples": [
+    "రమేష్ 200 అప్పు తీసుకున్నాడు",
+    "సునీత 500 ఇచ్చింది",
+    "రమేష్ బాకీ ఎంత?",
+    "ఎవరు ఎక్కువ బాకీ ఉన్నారు?",
+    "లక్ష్మి కి గుర్తు చేయి",
+    "రమేష్ లిమిట్ 5000",
+    "ఈరోజు లెక్క"
+  ],
+  "tour": [
+    [
+      "🎙️",
+      "మాట్లాడండి, రాసేస్తుంది",
+      "మైక్ నొక్కి కస్టమర్‌తో మాట్లాడినట్టే చెప్పండి.",
+      "రమేష్ 200 అప్పు తీసుకున్నాడు"
+    ],
+    [
+      "🔊",
+      "వాయిస్ రసీదు",
+      "ప్రతి ఎంట్రీ మీ గొంతులోనే సేవ్ అవుతుంది. గొడవ అయితే వినిపించండి.",
+      "▶ రమేష్ +₹200"
+    ],
+    [
+      "💬",
+      "WhatsApp లో పంపండి",
+      "ఒక్క టచ్‌తో కస్టమర్‌కి లెక్క లేదా గుర్తు సందేశం.",
+      "లక్ష్మి కి గుర్తు చేయి"
+    ]
+  ]
+}

@@ -93,7 +93,7 @@ function restore(data) {
     cleanCustomers.push({
       id: c.id.slice(0, 40),
       name: c.name.slice(0, 80),
-      aliases: Array.isArray(c.aliases) ? c.aliases.filter((a) => typeof a === 'string').map((a) => a.slice(0, 80)).slice(0, 8) : [],
+      aliases: Array.isArray(c.aliases) ? c.aliases.filter((a) => typeof a === 'string').map((a) => a.slice(0, 80)).slice(0, 16) : [],
       phone: typeof c.phone === 'string' ? c.phone.replace(/[^\d+]/g, '').slice(0, 16) : '',
       ...(Number(c.limit) > 0 && Number(c.limit) <= 10000000 ? { limit: Number(c.limit) } : {}),
     });

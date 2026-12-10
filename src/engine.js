@@ -3,16 +3,21 @@
 // come back as a `pending` object that the browser sends with the next sentence.
 
 const store = require('./store');
-const { parse, matchCustomers, pickOption, yesNo, displayName } = require('./parser');
+const { parse, matchCustomers, matchQuality, pickOption, yesNo, displayName } = require('./parser');
+const { PACKS } = require('./langs');
 const { normalize } = require('./translit');
 const { replies } = require('./replies');
 const llm = require('./llm');
 
 const CONFIRM_ABOVE = 10000;
 
+// The customer's name in the script of the chosen language, if we know it.
+const SCRIPT_RE = Object.fromEntries(Object.entries(PACKS)
+  .filter(([code]) => code !== 'en')
+  .map(([code, p]) => [code, new RegExp(`[${p.meta.scriptRange}]`)]));
+
 function nameIn(customer, lang) {
-  const scripts = { hi: /[ऀ-ॿ]/, mr: /[ऀ-ॿ]/, bn: /[ঀ-৿]/, ta: /[஀-௿]/, te: /[ఀ-౿]/ };
-  const re = scripts[lang];
+  const re = SCRIPT_RE[lang];
   const alias = re && (customer.aliases || []).find((a) => re.test(a));
   return alias || customer.name;
 }
@@ -55,9 +60,13 @@ function apply(action, lang, { confirmed = false } = {}) {
   const after = store.balanceOf(customer.id) + action.amount;
   const limit = store.limitOf(customer);
   const overLimit = action.kind === 'credit' && after > limit;
-  if ((overLimit || action.amount > CONFIRM_ABOVE) && !confirmed) {
-    const reply = overLimit ? r.overLimit(name, after, limit) : r.confirm(name, action.amount);
-    return { status: 'pending', reply, pending: { type: 'confirm', reason: overLimit ? 'limit' : 'large', action }, customerId: customer.id };
+  // An entry the app is not sure it heard right is read back first ("Ramesh,
+  // ₹250 udhaar. Add it?"), so a wrong entry is never saved silently.
+  const large = action.amount > CONFIRM_ABOVE;
+  if ((overLimit || large || action.readBack) && !confirmed) {
+    const reply = overLimit ? r.overLimit(name, after, limit) : large ? r.confirm(name, action.amount) : r.readBack(name, action.kind, action.amount);
+    const reason = overLimit ? 'limit' : large ? 'large' : 'readback';
+    return { status: 'pending', reply, pending: { type: 'confirm', reason, action }, customerId: customer.id };
   }
   const tx = store.addTransaction(customer.id, action.kind, action.amount, action.text);
   const balance = store.balanceOf(customer.id);
@@ -74,7 +83,13 @@ function withCustomer(kind, parsed, text, lang) {
   if (parsed.nameTokens.length === 0) return { status: 'done', reply: r.noName() };
 
   const matches = matchCustomers(parsed.nameTokens, store.customers());
-  if (matches.length === 1) return apply({ ...action, customerId: matches[0].id }, lang);
+  if (matches.length === 1) {
+    // Read back when: no udhaar/payment word was heard, the name was only a near
+    // match, the speech guesses disagreed on the amount, or the AI filled it in.
+    const unsure = parsed.fallback || parsed.disagree || parsed.source === 'ai'
+      || matchQuality(parsed.nameTokens, matches[0]) === 'fuzzy';
+    return apply({ ...action, customerId: matches[0].id, readBack: unsure && (kind === 'credit' || kind === 'payment') }, lang);
+  }
   if (matches.length > 1) {
     const first = nameIn(matches[0], lang).split(' ')[0];
     return {
@@ -122,19 +137,62 @@ function rawNameFrom(text, parsed) {
   return words.find((w) => normalize(w).startsWith(target)) || null;
 }
 
-async function handle(text, lang = 'hi', pending = null) {
-  const r = replies(lang);
-  if (!text || !text.trim()) return { status: 'done', reply: r.unknown() };
-  if (pending) return resolvePending(text, pending, lang);
+const WRITES = new Set(['credit', 'payment', 'limit']);
 
-  let parsed = parse(text);
+// How complete a reading of one speech guess is. The browser's first guess
+// wins ties, so extra guesses only help when the first one is worse.
+function completeness(p, customers) {
+  let score = 0;
+  if (p.intent !== 'unknown') score += 3;
+  if (WRITES.has(p.intent)) {
+    if (p.amount) score += 2;
+    if (!p.fallback) score += 2;
+  }
+  const matches = p.nameTokens.length ? matchCustomers(p.nameTokens, customers) : [];
+  if (matches.length === 1) score += 2;
+  else if (matches.length > 1) score += 1;
+  return score;
+}
+
+// Picks the best reading among the browser's guesses ("alternatives").
+function bestReading(texts) {
+  const customers = store.customers();
+  const readings = texts.map((t) => ({ text: t, parsed: parse(t) }));
+  let best = readings[0];
+  let bestScore = completeness(best.parsed, customers);
+  for (const r of readings.slice(1)) {
+    const s = completeness(r.parsed, customers);
+    if (s > bestScore) { best = r; bestScore = s; }
+  }
+  const p = best.parsed;
+  // Another guess with the same action but a different amount: read it back.
+  p.disagree = WRITES.has(p.intent) && readings.some((r) => r !== best && r.parsed.intent === p.intent && r.parsed.amount && p.amount && r.parsed.amount !== p.amount);
+  return best;
+}
+
+async function understand(text, lang = 'en', pending = null, { alts = [] } = {}) {
+  const r = replies(lang);
+  const texts = [...new Set([text, ...alts].map((t) => String(t || '').trim()).filter(Boolean))].slice(0, 5);
+  if (!texts.length) return { status: 'done', reply: r.unknown() };
+  if (pending) {
+    // Use the first guess that answers the question; otherwise ask again.
+    for (const t of texts) {
+      const res = resolvePending(t, pending, lang);
+      if (!(res.status === 'pending' && res.pending === pending)) return res;
+    }
+    return resolvePending(texts[0], pending, lang);
+  }
+
+  const chosen = bestReading(texts);
+  text = chosen.text;
+  let parsed = chosen.parsed;
   parsed.rawName = rawNameFrom(text, parsed);
   let source = 'rules';
 
   if (parsed.intent === 'unknown' && llm.enabled()) {
     const ai = await llm.extract(text, store.customers().map((c) => c.name));
     if (ai && ai.intent && ai.intent !== 'unknown') {
-      parsed = { ...parsed, intent: ai.intent, amount: ai.amount || parsed.amount, nameTokens: ai.name ? ai.name.toLowerCase().split(/\s+/) : parsed.nameTokens };
+      parsed = { ...parsed, intent: ai.intent, amount: ai.amount || parsed.amount, nameTokens: ai.name ? ai.name.toLowerCase().split(/\s+/) : parsed.nameTokens, source: 'ai' };
       source = 'ai';
     }
   }
@@ -167,4 +225,15 @@ async function handle(text, lang = 'hi', pending = null) {
   return { ...result, intent: parsed.intent, amount: parsed.amount, source };
 }
 
-module.exports = { handle, CONFIRM_ABOVE };
+// Plain-text reply out; which template made it rides along as `say` so the
+// server can render the same reply in English for the bilingual screen.
+async function handle(...args) {
+  const res = await understand(...args);
+  if (res.reply && typeof res.reply === 'object') {
+    res.say = res.reply.key ? { key: res.reply.key, args: res.reply.args } : null;
+    res.reply = String(res.reply);
+  }
+  return res;
+}
+
+module.exports = { handle, CONFIRM_ABOVE, bestReading };

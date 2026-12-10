@@ -27,7 +27,7 @@ const engine = require('../src/engine');
 const store = require('../src/store');
 const llm = require('../src/llm');
 
-const LANG_NAMES = { hi: 'Hindi', te: 'Telugu', mr: 'Marathi', ta: 'Tamil', bn: 'Bengali', en: 'English' };
+const LANG_NAMES = Object.fromEntries(require('../src/langs').list().map((l) => [l.code, l.english]));
 
 function args() {
   const a = process.argv.slice(2);
@@ -65,7 +65,7 @@ function outcome(result) {
   if (!customer && result.pending?.type === 'new') customer = 'new';
   if (!customer && result.pending?.action?.customerId) customer = result.pending.action.customerId;
   const wrote = Boolean(result.transactionId) || (result.intent === 'limit' && result.status === 'done' && result.limit !== undefined);
-  return { intent: result.intent, amount: result.amount ?? null, customer, wrote, reply: result.reply };
+  return { intent: result.intent, amount: result.amount ?? null, customer, wrote, asked: result.status === 'pending', reply: result.reply };
 }
 
 function grade(expected, got) {
@@ -80,7 +80,7 @@ async function runOne(c, i) {
   // Each sentence starts from a fresh copy of the demo ledger.
   return store.inSpace(`bench${String(i).padStart(6, '0')}`, async () => {
     store.reset();
-    const got = outcome(await engine.handle(c.text, c.lang, null));
+    const got = outcome(await engine.handle(c.text, c.lang, null, { alts: c.alts || [] }));
     const g = grade(c.expected, got);
     let altOk = null;
     if (Array.isArray(c.alts) && c.alts.length > 1) {
@@ -90,27 +90,28 @@ async function runOne(c, i) {
         if (grade(c.expected, outcome(await engine.handle(alt, c.lang, null))).all) { altOk = true; break; }
       }
     }
-    return { case: c, got, ...g, altOk };
+    return { case: c, got, ...g, altOk, asked: got.asked };
   });
 }
 
 const pct = (n, d) => (d ? `${Math.round((100 * n) / d)}%` : '–');
 
 function summarise(rows) {
-  const s = { n: rows.length, intent: 0, amountN: 0, amount: 0, customerN: 0, customer: 0, all: 0, wrongWrites: 0, altN: 0, alt: 0 };
+  const s = { n: rows.length, intent: 0, amountN: 0, amount: 0, customerN: 0, customer: 0, all: 0, wrongWrites: 0, asked: 0, altN: 0, alt: 0 };
   for (const r of rows) {
     s.intent += r.intent;
     if (r.amount !== null) { s.amountN++; s.amount += r.amount; }
     if (r.customer !== null) { s.customerN++; s.customer += r.customer; }
     s.all += r.all;
     s.wrongWrites += r.wrongWrite;
+    s.asked += r.asked;
     if (r.altOk !== null) { s.altN++; s.alt += r.altOk || r.all; }
   }
   return s;
 }
 
 function tableRow(label, s) {
-  return `| ${label} | ${s.n} | ${pct(s.intent, s.n)} | ${pct(s.amount, s.amountN)} | ${pct(s.customer, s.customerN)} | **${pct(s.all, s.n)}** | ${s.wrongWrites} |${s.altN ? ` ${pct(s.alt, s.altN)} |` : ' – |'}`;
+  return `| ${label} | ${s.n} | ${pct(s.intent, s.n)} | ${pct(s.amount, s.amountN)} | ${pct(s.customer, s.customerN)} | **${pct(s.all, s.n)}** | ${s.wrongWrites} | ${pct(s.asked, s.n)} |${s.altN ? ` ${pct(s.alt, s.altN)} |` : ' – |'}`;
 }
 
 function report(title, rows) {
@@ -119,11 +120,11 @@ function report(title, rows) {
   const bySource = {};
   for (const r of rows) (bySource[r.case.source] ||= []).push(r);
 
-  const out = [`## ${title}`, '', '| Language | Sentences | Intent | Amount | Customer | All correct | Wrong entries saved | Correct in top 3 alternatives |', '|---|---|---|---|---|---|---|---|'];
+  const out = [`## ${title}`, '', '| Language | Sentences | Intent | Amount | Customer | All correct | Wrong entries saved | Asked first | Correct in any guess |', '|---|---|---|---|---|---|---|---|---|'];
   for (const lang of Object.keys(LANG_NAMES)) if (byLang[lang]) out.push(tableRow(LANG_NAMES[lang], summarise(byLang[lang])));
   out.push(tableRow('**All**', summarise(rows)), '');
   if (Object.keys(bySource).length > 1) {
-    out.push('| Source | Sentences | Intent | Amount | Customer | All correct | Wrong entries saved | Correct in top 3 alternatives |', '|---|---|---|---|---|---|---|---|');
+    out.push('| Source | Sentences | Intent | Amount | Customer | All correct | Wrong entries saved | Asked first | Correct in any guess |', '|---|---|---|---|---|---|---|---|---|');
     for (const [src, rs] of Object.entries(bySource)) out.push(tableRow(src, summarise(rs)));
     out.push('');
   }
@@ -165,6 +166,7 @@ async function main() {
     `Generated ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC from ${opts.files.map((f) => path.relative(process.cwd(), f)).join(', ')}.`,
     '',
     '- **All correct**: intent, amount and customer all right. A sentence about two customers named Anil counts as right only if the app asks which one.',
+    '- **Asked first**: the app read the entry back, asked which customer, or asked for a yes before saving. Safe, but each one costs the shopkeeper a second.',
     '- **Wrong entries saved**: the app wrote a wrong udhaar, payment or limit without asking. This is the number that matters most for trust; a miss that only asks again or says "say that again" is safe.',
     '- Rows marked "synthetic" are typed transcripts, not recordings. Record real speakers on /bench.html for real numbers.',
     '',

@@ -1,0 +1,229 @@
+{
+  "meta": {
+    "code": "bn",
+    "name": "বাংলা",
+    "english": "Bengali",
+    "speech": "bn-IN",
+    "script": "Bengali",
+    "scriptRange": "\\u0980-\\u09FF",
+    "block": "0x0980",
+    "dropsFinalA": true,
+    "sample": "রমেশ 200 টাকা ধার নিল",
+    "nativeReviewed": false
+  },
+  "ui": {
+    "idle": "মাইক টিপে বলুন",
+    "listening": "শুনছি…",
+    "answer": "উত্তর দিন…",
+    "yes": "হ্যাঁ",
+    "no": "না",
+    "notify": "গ্রাহককে WhatsApp পাঠান",
+    "receipt": "ভয়েস রসিদ",
+    "skip": "বাদ দিন",
+    "next": "পরের",
+    "letsGo": "শুরু করি",
+    "watchDemo": "▶ ১ মিনিটের ডেমো দেখুন",
+    "home": "হোম",
+    "customers": "গ্রাহক",
+    "historyTab": "হিসাব",
+    "history": "সাম্প্রতিক এন্ট্রি",
+    "more": "আরও",
+    "todayCredit": "আজকের ধার",
+    "collected": "আজ আদায়",
+    "totalDue": "মোট বাকি",
+    "attention": "নজর দিন",
+    "allGood": "সব ঠিক আছে 👍",
+    "seeAll": "সব দেখুন",
+    "search": "নাম খুঁজুন",
+    "undo": "শেষটা মুছুন",
+    "typeHere": "…অথবা এখানে লিখুন",
+    "send": "পাঠান",
+    "trySaying": "এভাবে বলুন",
+    "demo": "ডেমো দেখুন",
+    "stopDemo": "ডেমো থামান",
+    "install": "অ্যাপ ইনস্টল করুন",
+    "csv": "Excel-এর জন্য CSV",
+    "changeLang": "ভাষা বদলান",
+    "tourAgain": "পরিচিতি আবার দেখুন",
+    "reset": "ডেমো ডেটা রিসেট",
+    "done": "হয়েছে",
+    "cancel": "বাতিল",
+    "limit": "সীমা",
+    "overLimit": "সীমা পার",
+    "setLimit": "সীমা বদলান",
+    "save": "সেভ",
+    "remind": "তাগাদা দিন",
+    "statement": "খাতা",
+    "clear": "বাকি নেই",
+    "today": "আজ",
+    "yesterday": "গতকাল",
+    "udhaar": "ধার",
+    "paid": "জমা",
+    "days": "{n} দিন ধরে বাকি",
+    "topDue": "সবচেয়ে বেশি বাকি",
+    "empty": "এখনও কোনো এন্ট্রি নেই। প্রথমটি যোগ করতে মাইক টিপুন।",
+    "noMatch": "এই নামে গ্রাহক নেই",
+    "over": "পার",
+    "noSpeech": "কিছু শোনা যায়নি। মাইক টিপে আবার বলুন।",
+    "micBlocked": "মাইক বন্ধ আছে। ব্রাউজারে অনুমতি দিন, বা নিচে লিখুন।",
+    "noVoice": "এই ফোনে এই ভাষার কণ্ঠ নেই, তাই উত্তর স্ক্রিনে দেখাবে।",
+    "chooseLang": "আপনার ভাষা বেছে নিন",
+    "chooseLangSub": "দোকানে যে ভাষায় কথা বলেন",
+    "start": "শুরু করুন"
+  },
+  "replies": {
+    "credit": "{name}, {amount} ধার লিখলাম। এখন মোট বাকি {balance}।",
+    "payment": "{name} থেকে {amount} পেলাম। এখন বাকি {balance}।",
+    "balance": "{name} এর বাকি {balance}।",
+    "balanceZero": "{name} এর কোনো বাকি নেই।",
+    "dues": "সবচেয়ে বেশি বাকি: {list}।",
+    "duesNone": "কারো বাকি নেই।",
+    "remind": "{name} এর জন্য মনে করানোর বার্তা তৈরি।",
+    "summary": "আজ {credit} ধার দিয়েছেন, {collected} আদায় হয়েছে। মোট বাকি {total}।",
+    "undo": "শেষ এন্ট্রি মুছে দিলাম।",
+    "undoNone": "মোছার কিছু নেই।",
+    "unknown": "বুঝতে পারিনি। আবার বলবেন?",
+    "noName": "গ্রাহকের নাম বুঝিনি। আবার বলুন।",
+    "notFound": "{name} নামে কোনো গ্রাহক নেই।",
+    "choose": "কোন {first}? {options}?",
+    "or": " না ",
+    "confirm": "{amount} বড় অঙ্ক। {name} এর জন্য নিশ্চিত করব? হ্যাঁ বা না বলুন।",
+    "overLimit": "{name} এর সীমা {limit}, এখন {balance} হবে। তবুও লিখব? হ্যাঁ বা না।",
+    "limitSet": "{name} এর ধারের সীমা {limit} করা হল।",
+    "newCustomer": "{name} নতুন গ্রাহক। যোগ করব? হ্যাঁ বা না।",
+    "cancelled": "ঠিক আছে, বাতিল করলাম।",
+    "yesOrNo": "হ্যাঁ বা না বলুন।",
+    "receiptCredit": "নমস্কার {name}, আপনার খাতায় {amount} ধার লেখা হল। মোট বাকি {balance}। — {shop}",
+    "receiptPayment": "নমস্কার {name}, আপনার থেকে {amount} পেলাম, ধন্যবাদ! বাকি {balance}। — {shop}",
+    "message": "নমস্কার {name}, আপনার {balance} বাকি আছে। সুবিধামতো দিয়ে দিন। ধন্যবাদ! — {shop}",
+    "readBackCredit": "{name}, {amount} ধার। লিখব? হ্যাঁ বা না।",
+    "readBackPayment": "{name} থেকে {amount} পেলাম। লিখব? হ্যাঁ বা না।"
+  },
+  "lexicon": {
+    "intents": {
+      "undo": [
+        "muche",
+        "মুছে*"
+      ],
+      "summary": [
+        "hishob*",
+        "ajker"
+      ],
+      "remind": [
+        "mone kor*",
+        "তাগাদা",
+        "মনে কর*"
+      ],
+      "dues": [
+        "kar kach*",
+        "সবচেয়ে"
+      ],
+      "balance": [
+        "kat",
+        "kato",
+        "koto"
+      ],
+      "credit": [
+        "dhar",
+        "nil",
+        "nilo",
+        "*niyech*",
+        "nela"
+      ],
+      "payment": [
+        "dile",
+        "dila",
+        "dil",
+        "dilo",
+        "*diyech*",
+        "*diech*",
+        "shodh*"
+      ],
+      "limit": [
+        "সীমা",
+        "লিমিট"
+      ]
+    },
+    "numbers": {
+      "units": {
+        "dui": 2,
+        "choy": 6,
+        "dosh": 10,
+        "kuri": 20
+      },
+      "hundreds": [
+        "sho",
+        "she"
+      ],
+      "thousands": [],
+      "lakhs": [],
+      "ambiguous": [],
+      "ambiguousMultipliers": [
+        "she"
+      ]
+    },
+    "grammar": {
+      "suffixes": [
+        "er",
+        "ke"
+      ],
+      "stopwords": [
+        "kom",
+        "beshi",
+        "ache",
+        "achhe",
+        "dilo",
+        "nilo",
+        "nil",
+        "koto",
+        "amar",
+        "tomar",
+        "taka",
+        "tk",
+        "takar"
+      ],
+      "yes": [
+        "hya",
+        "hyan",
+        "হ্যাঁ"
+      ],
+      "no": [
+        "na",
+        "না"
+      ],
+      "first": [
+        "prothom"
+      ],
+      "second": [
+        "dvitiyo"
+      ]
+    }
+  },
+  "examples": [
+    "রমেশ 200 টাকা ধার নিল",
+    "সুনীতা 500 টাকা দিল",
+    "রমেশের কত বাকি?",
+    "রমেশের লিমিট 5000",
+    "আজকের হিসাব"
+  ],
+  "tour": [
+    [
+      "🎙️",
+      "বলুন, লেখা হয়ে যাবে",
+      "মাইক টিপে খদ্দেরের সাথে যেভাবে কথা বলেন, সেভাবেই বলুন।",
+      "রমেশ 200 টাকা ধার নিল"
+    ],
+    [
+      "🔊",
+      "ভয়েস রসিদ",
+      "প্রতিটি এন্ট্রি আপনার নিজের গলায় সেভ হয়। ঝামেলা হলে শুনিয়ে দিন।",
+      "▶ রমেশ +₹200"
+    ],
+    [
+      "💬",
+      "WhatsApp-এ পাঠান",
+      "এক টাচে খদ্দেরকে হিসাব বা তাগাদা পাঠান।",
+      "আজকের হিসাব"
+    ]
+  ]
+}

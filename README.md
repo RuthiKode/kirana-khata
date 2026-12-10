@@ -6,6 +6,8 @@
 
 A shopkeeper taps one button and says *"Ramesh ne 200 udhaar liye"*. The app records the credit, reads the new balance back in their language, and can send the customer a polite WhatsApp or SMS reminder. They don't need to type, use English or fill in a form.
 
+Works in **10 languages**: English, Hindi, Telugu, Marathi, Tamil, Bengali, Kannada, Malayalam, Gujarati and Punjabi. English is the default; pick another and every label shows English and that language together.
+
 Built for **India Runs on Voice**, the Scaler × Wispr Flow hackathon, in the *Livelihoods and small business* theme.
 
 **Demo video:** https://youtu.be/aYaDDDGqM0k (2½ min).
@@ -85,11 +87,19 @@ The biggest pain with udhaar is the argument later: "I never took that."
 - **Speech it can't understand.** Nothing is saved. The app shows what it heard and asks the shopkeeper to say it again.
 - **No voice for a language on the device.** The reply is shown in large text instead.
 
+## Languages
+
+Each language is one file, `public/lang/<code>.json`: UI labels, spoken replies (templates like `"{name}, {amount} उधार लिखा।"`), the words used to understand speech (in any script), number words, examples and the tour. `src/langs.js` registers it. `npm test` checks that every pack has every label and reply, that every example sentence is understood, and that amounts parse. See [docs/language-architecture.md](docs/language-architecture.md).
+
+- **Code-mixed speech** works because words from all packs are active together: "Ramesh ki 200 credit lo raayi", "Sunita ne 500 pay kiya".
+- **Safety:** the browser's top 3 speech guesses are all read. If no udhaar/payment word was heard, the name was only a near match, or the guesses disagree on the amount, the app reads the entry back ("Ramesh, ₹200 udhaar. Add it?") before saving.
+- Kannada, Malayalam, Gujarati, Punjabi, Marathi, Tamil and Bengali text was drafted without a native-speaker review yet (`meta.nativeReviewed: false` in each pack).
+
 ## How accurate is it?
 
 `npm run bench` runs labelled sentences through the real engine and writes [bench/report.md](bench/report.md). For each language it reports intent, amount, customer and all-correct rates. It also counts **wrong entries saved**: times the app wrote a wrong udhaar, payment or limit without asking. A miss that only asks again is safe; a wrong entry is not.
 
-- `bench/data/synthetic.jsonl` holds 72 typed transcripts in six languages, including hard cases. These are not recordings.
+- `bench/data/synthetic.jsonl` and `bench/data/multilingual.jsonl` hold 112 typed transcripts in ten languages, including code-mixed, slang and hard cases. These are not recordings.
 - For real numbers, open **/bench.html** (live: https://kirana-khata-eta.vercel.app/bench.html) in Chrome or Edge. It shows a situation card ("Ramesh · ₹200 · took on credit"); the speaker says it in their own words, and the page keeps what the browser heard together with the expected answer. Download the `.jsonl` file, put it in `bench/data/`, and run `npm run bench`. Only text is saved, never audio.
 - `npm run bench -- --ai` also scores the optional AI fallback when `ANTHROPIC_API_KEY` is set.
 

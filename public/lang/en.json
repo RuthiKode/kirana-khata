@@ -1,0 +1,292 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "English",
+    "english": "English",
+    "speech": "en-IN",
+    "script": "Latin",
+    "scriptRange": "A-Za-z",
+    "block": null,
+    "dropsFinalA": false,
+    "sample": "Ramesh took 200 on credit",
+    "nativeReviewed": true
+  },
+  "ui": {
+    "idle": "Tap the mic and speak",
+    "listening": "Listening…",
+    "answer": "Your answer…",
+    "yes": "Yes",
+    "no": "No",
+    "notify": "Send customer a WhatsApp",
+    "receipt": "Voice receipt",
+    "skip": "Skip",
+    "next": "Next",
+    "letsGo": "Let's start",
+    "watchDemo": "▶ Watch a 1-minute demo",
+    "home": "Home",
+    "customers": "Customers",
+    "historyTab": "History",
+    "history": "Recent entries",
+    "more": "More",
+    "todayCredit": "Udhaar today",
+    "collected": "Collected today",
+    "totalDue": "Total due",
+    "attention": "Needs attention",
+    "allGood": "All good 👍",
+    "seeAll": "See all",
+    "search": "Search a name",
+    "undo": "Undo last",
+    "typeHere": "…or type what you'd say",
+    "send": "Send",
+    "trySaying": "Try saying",
+    "demo": "Guided demo",
+    "stopDemo": "Stop demo",
+    "install": "Install app",
+    "csv": "Download CSV for Excel",
+    "changeLang": "Change language",
+    "tourAgain": "Show the tour again",
+    "reset": "Reset demo data",
+    "done": "Done",
+    "cancel": "Cancel",
+    "limit": "Limit",
+    "overLimit": "Over limit",
+    "setLimit": "Set limit",
+    "save": "Save",
+    "remind": "Remind",
+    "statement": "Statement",
+    "clear": "All clear",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "udhaar": "Udhaar",
+    "paid": "Paid",
+    "days": "Due for {n} days",
+    "topDue": "Owes the most",
+    "empty": "No entries yet. Tap the mic to add the first one.",
+    "noMatch": "No customer with that name",
+    "over": "over",
+    "noSpeech": "Didn't hear anything. Tap the mic and speak again.",
+    "micBlocked": "Microphone is off. Allow it in the browser bar, or type below.",
+    "noVoice": "No spoken voice for this language on this phone, so replies are shown on screen.",
+    "chooseLang": "Choose your language",
+    "chooseLangSub": "The language you speak in the shop",
+    "start": "Start"
+  },
+  "replies": {
+    "credit": "{name}, {amount} added on credit. Total due is now {balance}.",
+    "payment": "Got {amount} from {name}. {balance} still due.",
+    "balance": "{name} owes {balance}.",
+    "balanceZero": "{name} owes nothing.",
+    "dues": "Highest dues: {list}.",
+    "duesNone": "Nobody owes anything.",
+    "remind": "Reminder for {name} is ready to send.",
+    "summary": "Today you gave {credit} on credit and collected {collected}. Total due {total}.",
+    "undo": "Removed the last entry.",
+    "undoNone": "Nothing to undo.",
+    "unknown": "Sorry, I didn't catch that. Could you say it again?",
+    "noName": "I didn't catch the customer's name. Please say it again.",
+    "notFound": "No customer called {name}.",
+    "choose": "Which {first}? {options}?",
+    "or": " or ",
+    "confirm": "{amount} is a large amount. Confirm for {name}? Say yes or no.",
+    "overLimit": "{name}'s limit is {limit}; this makes it {balance}. Add it anyway? Say yes or no.",
+    "limitSet": "{name}'s credit limit is now {limit}.",
+    "newCustomer": "{name} is a new customer. Add them? Yes or no.",
+    "cancelled": "Okay, cancelled.",
+    "yesOrNo": "Please say yes or no.",
+    "receiptCredit": "Hello {name}, {amount} has been added to your credit. Total due: {balance}. — {shop}",
+    "receiptPayment": "Hello {name}, received {amount}, thank you! Still due: {balance}. — {shop}",
+    "message": "Hello {name}, {balance} is pending at our shop. Please pay when convenient. Thank you! — {shop}",
+    "readBackCredit": "{name}, {amount} on credit. Add it? Yes or no.",
+    "readBackPayment": "{amount} received from {name}. Add it? Yes or no."
+  },
+  "lexicon": {
+    "intents": {
+      "undo": [
+        "undo",
+        "cancel last",
+        "delete last"
+      ],
+      "summary": [
+        "summary",
+        "today",
+        "todays total*"
+      ],
+      "remind": [
+        "remind*",
+        "message"
+      ],
+      "dues": [
+        "list",
+        "dues",
+        "pending",
+        "who",
+        "most"
+      ],
+      "balance": [
+        "how much",
+        "balance",
+        "ove",
+        "oves"
+      ],
+      "credit": [
+        "credit",
+        "took",
+        "take",
+        "add",
+        "bought",
+        "buy",
+        "on account"
+      ],
+      "payment": [
+        "paid",
+        "pay*",
+        "gave",
+        "give",
+        "receiv*",
+        "got",
+        "return*",
+        "deposit*"
+      ],
+      "limit": [
+        "limit*"
+      ]
+    },
+    "numbers": {
+      "units": {
+        "one": 1,
+        "two": 2,
+        "three": 3,
+        "four": 4,
+        "five": 5,
+        "six": 6,
+        "seven": 7,
+        "eight": 8,
+        "nine": 9,
+        "ten": 10,
+        "eleven": 11,
+        "twelve": 12,
+        "fifteen": 15,
+        "twenty": 20,
+        "thirty": 30,
+        "forty": 40,
+        "fifty": 50,
+        "sixty": 60,
+        "seventy": 70,
+        "eighty": 80,
+        "ninety": 90
+      },
+      "hundreds": [
+        "hundred"
+      ],
+      "thousands": [
+        "thousand"
+      ],
+      "lakhs": [
+        "lakh",
+        "lac"
+      ],
+      "ambiguous": [],
+      "ambiguousMultipliers": [
+        "so"
+      ]
+    },
+    "grammar": {
+      "suffixes": [],
+      "stopwords": [
+        "how",
+        "much",
+        "does",
+        "owe",
+        "balance",
+        "is",
+        "this",
+        "week",
+        "took",
+        "take",
+        "credit",
+        "paid",
+        "pay",
+        "gave",
+        "give",
+        "from",
+        "to",
+        "of",
+        "on",
+        "the",
+        "a",
+        "an",
+        "add",
+        "today",
+        "summary",
+        "remind",
+        "reminder",
+        "message",
+        "please",
+        "set",
+        "limit",
+        "account",
+        "rupees",
+        "rupee",
+        "rs",
+        "ru",
+        "worth",
+        "bought",
+        "me",
+        "my",
+        "plz"
+      ],
+      "yes": [
+        "yes",
+        "yeah",
+        "ok",
+        "okay",
+        "confirm",
+        "sure"
+      ],
+      "no": [
+        "no",
+        "cancel"
+      ],
+      "first": [
+        "first",
+        "one",
+        "1"
+      ],
+      "second": [
+        "second",
+        "two",
+        "2"
+      ]
+    }
+  },
+  "examples": [
+    "Ramesh took 200 on credit",
+    "Sunita paid 500",
+    "How much does Ramesh owe?",
+    "Who owes the most?",
+    "Remind Lakshmi",
+    "Set Ramesh limit to 5000",
+    "Today's summary",
+    "Undo"
+  ],
+  "tour": [
+    [
+      "🎙️",
+      "Just say it",
+      "Tap the mic and speak the way you talk to your customers.",
+      "Ramesh took 200 on credit"
+    ],
+    [
+      "🔊",
+      "Voice receipts",
+      "Every entry is saved in your own voice. If there is an argument, play it back.",
+      "▶ Ramesh +₹200"
+    ],
+    [
+      "💬",
+      "Send on WhatsApp",
+      "One tap sends the customer their balance or a polite reminder.",
+      "Remind Lakshmi"
+    ]
+  ]
+}

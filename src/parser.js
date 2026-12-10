@@ -1,43 +1,24 @@
 // Rule-based understanding of what the shopkeeper said. Works with no API key.
 // Input: the raw transcript (any script). Output: { intent, amount, tokens }.
 // Intents: credit, payment, balance, dues, remind, summary, undo, limit, unknown.
+// `fallback` is true when an amount was heard but no udhaar/payment word: the
+// engine reads such entries back before saving them.
 
 const { normalize, skeleton } = require('./translit');
 const { parseAmount, isNumberWord } = require('./numbers');
 
-// Stems are matched against normalized Latin text, so one list covers
-// "udhaar", "उधार" and English. Short words use word boundaries.
-const KEYWORDS = {
-  limit: [/\blimit/, /\bhadd\b/, /\bparimiti\b/, /\bvarampu\b/, /\bmaryada\b/],
-  undo: [/\bundo\b/, /\bvapas kar/, /\bvapas\b/, /\bgalat\b/, /\bhata\b/, /\bhatao\b/, /\bmita/, /\bvenaki\b/, /\bvenak/, /\bcancel last\b/, /\bdelete last\b/, /\bmuche\b/, /\bnik/],
-  summary: [/\bhisab/, /\bhishob/, /\bsummary\b/, /\baaj ka\b/, /\baj ka\b/, /\btoday\b/, /\bleka\b/, /\biroju\b/, /\bkanaku\b/, /\binru\b/, /\bajker\b/, /\bajcha\b/],
-  remind: [/\byad\b/, /\byaad\b/, /\bremind/, /\bgurtu/, /\bninaiv/, /\bathvan/, /\bmone kor/, /\bmessage\b/],
-  dues: [/\bkis\b/, /\bkise\b/, /\bkiske\b/, /\bkaun\b/, /\bkon\b/, /\bvho\b/, /\bevaru\b/, /\bevari/, /\byar\b/, /\bkar kach/, /\bsabse\b/, /\blist\b/, /\bdues\b/, /\bpending\b/],
-  balance: [/\bkitna\b/, /\bkitne\b/, /\bkiti\b/, /\benta\b/, /\bentha\b/, /\bevalavu\b/, /\bkat\b/, /\bkato\b/, /\bkoto\b/, /\bhov much\b/, /\bbalance\b/, /\bbaki\b/, /\bbakaya\b/, /\bpaki\b/],
-  credit: [/udhar/, /udhaar/, /\blie\b/, /\bliye\b/, /\bliya\b/, /\ble gay/, /\bliy/, /\bcredit\b/, /\btook\b/, /\btake\b/, /\blikh/, /\badd\b/, /\bapu\b/, /\baruvu\b/, /tisuk/, /tisku/, /\bkatan\b/, /\bkadan\b/, /vang/, /\bdhar\b/, /\bnil\b/, /\bnilo\b/, /niyech/, /\bghet/, /\bnela\b/],
-  payment: [/\bdie\b/, /\bdiye\b/, /\bdiya\b/, /\bdile\b/, /\bdila\b/, /\bdil\b/, /\bdilo\b/, /diyech/, /diech/, /\bjama\b/, /\bpaid\b/, /\bpay/, /\bgave\b/, /\bgive\b/, /ichad/, /ichin/, /\bichar/, /\breceiv/, /\bgot\b/, /\bkatad/, /\bkatin/, /chelin/, /kotut/, /kodut/, /chelut/, /selut/, /\bchuka/, /\bmile\b/, /\bmila\b/, /\bshodh/, /\breturn/],
-};
+// Words come from every language pack (lexicon.js), so one parser reads all
+// languages and code-mixed speech. Matched against normalised Latin text.
+const { KEYWORDS, GRAMMAR } = require('./lexicon');
 
-const YES = /\b(han|ha|haa|haan|yes|yeah|ok|okay|thik|thek|ho|hoy|avunu|avnu|sari|am|aam|amam|hya|hyan|pakka|paka|confirm|kar do|karo)\b/;
-const NO = /\b(na|nahi|nahin|no|nako|naka|vadu|vadhu|vendam|venda|cancel|rad|radd|mat)\b/;
-const FIRST = /\b(pehla|pahla|first|modati|modhati|mudal|prothom|pahila|1|ek|one|okati)\b/;
-const SECOND = /\b(dusra|dusara|second|rendava|irandam|dvitiyo|dusre|2|do|two|rendu)\b/;
-
+const YES = GRAMMAR.yes;
+const NO = GRAMMAR.no;
+const FIRST = GRAMMAR.first;
+const SECOND = GRAMMAR.second;
 // Words that are never a customer's name.
-const STOPWORDS = new Set(`
-  ne ko ka ki ke se ji jee he hai hain ab tak aur bhi to tha the ek rupaye rupay rupe rupee rupees rs ru paise paisa
-  sir bhai didi anna garu garu gari aka kar karo kardo kiya kiye likh likho likhna dena lena le de diya
-  kitna kitne kiti enta entha kato koto how much does owe balance baki bakaya paki is this hafte haphte veek
-  took take credit paid pay gave give from to of on the a an add udhar udhaar apu nundi nunchi ki ku ke tho
-  mila mile jama vapas aaj aj today summary hisab yad yaad remind reminder message please plz bolo batao
-  mere mera meri unka uska uske kilo kg chaval chaval atta dal tel sugar chini sabun doodh dudh packet
-  undi unna unnadi ivali ivalsi iche ichadu ichindi tisukunadu tisukunaru chepandi cheppu evaru evari
-  ahe ahet kadun dile ghetle kiti la na ni nahi kom beshi ache achhe dilo nilo nil koto amar tomar
-  enaku avaruku kodutar vanginar irukku iruku evalavu taka tk takar
-`.trim().split(/\s+/).map(normalize));
-
-// Endings glued to names in Telugu, Hindi, Marathi and Tamil ("rameshki", "rameshla").
-const SUFFIXES = ['garu', 'gari', 'kadun', 'nunchi', 'nundi', 'ukku', 'kku', 'idam', 'ne', 'ko', 'ka', 'ki', 'ke', 'ku', 'la', 'ni', 'ji', 'ke', 'er', 'ke', 'se', 'chi', 'che', 'cha'];
+const STOPWORDS = GRAMMAR.stopwords;
+// Case endings glued to names ("rameshki", "rameshla", "rameshinte"), longest first.
+const SUFFIXES = GRAMMAR.suffixes;
 
 const ALL_KEYWORDS = Object.values(KEYWORDS).flat();
 
@@ -59,13 +40,14 @@ function parse(text) {
   const isQuestion = /\?/.test(text) || hasAny(norm, KEYWORDS.balance);
 
   let intent = 'unknown';
+  let fallback = false;
   if (amount && hasAny(norm, KEYWORDS.limit)) intent = 'limit';
   else if (hasAny(norm, KEYWORDS.undo) && !amount) intent = 'undo';
   else if (hasAny(norm, KEYWORDS.summary) && !amount) intent = 'summary';
   else if (hasAny(norm, KEYWORDS.remind) && !amount) intent = 'remind';
   else if (amount && hasAny(norm, KEYWORDS.credit)) intent = 'credit';
   else if (amount && hasAny(norm, KEYWORDS.payment)) intent = 'payment';
-  else if (amount) intent = 'credit';
+  else if (amount) { intent = 'credit'; fallback = true; }
   else if (hasAny(norm, KEYWORDS.dues)) intent = 'dues';
   else if (isQuestion) intent = 'balance';
 
@@ -76,7 +58,7 @@ function parse(text) {
     .flatMap((t) => [stripSuffixes(t), t])
     .filter((t) => !STOPWORDS.has(t) && !ALL_KEYWORDS.some((re) => re.test(t)) && skeleton(t).length >= 2))];
 
-  return { intent, amount, norm, tokens, nameTokens };
+  return { intent, amount, norm, tokens, nameTokens, fallback };
 }
 
 function levenshtein(a, b) {
@@ -149,4 +131,11 @@ function displayName(token) {
   return t ? t[0].toUpperCase() + t.slice(1) : token;
 }
 
-module.exports = { parse, matchCustomers, pickOption, yesNo, displayName, levenshtein };
+// "exact" when a spoken word has the same outline as a name part, else "fuzzy"
+// (one letter off, or a case ending glued on). Fuzzy matches are read back.
+function matchQuality(nameTokens, customer) {
+  const tokenSkeletons = nameTokens.map(skeleton);
+  return partsOf(customer).some((p) => tokenSkeletons.includes(p)) ? 'exact' : 'fuzzy';
+}
+
+module.exports = { matchQuality, parse, matchCustomers, pickOption, yesNo, displayName, levenshtein };

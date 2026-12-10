@@ -1,5 +1,5 @@
-// Turns Indic-script speech (Devanagari, Bengali, Tamil, Telugu, ...) into rough
-// Latin so one set of rules can read Hindi, Marathi, Bengali, Tamil and Telugu.
+// Turns Indic-script speech (Devanagari, Bengali, Gurmukhi, Gujarati, Tamil,
+// Telugu, Kannada, Malayalam) into rough Latin so one set of rules reads them all.
 // The Unicode Indic blocks share the same layout, so one offset table covers all.
 
 const BLOCK_START = 0x0900;
@@ -32,7 +32,10 @@ const SIGNS = { 0x01: 'n', 0x02: 'n', 0x03: 'h' };
 
 // Hindi, Marathi and Bengali drop the silent "a" at the end of a word (रमेश = ramesh).
 // Telugu keeps it (లెక్క = lekka), Tamil marks silence with a virama anyway.
-const DROPS_FINAL_A = new Set([0x0900, 0x0980]);
+// Which scripts do this is set by each language pack (meta.dropsFinalA).
+const DROPS_FINAL_A = new Set(Object.values(require('./langs').PACKS)
+  .filter((p) => p.meta.dropsFinalA && p.meta.block)
+  .map((p) => Number(p.meta.block)));
 
 function offsetOf(code) {
   return (code - BLOCK_START) % 0x80;
@@ -65,6 +68,8 @@ function transliterate(text) {
     if (off in VOWELS) { out += VOWELS[off]; continue; }
     if (off in SIGNS) { out += SIGNS[off]; continue; }
     if (off === 0x4e && blockOf(code) === 0x0980) { out += 't'; continue; } // Bengali ৎ
+    if (off === 0x70 && blockOf(code) === 0x0a00) { out += 'n'; continue; } // Gurmukhi tippi ੰ
+    if (blockOf(code) === 0x0d00 && off >= 0x7a && off <= 0x7f) { out += 'nnrllk'[off - 0x7a]; continue; } // Malayalam chillu ൺ ൻ ർ ൽ ൾ ൿ
     if (!(off in CONSONANTS)) continue;
 
     out += CONSONANTS[off];

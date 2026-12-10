@@ -7,7 +7,8 @@ const path = require('path');
 const store = require('./src/store');
 const engine = require('./src/engine');
 const llm = require('./src/llm');
-const { LANGS } = require('./src/replies');
+const { LANGS, inEnglish } = require('./src/replies');
+const langs = require('./src/langs');
 const { renderStatement } = require('./src/statement');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -16,7 +17,8 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 
 function send(res, status, body, type = 'application/json; charset=utf-8') {
   res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
-  res.end(type.startsWith('application/json') ? JSON.stringify(body) : body);
+  // Objects are sent as JSON; strings and file buffers (static .json files too) as they are.
+  res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 
 function readBody(req) {
@@ -51,16 +53,23 @@ function state() {
 const routes = {
   'GET /api/state': async () => state(),
   'GET /api/health': async () => ({ ok: true }),
+  'GET /api/langs': async () => ({ default: langs.DEFAULT, langs: langs.list() }),
   'POST /api/command': async (body) => {
-    const lang = LANGS.includes(body.lang) ? body.lang : 'hi';
-    const result = await engine.handle(String(body.text || '').slice(0, 500), lang, body.pending || null);
+    const lang = LANGS.includes(body.lang) ? body.lang : langs.DEFAULT;
+    // alts: the browser's other guesses for the same speech; the engine picks the best.
+    const alts = Array.isArray(body.alts) ? body.alts.slice(0, 4).map((a) => String(a).slice(0, 500)) : [];
+    const result = await engine.handle(String(body.text || '').slice(0, 500), lang, body.pending || null, { alts });
     // Voice receipt: keep the shopkeeper's recorded sentence with the new entry.
     if (result.transactionId && body.audio) result.receipt = store.attachAudio(result.transactionId, body.audio);
+    if (lang !== langs.DEFAULT) result.replyEn = inEnglish(result.say);
+    delete result.say;
     return { ...result, state: state() };
   },
   'POST /api/undo': async (body) => {
-    const lang = LANGS.includes(body.lang) ? body.lang : 'hi';
+    const lang = LANGS.includes(body.lang) ? body.lang : langs.DEFAULT;
     const result = await engine.handle('undo', lang, null);
+    if (lang !== langs.DEFAULT) result.replyEn = inEnglish(result.say);
+    delete result.say;
     return { ...result, state: state() };
   },
   'POST /api/restore': async (body) => {

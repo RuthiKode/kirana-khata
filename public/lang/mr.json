@@ -1,0 +1,225 @@
+{
+  "meta": {
+    "code": "mr",
+    "name": "मराठी",
+    "english": "Marathi",
+    "speech": "mr-IN",
+    "script": "Devanagari",
+    "scriptRange": "\\u0900-\\u097F",
+    "block": "0x0900",
+    "dropsFinalA": true,
+    "sample": "रमेशने 200 उधार घेतले",
+    "nativeReviewed": false
+  },
+  "ui": {
+    "idle": "माइक दाबा आणि बोला",
+    "listening": "ऐकतोय…",
+    "answer": "उत्तर द्या…",
+    "yes": "हो",
+    "no": "नाही",
+    "notify": "ग्राहकाला WhatsApp पाठवा",
+    "receipt": "आवाजाची पावती",
+    "skip": "वगळा",
+    "next": "पुढे",
+    "letsGo": "चला सुरू करू",
+    "watchDemo": "▶ 1 मिनिटाचा डेमो पहा",
+    "home": "होम",
+    "customers": "ग्राहक",
+    "historyTab": "नोंदी",
+    "history": "अलीकडील नोंदी",
+    "more": "आणखी",
+    "todayCredit": "आजचे उधार",
+    "collected": "आजची वसुली",
+    "totalDue": "एकूण बाकी",
+    "attention": "लक्ष द्या",
+    "allGood": "सगळं ठीक आहे 👍",
+    "seeAll": "सर्व पहा",
+    "search": "नाव शोधा",
+    "undo": "शेवटची काढा",
+    "typeHere": "…किंवा इथे लिहा",
+    "send": "पाठवा",
+    "trySaying": "असे बोला",
+    "demo": "डेमो पहा",
+    "stopDemo": "डेमो थांबवा",
+    "install": "ॲप इंस्टॉल करा",
+    "csv": "Excel साठी CSV",
+    "changeLang": "भाषा बदला",
+    "tourAgain": "ओळख पुन्हा पहा",
+    "reset": "डेमो डेटा रीसेट करा",
+    "done": "झाले",
+    "cancel": "रद्द करा",
+    "limit": "मर्यादा",
+    "overLimit": "मर्यादा ओलांडली",
+    "setLimit": "मर्यादा बदला",
+    "save": "सेव्ह करा",
+    "remind": "आठवण करा",
+    "statement": "खाते",
+    "clear": "बाकी नाही",
+    "today": "आज",
+    "yesterday": "काल",
+    "udhaar": "उधार",
+    "paid": "जमा",
+    "days": "{n} दिवसांपासून बाकी",
+    "topDue": "सर्वाधिक बाकी",
+    "empty": "अजून नोंदी नाहीत. पहिली नोंद करण्यासाठी माइक दाबा.",
+    "noMatch": "या नावाचा ग्राहक नाही",
+    "over": "ओलांडली",
+    "noSpeech": "काहीच ऐकू आले नाही. माइक दाबून पुन्हा बोला.",
+    "micBlocked": "माइक बंद आहे. ब्राउझरमध्ये परवानगी द्या, किंवा खाली लिहा.",
+    "noVoice": "या फोनमध्ये या भाषेचा आवाज नाही, म्हणून उत्तरे स्क्रीनवर दिसतील.",
+    "chooseLang": "तुमची भाषा निवडा",
+    "chooseLangSub": "दुकानात बोलता ती भाषा",
+    "start": "सुरू करा"
+  },
+  "replies": {
+    "credit": "{name}, {amount} उधार लिहिले. आता एकूण {balance} बाकी.",
+    "payment": "{name} कडून {amount} मिळाले. आता {balance} बाकी.",
+    "balance": "{name} चे {balance} बाकी आहेत.",
+    "balanceZero": "{name} चे काही बाकी नाही.",
+    "dues": "सर्वात जास्त बाकी: {list}.",
+    "duesNone": "कोणाचेही बाकी नाही.",
+    "remind": "{name} साठी आठवण संदेश तयार आहे.",
+    "summary": "आज {credit} उधार दिले, {collected} वसूल झाले. एकूण बाकी {total}.",
+    "undo": "शेवटची नोंद काढली.",
+    "undoNone": "काढण्यासारखे काही नाही.",
+    "unknown": "समजले नाही. पुन्हा सांगाल का?",
+    "noName": "ग्राहकाचे नाव समजले नाही. पुन्हा सांगा.",
+    "notFound": "{name} नावाचा ग्राहक सापडला नाही.",
+    "choose": "कोणते {first}? {options}?",
+    "or": " की ",
+    "confirm": "{amount} मोठी रक्कम आहे. {name} साठी नक्की करू? हो किंवा नाही सांगा.",
+    "overLimit": "{name} ची मर्यादा {limit} आहे, आता {balance} होईल. तरीही लिहू? हो किंवा नाही.",
+    "limitSet": "{name} ची उधार मर्यादा {limit} केली.",
+    "newCustomer": "{name} नवीन ग्राहक आहे. जोडू का? हो किंवा नाही.",
+    "cancelled": "ठीक आहे, रद्द केले.",
+    "yesOrNo": "कृपया हो किंवा नाही सांगा.",
+    "receiptCredit": "नमस्कार {name}, तुमच्या खात्यात {amount} उधार लिहिले. एकूण बाकी {balance}. — {shop}",
+    "receiptPayment": "नमस्कार {name}, तुमच्याकडून {amount} मिळाले, धन्यवाद! बाकी {balance}. — {shop}",
+    "message": "नमस्कार {name}, तुमचे {balance} बाकी आहेत. सोयीने भरा. धन्यवाद! — {shop}",
+    "readBackCredit": "{name}, {amount} उधार. लिहू? हो किंवा नाही.",
+    "readBackPayment": "{name} कडून {amount} मिळाले. लिहू? हो किंवा नाही."
+  },
+  "lexicon": {
+    "intents": {
+      "undo": [
+        "काढ*",
+        "रद्द कर*"
+      ],
+      "summary": [
+        "ajcha",
+        "hishob*"
+      ],
+      "remind": [
+        "athvan*",
+        "आठवण*"
+      ],
+      "dues": [
+        "कोणाचे*",
+        "सर्वात"
+      ],
+      "balance": [
+        "kiti",
+        "baki"
+      ],
+      "credit": [
+        "ghet*",
+        "उधार*"
+      ],
+      "payment": [
+        "dile",
+        "dila",
+        "दिले",
+        "भरले"
+      ],
+      "limit": [
+        "maryada",
+        "लिमिट"
+      ]
+    },
+    "numbers": {
+      "units": {
+        "don": 2,
+        "saha": 6,
+        "daha": 10,
+        "vis": 20,
+        "panas": 50
+      },
+      "hundreds": [
+        "shambhar"
+      ],
+      "thousands": [],
+      "lakhs": [],
+      "ambiguous": [],
+      "ambiguousMultipliers": []
+    },
+    "grammar": {
+      "suffixes": [
+        "kadun",
+        "la",
+        "chi",
+        "che",
+        "cha",
+        "ne"
+      ],
+      "stopwords": [
+        "ahe",
+        "ahet",
+        "kadun",
+        "dile",
+        "ghetle",
+        "kiti",
+        "la",
+        "ni",
+        "nahi",
+        "kom",
+        "karun",
+        "de"
+      ],
+      "yes": [
+        "ho",
+        "hoy",
+        "हो",
+        "होय"
+      ],
+      "no": [
+        "nako",
+        "naka",
+        "नाही",
+        "नको"
+      ],
+      "first": [
+        "pahila"
+      ],
+      "second": [
+        "dusra"
+      ]
+    }
+  },
+  "examples": [
+    "रमेशने 200 उधार घेतले",
+    "सुनीताने 500 दिले",
+    "रमेशचे किती बाकी आहेत?",
+    "रमेशची लिमिट 5000",
+    "आजचा हिशोब"
+  ],
+  "tour": [
+    [
+      "🎙️",
+      "बोला, लिहिले जाईल",
+      "माइक दाबा आणि ग्राहकाशी बोलता तसे बोला.",
+      "रमेशने 200 उधार घेतले"
+    ],
+    [
+      "🔊",
+      "आवाजाची पावती",
+      "प्रत्येक नोंद तुमच्या आवाजात सेव्ह होते. वाद झाला तर ऐकवा.",
+      "▶ रमेश +₹200"
+    ],
+    [
+      "💬",
+      "WhatsApp वर पाठवा",
+      "एका टॅपमध्ये ग्राहकाला हिशोब किंवा आठवणीचा संदेश.",
+      "आजचा हिशोब"
+    ]
+  ]
+}

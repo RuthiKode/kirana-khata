@@ -390,3 +390,13 @@ ul { list-style: none; margin: 0; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---- bilingual labels: English on top, chosen language under it ---- */
+.bi { display: inline-flex; flex-direction: column; line-height: 1.15; gap: 2px; }
+.bi.solo { display: inline; }
+.bi-loc { font-size: .86em; font-weight: 500; opacity: .85; }
+.tab .bi { align-items: center; text-align: center; }
+.tab .bi-loc { font-size: 10.5px; }
+.btn .bi, .more-item .bi { align-items: flex-start; text-align: left; }
+.btn.big .bi { align-items: center; text-align: center; }
+.reply-en { margin: 6px 0 0; color: var(--muted); font-size: 15px; }

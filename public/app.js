@@ -6,112 +6,32 @@
 // tabs (Home / Customers / History / More) that becomes a two-column dashboard
 // on a laptop. All of the UI text follows the language the shopkeeper picked.
 
-const LANGS = [
-  { code: 'hi', speech: 'hi-IN', label: 'हिंदी', eng: 'Hindi', sample: 'Ramesh ne 200 udhaar liye' },
-  { code: 'te', speech: 'te-IN', label: 'తెలుగు', eng: 'Telugu', sample: 'రమేష్ 200 అప్పు తీసుకున్నాడు' },
-  { code: 'mr', speech: 'mr-IN', label: 'मराठी', eng: 'Marathi', sample: 'रमेशने 200 उधार घेतले' },
-  { code: 'ta', speech: 'ta-IN', label: 'தமிழ்', eng: 'Tamil', sample: 'ரமேஷ் 200 கடன் வாங்கினார்' },
-  { code: 'bn', speech: 'bn-IN', label: 'বাংলা', eng: 'Bengali', sample: 'রমেশ 200 টাকা ধার নিল' },
-  { code: 'en', speech: 'en-IN', label: 'English', eng: 'English', sample: 'Ramesh took 200 on credit' },
-];
+// Languages come from the server (/api/langs) and each language's text from its
+// pack (/lang/<code>.json): UI labels, examples and the tour. English is the
+// default; with another language picked, labels show English and that language.
+const I18N = { list: [], packs: {} };
+const FALLBACK_LANGS = [{ code: 'en', name: 'English', english: 'English', speech: 'en-IN', scriptRange: 'A-Za-z', sample: 'Ramesh took 200 on credit' }];
 
-const EXAMPLES = {
-  hi: ['Ramesh ne 200 udhaar liye', 'Sunita ne 500 diye', 'Ramesh ka kitna baaki hai?', 'Is hafte kisse paisa lena hai?', 'Lakshmi ko yaad dilao', 'Anil ne 100 udhaar liye', 'Ramesh ki limit 5000 karo', 'Abdul ne 15000 udhaar liye', 'Aaj ka hisaab', 'Wapas karo'],
-  te: ['రమేష్ 200 అప్పు తీసుకున్నాడు', 'సునీత 500 ఇచ్చింది', 'రమేష్ బాకీ ఎంత?', 'ఎవరు ఎక్కువ బాకీ ఉన్నారు?', 'లక్ష్మి కి గుర్తు చేయి', 'రమేష్ లిమిట్ 5000', 'ఈరోజు లెక్క'],
-  mr: ['रमेशने 200 उधार घेतले', 'सुनीताने 500 दिले', 'रमेशचे किती बाकी आहेत?', 'रमेशची लिमिट 5000', 'आजचा हिशोब'],
-  ta: ['ரமேஷ் 200 கடன் வாங்கினார்', 'சுனிதா 500 கொடுத்தார்', 'ரமேஷ் பாக்கி எவ்வளவு?', 'ரமேஷ் லிமிட் 5000', 'இன்றைய கணக்கு'],
-  bn: ['রমেশ 200 টাকা ধার নিল', 'সুনীতা 500 টাকা দিল', 'রমেশের কত বাকি?', 'রমেশের লিমিট 5000', 'আজকের হিসাব'],
-  en: ['Ramesh took 200 on credit', 'Sunita paid 500', 'How much does Ramesh owe?', 'Who owes the most?', 'Remind Lakshmi', 'Set Ramesh limit to 5000', "Today's summary", 'Undo'],
-};
+async function loadLangs() {
+  try {
+    const res = await fetch('/api/langs');
+    I18N.list = (await res.json()).langs;
+    store('khata.langs', I18N.list);
+  } catch {
+    I18N.list = store('khata.langs') || FALLBACK_LANGS;
+  }
+}
 
-// UI text in each language. Missing entries fall back to English.
-const UI = {
-  idle: { hi: 'माइक दबाइए और बोलिए', te: 'మైక్ నొక్కి మాట్లాడండి', mr: 'माइक दाबा आणि बोला', ta: 'மைக்கை அழுத்தி பேசுங்கள்', bn: 'মাইক টিপে বলুন', en: 'Tap the mic and speak' },
-  listening: { hi: 'सुन रहा हूँ…', te: 'వింటున్నాను…', mr: 'ऐकतोय…', ta: 'கேட்கிறேன்…', bn: 'শুনছি…', en: 'Listening…' },
-  answer: { hi: 'जवाब दीजिए…', te: 'సమాధానం చెప్పండి…', mr: 'उत्तर द्या…', ta: 'பதில் சொல்லுங்கள்…', bn: 'উত্তর দিন…', en: 'Your answer…' },
-  yes: { hi: 'हाँ', te: 'అవును', mr: 'हो', ta: 'ஆம்', bn: 'হ্যাঁ', en: 'Yes' },
-  no: { hi: 'ना', te: 'వద్దు', mr: 'नाही', ta: 'வேண்டாம்', bn: 'না', en: 'No' },
-  notify: { hi: 'ग्राहक को WhatsApp भेजें', te: 'కస్టమర్‌కి WhatsApp పంపండి', mr: 'ग्राहकाला WhatsApp पाठवा', ta: 'வாடிக்கையாளருக்கு WhatsApp அனுப்பு', bn: 'গ্রাহককে WhatsApp পাঠান', en: 'Send customer a WhatsApp' },
-  receipt: { hi: 'आवाज़ की रसीद', te: 'వాయిస్ రసీదు', mr: 'आवाजाची पावती', ta: 'குரல் ரசீது', bn: 'ভয়েস রসিদ', en: 'Voice receipt' },
-  skip: { hi: 'छोड़ें', te: 'దాటవేయి', mr: 'वगळा', ta: 'தவிர்', bn: 'বাদ দিন', en: 'Skip' },
-  next: { hi: 'आगे', te: 'తర్వాత', mr: 'पुढे', ta: 'அடுத்து', bn: 'পরের', en: 'Next' },
-  letsGo: { hi: 'चलिए शुरू करें', te: 'మొదలుపెడదాం', mr: 'चला सुरू करू', ta: 'தொடங்கலாம்', bn: 'শুরু করি', en: "Let's start" },
-  watchDemo: { hi: '▶ 1 मिनट का डेमो देखें', te: '▶ 1 నిమిషం డెమో చూడండి', mr: '▶ 1 मिनिटाचा डेमो पहा', ta: '▶ 1 நிமிட டெமோ பாருங்கள்', bn: '▶ ১ মিনিটের ডেমো দেখুন', en: '▶ Watch a 1-minute demo' },
-  home: { hi: 'होम', te: 'హోమ్', mr: 'होम', ta: 'முகப்பு', bn: 'হোম', en: 'Home' },
-  customers: { hi: 'ग्राहक', te: 'కస్టమర్లు', mr: 'ग्राहक', ta: 'வாடிக்கையாளர்', bn: 'গ্রাহক', en: 'Customers' },
-  historyTab: { hi: 'हिसाब', te: 'లెక్కలు', mr: 'नोंदी', ta: 'பதிவுகள்', bn: 'হিসাব', en: 'History' },
-  history: { hi: 'हाल की एंट्री', te: 'ఇటీవలి ఎంట్రీలు', mr: 'अलीकडील नोंदी', ta: 'சமீபத்திய பதிவுகள்', bn: 'সাম্প্রতিক এন্ট্রি', en: 'Recent entries' },
-  more: { hi: 'और', te: 'మరిన్ని', mr: 'आणखी', ta: 'மேலும்', bn: 'আরও', en: 'More' },
-  todayCredit: { hi: 'आज का उधार', te: 'ఈరోజు అప్పు', mr: 'आजचे उधार', ta: 'இன்று கடன்', bn: 'আজকের ধার', en: 'Udhaar today' },
-  collected: { hi: 'आज की वसूली', te: 'ఈరోజు వసూలు', mr: 'आजची वसुली', ta: 'இன்று வசூல்', bn: 'আজ আদায়', en: 'Collected today' },
-  totalDue: { hi: 'कुल बाकी', te: 'మొత్తం బాకీ', mr: 'एकूण बाकी', ta: 'மொத்த பாக்கி', bn: 'মোট বাকি', en: 'Total due' },
-  attention: { hi: 'ध्यान दें', te: 'గమనించండి', mr: 'लक्ष द्या', ta: 'கவனிக்க வேண்டியவை', bn: 'নজর দিন', en: 'Needs attention' },
-  allGood: { hi: 'सब ठीक है 👍', te: 'అంతా బాగుంది 👍', mr: 'सगळं ठीक आहे 👍', ta: 'எல்லாம் சரி 👍', bn: 'সব ঠিক আছে 👍', en: 'All good 👍' },
-  seeAll: { hi: 'सब देखें', te: 'అన్నీ చూడండి', mr: 'सर्व पहा', ta: 'அனைத்தும்', bn: 'সব দেখুন', en: 'See all' },
-  search: { hi: 'नाम खोजें', te: 'పేరు వెతకండి', mr: 'नाव शोधा', ta: 'பெயர் தேடு', bn: 'নাম খুঁজুন', en: 'Search a name' },
-  undo: { hi: 'आखिरी हटाएँ', te: 'చివరిది తీసేయి', mr: 'शेवटची काढा', ta: 'கடைசியை நீக்கு', bn: 'শেষটা মুছুন', en: 'Undo last' },
-  typeHere: { hi: '…या यहाँ लिखिए', te: '…లేదా ఇక్కడ రాయండి', mr: '…किंवा इथे लिहा', ta: '…அல்லது இங்கே எழுதுங்கள்', bn: '…অথবা এখানে লিখুন', en: "…or type what you'd say" },
-  send: { hi: 'भेजें', te: 'పంపు', mr: 'पाठवा', ta: 'அனுப்பு', bn: 'পাঠান', en: 'Send' },
-  trySaying: { hi: 'ऐसे बोलिए', te: 'ఇలా చెప్పండి', mr: 'असे बोला', ta: 'இப்படி சொல்லுங்கள்', bn: 'এভাবে বলুন', en: 'Try saying' },
-  demo: { hi: 'डेमो देखें', te: 'డెమో చూడండి', mr: 'डेमो पहा', ta: 'டெமோ', bn: 'ডেমো দেখুন', en: 'Guided demo' },
-  stopDemo: { hi: 'डेमो रोकें', te: 'డెమో ఆపు', mr: 'डेमो थांबवा', ta: 'டெமோ நிறுத்து', bn: 'ডেমো থামান', en: 'Stop demo' },
-  install: { hi: 'ऐप इंस्टॉल करें', te: 'యాప్ ఇన్‌స్టాల్ చేయండి', mr: 'ॲप इंस्टॉल करा', ta: 'ஆப்பை நிறுவு', bn: 'অ্যাপ ইনস্টল করুন', en: 'Install app' },
-  csv: { hi: 'Excel के लिए CSV', te: 'Excel కోసం CSV', mr: 'Excel साठी CSV', ta: 'Excel க்கு CSV', bn: 'Excel-এর জন্য CSV', en: 'Download CSV for Excel' },
-  changeLang: { hi: 'भाषा बदलें', te: 'భాష మార్చండి', mr: 'भाषा बदला', ta: 'மொழியை மாற்று', bn: 'ভাষা বদলান', en: 'Change language' },
-  tourAgain: { hi: 'परिचय फिर देखें', te: 'పరిచయం మళ్ళీ చూడండి', mr: 'ओळख पुन्हा पहा', ta: 'அறிமுகம் மீண்டும்', bn: 'পরিচিতি আবার দেখুন', en: 'Show the tour again' },
-  reset: { hi: 'डेमो डेटा रीसेट करें', te: 'డెమో డేటా రీసెట్', mr: 'डेमो डेटा रीसेट करा', ta: 'டெமோ தரவை மீட்டமை', bn: 'ডেমো ডেটা রিসেট', en: 'Reset demo data' },
-  done: { hi: 'हो गया', te: 'అయింది', mr: 'झाले', ta: 'முடிந்தது', bn: 'হয়েছে', en: 'Done' },
-  cancel: { hi: 'रद्द करें', te: 'రద్దు', mr: 'रद्द करा', ta: 'ரத்து', bn: 'বাতিল', en: 'Cancel' },
-  limit: { hi: 'सीमा', te: 'పరిమితి', mr: 'मर्यादा', ta: 'வரம்பு', bn: 'সীমা', en: 'Limit' },
-  overLimit: { hi: 'सीमा पार', te: 'పరిమితి దాటింది', mr: 'मर्यादा ओलांडली', ta: 'வரம்பு மீறியது', bn: 'সীমা পার', en: 'Over limit' },
-  setLimit: { hi: 'सीमा बदलें', te: 'పరిమితి మార్చు', mr: 'मर्यादा बदला', ta: 'வரம்பு மாற்று', bn: 'সীমা বদলান', en: 'Set limit' },
-  save: { hi: 'सेव करें', te: 'సేవ్', mr: 'सेव्ह करा', ta: 'சேமி', bn: 'সেভ', en: 'Save' },
-  remind: { hi: 'याद दिलाएँ', te: 'గుర్తు చేయి', mr: 'आठवण करा', ta: 'நினைவூட்டு', bn: 'তাগাদা দিন', en: 'Remind' },
-  statement: { hi: 'खाता', te: 'ఖాతా', mr: 'खाते', ta: 'கணக்கு', bn: 'খাতা', en: 'Statement' },
-  clear: { hi: 'बकाया नहीं', te: 'బాకీ లేదు', mr: 'बाकी नाही', ta: 'பாக்கி இல்லை', bn: 'বাকি নেই', en: 'All clear' },
-  today: { hi: 'आज', te: 'ఈరోజు', mr: 'आज', ta: 'இன்று', bn: 'আজ', en: 'Today' },
-  yesterday: { hi: 'कल', te: 'నిన్న', mr: 'काल', ta: 'நேற்று', bn: 'গতকাল', en: 'Yesterday' },
-  udhaar: { hi: 'उधार', te: 'అప్పు', mr: 'उधार', ta: 'கடன்', bn: 'ধার', en: 'Udhaar' },
-  paid: { hi: 'जमा', te: 'చెల్లింపు', mr: 'जमा', ta: 'செலுத்தியது', bn: 'জমা', en: 'Paid' },
-  days: { hi: '{n} दिन से बाकी', te: '{n} రోజులుగా బాకీ', mr: '{n} दिवसांपासून बाकी', ta: '{n} நாளாக பாக்கி', bn: '{n} দিন ধরে বাকি', en: 'Due for {n} days' },
-  topDue: { hi: 'सबसे ज़्यादा बाकी', te: 'ఎక్కువ బాకీ', mr: 'सर्वाधिक बाकी', ta: 'அதிக பாக்கி', bn: 'সবচেয়ে বেশি বাকি', en: 'Owes the most' },
-  empty: { hi: 'अभी कोई एंट्री नहीं', te: 'ఇంకా ఎంట్రీలు లేవు', mr: 'अजून नोंदी नाहीत', ta: 'இன்னும் பதிவுகள் இல்லை', bn: 'এখনও কোনো এন্ট্রি নেই', en: 'No entries yet' },
-  noMatch: { hi: 'इस नाम का ग्राहक नहीं मिला', te: 'ఈ పేరుతో కస్టమర్ లేరు', mr: 'या नावाचा ग्राहक नाही', ta: 'இந்தப் பெயரில் வாடிக்கையாளர் இல்லை', bn: 'এই নামে গ্রাহক নেই', en: 'No customer with that name' },
-  over: { hi: 'पार', te: 'దాటింది', mr: 'ओलांडली', ta: 'மீறியது', bn: 'পার', en: 'over' },
-};
+async function loadPack(code) {
+  if (I18N.packs[code]) return I18N.packs[code];
+  const res = await fetch(`/lang/${code}.json`);
+  if (!res.ok) throw new Error(`No language pack for ${code}`);
+  I18N.packs[code] = await res.json();
+  return I18N.packs[code];
+}
 
-const TOUR = {
-  hi: [
-    ['🎙️', 'बोलिए, लिख जाएगा', 'माइक दबाइए और जैसे ग्राहक से बात करते हैं, वैसे ही बोलिए।', 'Ramesh ne 200 udhaar liye'],
-    ['🔊', 'आवाज़ की रसीद', 'हर एंट्री आपकी अपनी आवाज़ में सेव होती है। झगड़ा हो तो सुना दीजिए।', '▶ रमेश +₹200'],
-    ['💬', 'WhatsApp पर भेजिए', 'एक टैप में ग्राहक को हिसाब या प्यार से याद दिलाने का संदेश।', 'Lakshmi ko yaad dilao'],
-  ],
-  te: [
-    ['🎙️', 'మాట్లాడండి, రాసేస్తుంది', 'మైక్ నొక్కి కస్టమర్‌తో మాట్లాడినట్టే చెప్పండి.', 'రమేష్ 200 అప్పు తీసుకున్నాడు'],
-    ['🔊', 'వాయిస్ రసీదు', 'ప్రతి ఎంట్రీ మీ గొంతులోనే సేవ్ అవుతుంది. గొడవ అయితే వినిపించండి.', '▶ రమేష్ +₹200'],
-    ['💬', 'WhatsApp లో పంపండి', 'ఒక్క టచ్‌తో కస్టమర్‌కి లెక్క లేదా గుర్తు సందేశం.', 'లక్ష్మి కి గుర్తు చేయి'],
-  ],
-  mr: [
-    ['🎙️', 'बोला, लिहिले जाईल', 'माइक दाबा आणि ग्राहकाशी बोलता तसे बोला.', 'रमेशने 200 उधार घेतले'],
-    ['🔊', 'आवाजाची पावती', 'प्रत्येक नोंद तुमच्या आवाजात सेव्ह होते. वाद झाला तर ऐकवा.', '▶ रमेश +₹200'],
-    ['💬', 'WhatsApp वर पाठवा', 'एका टॅपमध्ये ग्राहकाला हिशोब किंवा आठवणीचा संदेश.', 'आजचा हिशोब'],
-  ],
-  ta: [
-    ['🎙️', 'பேசுங்கள், எழுதிவிடும்', 'மைக்கை அழுத்தி வாடிக்கையாளரிடம் பேசுவது போல் சொல்லுங்கள்.', 'ரமேஷ் 200 கடன் வாங்கினார்'],
-    ['🔊', 'குரல் ரசீது', 'ஒவ்வொரு பதிவும் உங்கள் குரலிலேயே சேமிக்கப்படும். சர்ச்சை வந்தால் கேட்க வையுங்கள்.', '▶ ரமேஷ் +₹200'],
-    ['💬', 'WhatsApp-ல் அனுப்புங்கள்', 'ஒரே தொடுதலில் வாடிக்கையாளருக்கு கணக்கு அல்லது நினைவூட்டல்.', 'இன்றைய கணக்கு'],
-  ],
-  bn: [
-    ['🎙️', 'বলুন, লেখা হয়ে যাবে', 'মাইক টিপে খদ্দেরের সাথে যেভাবে কথা বলেন, সেভাবেই বলুন।', 'রমেশ 200 টাকা ধার নিল'],
-    ['🔊', 'ভয়েস রসিদ', 'প্রতিটি এন্ট্রি আপনার নিজের গলায় সেভ হয়। ঝামেলা হলে শুনিয়ে দিন।', '▶ রমেশ +₹200'],
-    ['💬', 'WhatsApp-এ পাঠান', 'এক টাচে খদ্দেরকে হিসাব বা তাগাদা পাঠান।', 'আজকের হিসাব'],
-  ],
-  en: [
-    ['🎙️', 'Just say it', 'Tap the mic and speak the way you talk to your customers.', 'Ramesh took 200 on credit'],
-    ['🔊', 'Voice receipts', 'Every entry is saved in your own voice. If there is an argument, play it back.', '▶ Ramesh +₹200'],
-    ['💬', 'Send on WhatsApp', 'One tap sends the customer their balance or a polite reminder.', 'Remind Lakshmi'],
-  ],
-};
+const pack = (code = app.lang) => I18N.packs[code] || I18N.packs.en;
+const langMeta = (code = app.lang) => I18N.list.find((l) => l.code === code) || FALLBACK_LANGS[0];
 
 const $ = (id) => document.getElementById(id);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -141,7 +61,7 @@ const rupees = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 const isDesktop = () => window.matchMedia('(min-width: 960px)').matches;
 
 const app = {
-  lang: store('khata.lang') || 'hi',
+  lang: store('khata.lang') || 'en',
   pending: null,
   listening: false,
   recognition: null,
@@ -151,13 +71,47 @@ const app = {
   filter: '',
   editingLimit: null,
 };
-if (!LANGS.some((l) => l.code === app.lang)) app.lang = 'hi';
 
+function fill(text, vars) {
+  let out = String(text);
+  if (vars) for (const [k, v] of Object.entries(vars)) out = out.replace(`{${k}}`, v);
+  return out;
+}
+
+// The label in the chosen language (English if the pack lacks it).
 function t(key, vars) {
-  const entry = UI[key];
-  let s = entry ? (entry[app.lang] || entry.en) : key;
-  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, v);
-  return s;
+  return fill(pack().ui[key] ?? pack('en').ui[key] ?? key, vars);
+}
+
+function bi(key, vars) {
+  const en = fill(pack('en').ui[key] ?? key, vars);
+  const local = app.lang === 'en' ? null : fill(pack().ui[key] ?? en, vars);
+  return { en, local: local && local !== en ? local : null };
+}
+
+// One-line bilingual text, for small labels: "Remind · గుర్తు చేయి".
+function tb(key, vars) {
+  const { en, local } = bi(key, vars);
+  return local ? `${en} · ${local}` : en;
+}
+
+// Two-line bilingual label: English on top, the chosen language under it.
+function biNode(key, vars) {
+  const { en, local } = bi(key, vars);
+  const wrap = document.createElement('span');
+  wrap.className = local ? 'bi' : 'bi solo';
+  const top = document.createElement('span');
+  top.className = 'bi-en';
+  top.textContent = en;
+  wrap.append(top);
+  if (local) {
+    const under = document.createElement('span');
+    under.className = 'bi-loc';
+    under.lang = app.lang;
+    under.textContent = local;
+    wrap.append(under);
+  }
+  return wrap;
 }
 
 function el(tag, cls, text) {
@@ -192,7 +146,7 @@ async function api(path, body) {
   return res.json();
 }
 
-async function send(text, byVoice = false, audio = null) {
+async function send(text, byVoice = false, audio = null, alts = []) {
   text = text.trim();
   app.usedVoice = byVoice;
   if (!text) return;
@@ -202,7 +156,7 @@ async function send(text, byVoice = false, audio = null) {
     // When answering a follow-up ("haan", "Sharma"), the receipt is still the
     // original sentence that named the customer and the amount.
     const receiptAudio = app.pending ? app.pendingAudio : audio;
-    const result = await api('/api/command', { text, lang: app.lang, pending: app.pending, audio: receiptAudio || undefined });
+    const result = await api('/api/command', { text, alts, lang: app.lang, pending: app.pending, audio: receiptAudio || undefined });
     app.pending = result.status === 'pending' ? result.pending : null;
     app.pendingAudio = app.pending ? receiptAudio : null;
     app.lastChangedCustomer = result.customerId || null;
@@ -246,15 +200,20 @@ function setupRecognition() {
   const rec = new SR();
   rec.interimResults = true;
   rec.continuous = false;
-  rec.maxAlternatives = 1;
+  // Up to 3 guesses: the server picks the best reading and reads back when they disagree.
+  rec.maxAlternatives = 3;
 
   let finalText = '';
-  rec.onstart = () => { finalText = ''; app.micError = null; app.cancelled = false; app.listening = true; setMic('listening'); startRecording(); };
+  let finalAlts = [];
+  rec.onstart = () => { finalText = ''; finalAlts = []; app.micError = null; app.cancelled = false; app.listening = true; setMic('listening'); startRecording(); };
   rec.onresult = (e) => {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const r = e.results[i];
-      if (r.isFinal) finalText += r[0].transcript;
+      if (r.isFinal) {
+        finalText += r[0].transcript;
+        finalAlts = Array.from(r, (alt) => alt.transcript.trim()).slice(1);
+      }
       else interim += r[0].transcript;
     }
     $('heard').textContent = finalText || interim;
@@ -262,7 +221,7 @@ function setupRecognition() {
   };
   rec.onerror = (e) => {
     app.micError = e.error === 'not-allowed' || e.error === 'service-not-allowed'
-      ? '🎤 Microphone blocked. Allow mic access in the address bar, or type below.'
+      ? `🎤 ${tb('micBlocked')}`
       : null;
     // Some phones can't share the mic between recognition and recording.
     if (e.error === 'audio-capture') app.recordingOff = true;
@@ -272,8 +231,8 @@ function setupRecognition() {
     setMic('idle');
     const audio = await stopRecording();
     if (app.cancelled) { app.cancelled = false; $('heard').textContent = ''; return; }
-    if (finalText) send(finalText, true, audio);
-    else if (app.micError) $('status').textContent = app.micError;
+    if (finalText) send(finalText, true, audio, finalAlts);
+    else $('status').textContent = app.micError || tb('noSpeech');
   };
   return rec;
 }
@@ -322,7 +281,7 @@ function playReceipt(txId) {
 function startListening() {
   if (!app.recognition || app.listening) return;
   window.speechSynthesis?.cancel();
-  app.recognition.lang = LANGS.find((l) => l.code === app.lang).speech;
+  app.recognition.lang = langMeta().speech;
   $('listenText').textContent = '';
   try { app.recognition.start(); } catch { /* already started */ }
 }
@@ -337,7 +296,7 @@ function setMic(mode) {
   $('mic').classList.toggle('listening', mode === 'listening');
   $('mic').classList.toggle('busy', mode === 'busy');
   $('fab').classList.toggle('listening', mode === 'listening');
-  const label = mode === 'listening' ? (app.pending ? t('answer') : t('listening')) : t('idle');
+  const label = mode === 'listening' ? (app.pending ? tb('answer') : tb('listening')) : tb('idle');
   $('status').textContent = label;
   $('listenStatus').textContent = label;
   $('listen').hidden = mode !== 'listening';
@@ -347,7 +306,7 @@ function setMic(mode) {
 
 function voiceFor(lang) {
   const voices = window.speechSynthesis?.getVoices() || [];
-  const speech = LANGS.find((l) => l.code === lang).speech;
+  const speech = langMeta(lang).speech;
   return voices.find((v) => v.lang === speech) || voices.find((v) => v.lang.toLowerCase().startsWith(lang)) || null;
 }
 
@@ -370,7 +329,7 @@ function updateVoiceNote(voice) {
   if (!window.SpeechRecognition && !window.webkitSpeechRecognition) return;
   const note = $('voiceNote');
   note.hidden = Boolean(voice);
-  if (!voice) note.textContent = 'No spoken voice for this language on this device, so replies are shown on screen.';
+  if (!voice) note.textContent = tb('noVoice');
 }
 
 // ---------- Reply card ----------
@@ -378,6 +337,8 @@ function updateVoiceNote(voice) {
 function showReply(result) {
   $('replyCard').hidden = false;
   $('reply').textContent = result.reply;
+  $('replyEn').textContent = result.replyEn || '';
+  $('replyEn').hidden = !result.replyEn;
   const choices = $('choices');
   const links = $('links');
   choices.innerHTML = '';
@@ -390,20 +351,20 @@ function showReply(result) {
         if (c) choices.append(button(c.name, () => send(c.name)));
       }
     } else {
-      choices.append(button(t('yes'), () => send('haan')), button(t('no'), () => send('nahi')));
+      choices.append(button(tb('yes'), () => send('yes', false, null, [t('yes')])), button(tb('no'), () => send('no', false, null, [t('no')])));
     }
   }
   if (result.reminder) {
     links.append(link('WhatsApp', whatsapp(result.reminder, result.customerId), 'wa'), link('SMS', result.reminder.sms));
   }
   if (result.notify) {
-    links.append(link(`📩 ${t('notify')}`, whatsapp(result.notify, result.customerId), 'wa'));
+    links.append(link(`📩 ${tb('notify')}`, whatsapp(result.notify, result.customerId), 'wa'));
   }
   if (result.customerId && (result.notify || result.reminder)) {
-    links.append(link(`📄 ${t('statement')}`, statementUrl(result.customerId)));
+    links.append(link(`📄 ${tb('statement')}`, statementUrl(result.customerId)));
   }
   if (result.receipt && result.transactionId) {
-    links.append(button(`▶ ${t('receipt')}`, () => playReceipt(result.transactionId)));
+    links.append(button(`▶ ${tb('receipt')}`, () => playReceipt(result.transactionId)));
   }
 }
 
@@ -427,8 +388,7 @@ function avatar(name) {
 
 // The name in the shopkeeper's script when we know it.
 function localName(c) {
-  const scripts = { hi: /[ऀ-ॿ]/, mr: /[ऀ-ॿ]/, bn: /[ঀ-৿]/, ta: /[஀-௿]/, te: /[ఀ-౿]/ };
-  const re = scripts[app.lang];
+  const re = app.lang === 'en' ? null : new RegExp(`[${langMeta().scriptRange}]`);
   return (re && (c.aliases || []).find((a) => re.test(a))) || '';
 }
 
@@ -456,12 +416,12 @@ function renderAttention() {
     .filter((x) => x.over || x.late)
     .sort((a, b) => (b.over - a.over) || (b.c.overdueDays - a.c.overdueDays));
   const rows = flagged.length ? flagged.slice(0, 4) : owing.slice(0, 2).map((c) => ({ c }));
-  if (!rows.length) { box.append(el('li', 'empty', t('allGood'))); return; }
+  if (!rows.length) { box.append(el('li', 'empty', tb('allGood'))); return; }
   for (const { c, over, late } of rows) {
     const li = el('li');
     const who = el('div', 'who');
     who.append(el('div', 'n', c.name));
-    const why = over ? `${t('overLimit')} · ${t('limit')} ${rupees(c.limit)}` : late ? `⏰ ${t('days', { n: c.overdueDays })}` : t('topDue');
+    const why = over ? `${tb('overLimit')} · ${tb('limit')} ${rupees(c.limit)}` : late ? `⏰ ${tb('days', { n: c.overdueDays })}` : tb('topDue');
     who.append(el('div', 'why', why));
     li.append(avatar(c.name), who, el('span', 'amt', rupees(c.balance)));
     li.append(button('🔔', () => send(`remind ${c.name}`), 'play'));
@@ -475,7 +435,7 @@ function renderCustomers() {
   const f = app.filter.trim().toLowerCase();
   const shown = app.state.customers.filter((c) => !f || [c.name, ...(c.aliases || [])].some((n) => n.toLowerCase().includes(f)));
   $('custCount').textContent = String(app.state.customers.length);
-  if (!shown.length) { list.append(el('li', 'empty', t('noMatch'))); return; }
+  if (!shown.length) { list.append(el('li', 'empty', tb('noMatch'))); return; }
 
   for (const c of shown) {
     const li = el('li', 'cust');
@@ -489,11 +449,11 @@ function renderCustomers() {
     if (alias) line.append(el('span', 'a', alias));
     name.append(line);
     const tags = el('div', 'tags');
-    if (c.balance > c.limit) tags.append(el('span', 'tag red', t('overLimit')));
+    if (c.balance > c.limit) tags.append(el('span', 'tag red', tb('overLimit')));
     if (c.balance > 0 && c.overdueDays >= 15) tags.append(el('span', c.overdueDays >= 30 ? 'tag red' : 'tag', `⏰ ${c.overdueDays}d`));
     if (tags.childNodes.length) name.append(tags);
     const bal = el('div', 'cust-bal');
-    const b = el('b', c.balance > 0 ? '' : 'zero', c.balance > 0 ? rupees(c.balance) : `✓ ${t('clear')}`);
+    const b = el('b', c.balance > 0 ? '' : 'zero', c.balance > 0 ? rupees(c.balance) : `✓ ${tb('clear')}`);
     bal.append(b);
     top.append(avatar(c.name), name, bal);
     li.append(top);
@@ -506,7 +466,7 @@ function renderCustomers() {
     fill.style.width = `${Math.min(100, Math.round(used * 100))}%`;
     bar.append(fill);
     const txt = el('div', 'limit-txt');
-    txt.append(el('span', '', `${t('limit')} ${rupees(c.limit)}`), el('span', '', used > 1 ? `${rupees(c.balance - c.limit)} ${t('over')}` : `${Math.round(used * 100)}%`));
+    txt.append(el('span', '', `${tb('limit')} ${rupees(c.limit)}`), el('span', '', used > 1 ? `${rupees(c.balance - c.limit)} ${tb('over')}` : `${Math.round(used * 100)}%`));
     lim.append(bar, txt);
     li.append(lim);
 
@@ -519,8 +479,8 @@ function renderCustomers() {
       input.step = '100';
       input.inputMode = 'numeric';
       input.value = String(c.limit);
-      input.setAttribute('aria-label', `${t('setLimit')}: ${c.name}`);
-      const save = el('button', '', t('save'));
+      input.setAttribute('aria-label', `${tb('setLimit')}: ${c.name}`);
+      const save = el('button', '', tb('save'));
       save.type = 'submit';
       form.append(input, save, button('✕', () => { app.editingLimit = null; renderCustomers(); }));
       form.onsubmit = (e) => {
@@ -534,9 +494,9 @@ function renderCustomers() {
       actions.append(form);
       setTimeout(() => input.focus(), 0);
     } else {
-      if (c.balance > 0) actions.append(button(`🔔 ${t('remind')}`, () => send(`remind ${c.name}`)));
-      actions.append(link(`📄 ${t('statement')}`, statementUrl(c.id)));
-      actions.append(button(`⚙ ${t('setLimit')}`, () => { app.editingLimit = c.id; renderCustomers(); }));
+      if (c.balance > 0) actions.append(button(`🔔 ${tb('remind')}`, () => send(`remind ${c.name}`)));
+      actions.append(link(`📄 ${tb('statement')}`, statementUrl(c.id)));
+      actions.append(button(`⚙ ${tb('setLimit')}`, () => { app.editingLimit = c.id; renderCustomers(); }));
     }
     li.append(actions);
     list.append(li);
@@ -547,8 +507,8 @@ function dayLabel(ts) {
   const d = new Date(ts);
   const today = new Date();
   const yest = new Date(Date.now() - 86400000);
-  if (d.toDateString() === today.toDateString()) return t('today');
-  if (d.toDateString() === yest.toDateString()) return t('yesterday');
+  if (d.toDateString() === today.toDateString()) return tb('today');
+  if (d.toDateString() === yest.toDateString()) return tb('yesterday');
   return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
@@ -556,7 +516,7 @@ function renderHistory() {
   const box = $('history');
   box.innerHTML = '';
   const txs = app.state.transactions;
-  if (!txs.length) { box.append(el('p', 'empty', t('empty'))); return; }
+  if (!txs.length) { box.append(el('p', 'empty', tb('empty'))); return; }
   let lastDay = null;
   for (const tx of txs) {
     const day = dayLabel(tx.ts);
@@ -565,7 +525,7 @@ function renderHistory() {
     row.append(el('span', 'dot', tx.type === 'credit' ? '↑' : '↓'));
     const what = el('div', 'what');
     what.append(el('div', 'n', tx.name));
-    what.append(el('small', '', `${tx.type === 'credit' ? t('udhaar') : t('paid')} · ${new Date(tx.ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`));
+    what.append(el('small', '', `${tx.type === 'credit' ? tb('udhaar') : tb('paid')} · ${new Date(tx.ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`));
     row.append(what);
     if (tx.audio) {
       const play = button('▶', () => playReceipt(tx.id), 'play');
@@ -582,13 +542,16 @@ function renderHistory() {
 
 function applyI18n() {
   document.documentElement.lang = app.lang;
-  for (const e of $$('[data-i18n]')) if (UI[e.dataset.i18n]) e.textContent = t(e.dataset.i18n);
-  for (const e of $$('[data-i18n-ph]')) e.placeholder = t(e.dataset.i18nPh);
-  $('langPill').textContent = LANGS.find((l) => l.code === app.lang).label;
+  for (const e of $$('[data-i18n]')) if (pack('en').ui[e.dataset.i18n]) e.replaceChildren(biNode(e.dataset.i18n));
+  for (const e of $$('[data-i18n-ph]')) e.placeholder = tb(e.dataset.i18nPh);
+  const meta = langMeta();
+  $('langPill').textContent = meta.code === 'en' ? 'English' : `${meta.name} · English`;
   updateDemoButtons();
 }
 
-function setLang(code) {
+async function setLang(code) {
+  if (!I18N.list.some((l) => l.code === code)) code = 'en';
+  try { await loadPack(code); } catch { code = 'en'; }
   if (code !== app.lang) app.pending = null;
   app.lang = code;
   store('khata.lang', code);
@@ -601,26 +564,26 @@ function setLang(code) {
 
 function langCards(box, onPick) {
   box.innerHTML = '';
-  for (const l of LANGS) {
+  for (const l of I18N.list) {
     const card = el('button', 'lang-card');
     card.type = 'button';
     card.setAttribute('role', 'radio');
     card.setAttribute('aria-checked', String(l.code === app.lang));
-    card.append(el('span', 'native', l.label), el('span', 'eng', l.eng), el('span', 'sample', `“${l.sample}”`));
+    card.append(el('span', 'native', l.name), el('span', 'eng', l.code === 'en' ? 'Default' : l.english), el('span', 'sample', `“${l.sample}”`));
     card.onclick = () => onPick(l.code);
     box.append(card);
   }
 }
 
 function openLangSheet() {
-  langCards($('sheetLangs'), (code) => { setLang(code); $('langSheet').hidden = true; });
+  langCards($('sheetLangs'), async (code) => { $('langSheet').hidden = true; await setLang(code); });
   $('langSheet').hidden = false;
 }
 
 function renderExamples() {
   const box = $('examples');
   box.innerHTML = '';
-  for (const ex of EXAMPLES[app.lang]) box.append(button(ex, () => send(ex)));
+  for (const ex of pack().examples || []) box.append(button(ex, () => send(ex)));
 }
 
 // ---------- Views (phone tabs) ----------
@@ -647,21 +610,21 @@ const onboarding = {
   },
   go(step) {
     for (const s of $$('.ob-step')) s.hidden = s.dataset.step !== step;
-    if (step === 'lang') langCards($('obLangs'), (code) => { setLang(code); this.slide = 0; this.go('tour'); });
+    if (step === 'lang') langCards($('obLangs'), async (code) => { await setLang(code); this.slide = 0; this.go('tour'); });
     if (step === 'tour') this.renderSlide();
     $('onboard').scrollTop = 0;
   },
   renderSlide() {
-    const slides = TOUR[app.lang] || TOUR.en;
+    const slides = pack().tour || pack('en').tour;
     const [icon, title, desc, eg] = slides[this.slide];
     const card = el('div', 'tour-card');
     card.append(el('div', 'tour-icon', icon), el('h3', '', title), el('p', '', desc), el('span', 'eg', eg));
     $('tour').replaceChildren(card);
     $('tourDots').replaceChildren(...slides.map((_, i) => el('span', i === this.slide ? 'on' : '')));
-    $('tourNext').textContent = this.slide === slides.length - 1 ? t('letsGo') : t('next');
+    $('tourNext').replaceChildren(biNode(this.slide === slides.length - 1 ? 'letsGo' : 'next'));
   },
   next() {
-    const slides = TOUR[app.lang] || TOUR.en;
+    const slides = pack().tour || pack('en').tour;
     if (this.slide < slides.length - 1) { this.slide += 1; this.renderSlide(); } else this.finish();
   },
   finish() {
@@ -720,7 +683,7 @@ const DEMO = [
 function updateDemoButtons() {
   for (const b of $$('[data-action="demo"]')) {
     const span = b.querySelector('[data-i18n]');
-    if (span) span.textContent = app.demo ? t('stopDemo') : t('demo');
+    if (span) span.replaceChildren(biNode(app.demo ? 'stopDemo' : 'demo'));
   }
 }
 
@@ -739,7 +702,7 @@ async function runDemo() {
     render(fresh.state);
     for (const [i, step] of DEMO.entries()) {
       if (run.stop) break;
-      setLang(step.lang);
+      await setLang(step.lang);
       cap.textContent = `${i + 1}/${DEMO.length} · ${step.cap}`;
       $('heard').textContent = `“${step.say}”`;
       await sleep(1100);
@@ -840,6 +803,10 @@ function bindActions() {
 }
 
 async function init() {
+  await loadLangs();
+  try { await loadPack('en'); } catch { /* offline with nothing cached */ }
+  if (!I18N.list.some((l) => l.code === app.lang)) app.lang = 'en';
+  try { await loadPack(app.lang); } catch { app.lang = 'en'; }
   app.recognition = setupRecognition();
   bindActions();
   applyI18n();

@@ -1,0 +1,40 @@
+{"id":"kn-01","lang":"kn","text":"ರಮೇಶ್ 200 ಉದ್ರಿ ತಗೊಂಡ","expected":{"intent":"credit","amount":200,"customer":"c1"}}
+{"id":"kn-02","lang":"kn","text":"ಸುನೀತಾ 500 ಕೊಟ್ಟರು","expected":{"intent":"payment","amount":500,"customer":"c2"}}
+{"id":"kn-03","lang":"kn","text":"ರಮೇಶ್ ಬಾಕಿ ಎಷ್ಟು","expected":{"intent":"balance","customer":"c1"}}
+{"id":"kn-04","lang":"kn","text":"ಲಕ್ಷ್ಮಿಗೆ ನೆನಪಿಸು","expected":{"intent":"remind","customer":"c4"}}
+{"id":"kn-05","lang":"kn","text":"ರಮೇಶ್ ಲಿಮಿಟ್ 5000","expected":{"intent":"limit","amount":5000,"customer":"c1"}}
+{"id":"kn-06","lang":"kn","text":"ಇವತ್ತಿನ ಲೆಕ್ಕ","expected":{"intent":"summary"}}
+{"id":"kn-07","lang":"kn","text":"ಅಬ್ದುಲ್ ಇನ್ನೂರು ಸಾಲ ತಗೊಂಡ","expected":{"intent":"credit","amount":200,"customer":"c3"}}
+{"id":"kn-08","lang":"kn","text":"ರಮೇಶ್ ಗೆ 300 ಉದ್ರಿ ಬರ್ಕೊಳ್ಳಿ","expected":{"intent":"credit","amount":300,"customer":"c1"},"note":"colloquial: 'barkolli' = write it down"}
+{"id":"ml-01","lang":"ml","text":"രമേഷ് 200 കടം വാങ്ങി","expected":{"intent":"credit","amount":200,"customer":"c1"}}
+{"id":"ml-02","lang":"ml","text":"സുനിത 500 തന്നു","expected":{"intent":"payment","amount":500,"customer":"c2"}}
+{"id":"ml-03","lang":"ml","text":"രമേഷിന്റെ ബാക്കി എത്ര","expected":{"intent":"balance","customer":"c1"}}
+{"id":"ml-04","lang":"ml","text":"ലക്ഷ്മിയെ ഓർമ്മിപ്പിക്കൂ","expected":{"intent":"remind","customer":"c4"}}
+{"id":"ml-05","lang":"ml","text":"രമേഷ് ലിമിറ്റ് 5000","expected":{"intent":"limit","amount":5000,"customer":"c1"}}
+{"id":"ml-06","lang":"ml","text":"ഇന്നത്തെ കണക്ക്","expected":{"intent":"summary"}}
+{"id":"ml-07","lang":"ml","text":"അബ്ദുൾ 300 അടച്ചു","expected":{"intent":"payment","amount":300,"customer":"c3"}}
+{"id":"ml-08","lang":"ml","text":"രമേഷിന് 150 പറ്റ് എഴുതി","expected":{"intent":"credit","amount":150,"customer":"c1"},"note":"Kerala shop slang: 'pattu' = credit account"}
+{"id":"gu-01","lang":"gu","text":"રમેશે 200 ઉધાર લીધા","expected":{"intent":"credit","amount":200,"customer":"c1"}}
+{"id":"gu-02","lang":"gu","text":"સુનીતાએ 500 આપ્યા","expected":{"intent":"payment","amount":500,"customer":"c2"}}
+{"id":"gu-03","lang":"gu","text":"રમેશના કેટલા બાકી છે","expected":{"intent":"balance","customer":"c1"}}
+{"id":"gu-04","lang":"gu","text":"લક્ષ્મીને યાદ અપાવો","expected":{"intent":"remind","customer":"c4"}}
+{"id":"gu-05","lang":"gu","text":"રમેશની લિમિટ 5000","expected":{"intent":"limit","amount":5000,"customer":"c1"}}
+{"id":"gu-06","lang":"gu","text":"આજનો હિસાબ","expected":{"intent":"summary"}}
+{"id":"gu-07","lang":"gu","text":"અબ્દુલે અઢી સો ઉધાર લીધા","expected":{"intent":"credit","amount":250,"customer":"c3"},"note":"fraction: 'adhi so' = 250"}
+{"id":"pa-01","lang":"pa","text":"ਰਮੇਸ਼ ਨੇ 200 ਉਧਾਰ ਲਏ","expected":{"intent":"credit","amount":200,"customer":"c1"}}
+{"id":"pa-02","lang":"pa","text":"ਸੁਨੀਤਾ ਨੇ 500 ਦਿੱਤੇ","expected":{"intent":"payment","amount":500,"customer":"c2"}}
+{"id":"pa-03","lang":"pa","text":"ਰਮੇਸ਼ ਦਾ ਕਿੰਨਾ ਬਾਕੀ ਹੈ","expected":{"intent":"balance","customer":"c1"}}
+{"id":"pa-04","lang":"pa","text":"ਲਕਸ਼ਮੀ ਨੂੰ ਯਾਦ ਕਰਾਓ","expected":{"intent":"remind","customer":"c4"}}
+{"id":"pa-05","lang":"pa","text":"ਰਮੇਸ਼ ਦੀ ਲਿਮਿਟ 5000","expected":{"intent":"limit","amount":5000,"customer":"c1"}}
+{"id":"pa-06","lang":"pa","text":"ਅੱਜ ਦਾ ਹਿਸਾਬ","expected":{"intent":"summary"}}
+{"id":"pa-07","lang":"pa","text":"ਅਬਦੁਲ ਨੇ ਪੰਜ ਸੌ ਮੋੜੇ","expected":{"intent":"payment","amount":500,"customer":"c3"},"note":"'mode' = returned (money)"}
+{"id":"mix-01","lang":"te","text":"Ramesh ki 200 credit lo raayi","expected":{"intent":"credit","amount":200,"customer":"c1"},"note":"Telugu-English code-mix"}
+{"id":"mix-02","lang":"te","text":"రమేష్ 500 payment చేశాడు","expected":{"intent":"payment","amount":500,"customer":"c1"},"note":"Telugu-English code-mix"}
+{"id":"mix-03","lang":"hi","text":"Ramesh ka 300 udhaar add karo","expected":{"intent":"credit","amount":300,"customer":"c1"},"note":"Hindi-English code-mix"}
+{"id":"mix-04","lang":"hi","text":"Sunita ne 500 pay kiya","expected":{"intent":"payment","amount":500,"customer":"c2"},"note":"Hindi-English code-mix"}
+{"id":"mix-05","lang":"ta","text":"Ramesh 200 credit-la ezhuthu","expected":{"intent":"credit","amount":200,"customer":"c1"},"note":"Tamil-English code-mix"}
+{"id":"mix-06","lang":"kn","text":"Ramesh balance eshtu","expected":{"intent":"balance","customer":"c1"},"note":"Kannada-English code-mix"}
+{"id":"mix-07","lang":"hi","text":"Ramesh bhai ka hisaab clear, 650 de diye","expected":{"intent":"payment","amount":650,"customer":"c1"},"note":"informal: 'hisaab clear' + paid"}
+{"id":"mix-08","lang":"bn","text":"রমেশ 200 টাকা বাকি রাখল","expected":{"intent":"credit","amount":200,"customer":"c1"},"note":"Bengali colloquial: 'kept 200 pending' = credit"}
+{"id":"mix-09","lang":"hi","text":"ramesh 200","expected":{"intent":"credit","amount":200,"customer":"c1"},"note":"bare name + amount: should be read back, not saved"}
+{"id":"mix-10","lang":"hi","text":"रमेश ने 200 उधार लिए","alts":["रमेश ने 200 उधार लिए","रमेश ने 250 उधार लिए"],"expected":{"intent":"credit","amount":200,"customer":"c1"},"note":"speech guesses disagree on the amount: should be read back"}
