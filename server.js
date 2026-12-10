@@ -10,6 +10,7 @@ const llm = require('./src/llm');
 const { LANGS, inEnglish } = require('./src/replies');
 const langs = require('./src/langs');
 const { renderStatement } = require('./src/statement');
+const whatsapp = require('./src/whatsapp');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -19,6 +20,21 @@ function send(res, status, body, type = 'application/json; charset=utf-8') {
   res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
   // Objects are sent as JSON; strings and file buffers (static .json files too) as they are.
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+}
+
+// The exact bytes Meta sent, needed to check the webhook signature. Read before
+// anything touches req.body (on Vercel, reading req.body consumes the stream).
+function rawBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.setEncoding?.('utf8');
+    req.on('data', (chunk) => {
+      data += chunk;
+      if (data.length > 1000000) reject(new Error('too large'));
+    });
+    req.on('end', () => resolve(data));
+    req.on('error', reject);
+  });
 }
 
 function readBody(req) {
@@ -61,6 +77,7 @@ const routes = {
     const result = await engine.handle(String(body.text || '').slice(0, 500), lang, body.pending || null, { alts });
     // Voice receipt: keep the shopkeeper's recorded sentence with the new entry.
     if (result.transactionId && body.audio) result.receipt = store.attachAudio(result.transactionId, body.audio);
+    if (result.transactionId && body.source) store.tagSource(result.transactionId, String(body.source));
     if (lang !== langs.DEFAULT) result.replyEn = inEnglish(result.say);
     delete result.say;
     return { ...result, state: state() };
@@ -118,6 +135,17 @@ async function route(req, res) {
   if (req.method === 'GET' && pathname === '/api/audio') return serveAudio(req, res);
   if (req.method === 'GET' && pathname === '/api/export.csv') return serveCsv(res);
   if (req.method === 'GET' && pathname === '/statement') return serveStatement(req, res);
+  if (pathname === '/api/whatsapp') {
+    if (req.method === 'GET') {
+      const out = whatsapp.verify(new URL(req.url, 'http://x').searchParams);
+      return send(res, out.status, out.body, 'text/plain; charset=utf-8');
+    }
+    if (req.method === 'POST') {
+      const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0];
+      const out = await whatsapp.receive(await rawBody(req), req.headers['x-hub-signature-256'], `${proto}://${req.headers.host}`);
+      return send(res, out.status, { ok: out.status === 200, handled: out.handled.length });
+    }
+  }
   if (req.method === 'GET' && pathname === '/api/customer') {
     // One customer's full khata (every entry, running balance) for the customer page.
     const st = store.statementFor(new URL(req.url, 'http://x').searchParams.get('c') || '');

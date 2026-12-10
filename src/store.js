@@ -103,7 +103,7 @@ function restore(data) {
     if (!t || !ids.has(t.customerId) || !['credit', 'payment'].includes(t.type)) return false;
     const amount = Number(t.amount);
     if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000) return false;
-    cleanTx.push({ id: String(t.id || '').slice(0, 40) || `t${Math.random().toString(36).slice(2, 10)}`, customerId: t.customerId, type: t.type, amount, text: String(t.text || '').slice(0, 200), ts: Number(t.ts) || Date.now() });
+    cleanTx.push({ id: String(t.id || '').slice(0, 40) || `t${Math.random().toString(36).slice(2, 10)}`, customerId: t.customerId, type: t.type, amount, text: String(t.text || '').slice(0, 200), ts: Number(t.ts) || Date.now(), ...(SOURCES.has(t.source) ? { source: t.source } : {}) });
   }
   const shop = typeof data.shop === 'string' ? data.shop.slice(0, 80) : load().shop;
   const creditLimit = Number(data.creditLimit) > 0 && Number(data.creditLimit) <= 10000000 ? Number(data.creditLimit) : DEFAULT_LIMIT;
@@ -194,6 +194,28 @@ function addTransaction(customerId, type, amount, text) {
   return tx;
 }
 
+// Small per-ledger settings, e.g. a WhatsApp sender's language and the
+// question the app is waiting on. Read with meta(key), write with meta(key, value).
+function meta(key, value) {
+  const s = load();
+  s.meta = s.meta || {};
+  if (value === undefined) return s.meta[key];
+  if (value === null) delete s.meta[key]; else s.meta[key] = value;
+  save();
+  return value;
+}
+
+// Where an entry came from: browser speech, Wispr Flow, typing or WhatsApp.
+const SOURCES = new Set(['browser', 'wispr-flow', 'typed', 'whatsapp']);
+
+function tagSource(txId, source) {
+  const tx = load().transactions.find((t) => t.id === txId);
+  if (!tx || !SOURCES.has(source)) return false;
+  tx.source = source;
+  save();
+  return true;
+}
+
 function undoLast() {
   const s = load();
   const idx = s.transactions.map((t) => !String(t.id).startsWith('seed-')).lastIndexOf(true);
@@ -255,7 +277,7 @@ function statementFor(customerId) {
     .sort((a, b) => a.ts - b.ts)
     .map((t) => {
       running += t.type === 'credit' ? t.amount : -t.amount;
-      return { id: t.id, ts: t.ts, type: t.type, amount: t.amount, balance: running, audio: Boolean(t.audio) };
+      return { id: t.id, ts: t.ts, type: t.type, amount: t.amount, balance: running, audio: Boolean(t.audio), source: t.source || null };
     });
   return { shop: load().shop, customer, balance: running, overdueDays: overdueDays(customerId), entries };
 }
@@ -268,9 +290,9 @@ function csvCell(v) {
 // Plain CSV of the whole khata, so the shopkeeper's accountant can open it in Excel.
 function exportCsv() {
   const s = load();
-  const rows = [['Date', 'Customer', 'Type', 'Amount (INR)', 'Voice receipt']];
+  const rows = [['Date', 'Customer', 'Type', 'Amount (INR)', 'Voice receipt', 'Entered by']];
   for (const t of [...s.transactions].sort((a, b) => a.ts - b.ts)) {
-    rows.push([new Date(t.ts).toISOString(), getCustomer(t.customerId)?.name || '?', t.type === 'credit' ? 'Udhaar given' : 'Payment received', t.amount, t.audio ? 'yes' : 'no']);
+    rows.push([new Date(t.ts).toISOString(), getCustomer(t.customerId)?.name || '?', t.type === 'credit' ? 'Udhaar given' : 'Payment received', t.amount, t.audio ? 'yes' : 'no', { browser: 'Browser speech', 'wispr-flow': 'Wispr Flow', typed: 'Typed', whatsapp: 'WhatsApp' }[t.source] || '']);
   }
   rows.push([], ['Customer', 'Balance due (INR)', 'Days overdue']);
   for (const c of s.customers) rows.push([c.name, balanceOf(c.id), overdueDays(c.id)]);
@@ -294,4 +316,4 @@ function snapshot() {
   };
 }
 
-module.exports = { limitOf, setLimit, backup, statementFor, exportCsv, overdueDays, inSpace, spaceId, isFresh, restore, attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };
+module.exports = { meta, SOURCES, tagSource, limitOf, setLimit, backup, statementFor, exportCsv, overdueDays, inSpace, spaceId, isFresh, restore, attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };
