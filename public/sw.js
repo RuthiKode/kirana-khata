@@ -1,7 +1,7 @@
 // Keeps the app shell on the phone so Kirana Khata opens with no signal.
 // API calls are never cached: the ledger always comes from the server (or from
 // the copy the app itself keeps in localStorage).
-const CACHE = 'khata-shell-v1';
+const CACHE = 'khata-shell-v2';
 const SHELL = ['/', '/app.js', '/styles.css', '/manifest.webmanifest', '/icon-192.png'];
 
 self.addEventListener('install', (e) => {

@@ -2,80 +2,198 @@
 <html lang="hi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kirana Khata · बोलकर खाता</title>
   <meta name="description" content="A voice-first udhaar ledger for India's kirana shopkeepers.">
   <link rel="icon" href="/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#c2410c">
+  <meta name="theme-color" content="#b4410f">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <header class="top">
-    <div>
-      <h1>Kirana Khata <span class="sub">बोलकर खाता</span></h1>
-      <p class="shop" id="shop">…</p>
+  <!-- First run: welcome, language, quick tour -->
+  <div class="onboard" id="onboard" hidden>
+    <section class="ob-step" data-step="welcome">
+      <div class="ob-hero">
+        <div class="ob-logo" aria-hidden="true">📒</div>
+        <h1 class="ob-title">Kirana Khata</h1>
+        <p class="ob-sub">बोलकर खाता · Talk to your ledger</p>
+        <p class="ob-line">Udhaar likhiye bas bolkar. No typing, no forms, in your language.</p>
+      </div>
+      <div class="ob-foot">
+        <button class="btn primary big" data-ob="toLang">शुरू करें · Start</button>
+      </div>
+    </section>
+
+    <section class="ob-step" data-step="lang" hidden>
+      <div class="ob-head">
+        <h2>अपनी भाषा चुनिए</h2>
+        <p>Choose the language you speak in the shop</p>
+      </div>
+      <div class="lang-grid" id="obLangs"></div>
+    </section>
+
+    <section class="ob-step" data-step="tour" hidden>
+      <div class="ob-head">
+        <button class="link-btn" data-ob="skip" data-i18n="skip">Skip</button>
+      </div>
+      <div class="tour" id="tour"></div>
+      <div class="dots" id="tourDots"></div>
+      <div class="ob-foot">
+        <button class="btn primary big" id="tourNext" data-i18n="next">Next</button>
+        <button class="btn ghost" data-ob="demo" data-i18n="watchDemo">▶ Watch a 1-minute demo</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="app" id="app" data-view="home">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">📒</span>
+        <div>
+          <div class="brand-name">Kirana Khata</div>
+          <div class="shop" id="shop">…</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn ghost sm desk-only" data-action="demo">▶ <span data-i18n="demo">Guided demo</span></button>
+        <button class="btn ghost sm desk-only" data-action="install" hidden>⬇ <span data-i18n="install">Install app</span></button>
+        <a class="btn ghost sm desk-only" data-action="csv" download>⬇ CSV</a>
+        <button class="lang-pill" id="langPill" aria-haspopup="dialog" aria-label="Change language"></button>
+      </div>
+    </header>
+
+    <div class="net" id="net" role="status" hidden></div>
+    <div class="demo-caption" id="demoCaption" role="status" hidden></div>
+
+    <div class="layout">
+      <!-- Talk to the khata -->
+      <section class="voice-col" aria-label="Speak to the ledger">
+        <div class="voice-card">
+          <p class="status" id="status">Tap the mic and speak</p>
+          <button class="mic" id="mic" aria-label="Tap and speak">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+          </button>
+          <p class="heard" id="heard" aria-live="polite"></p>
+
+          <div class="reply" id="replyCard" hidden>
+            <p class="reply-text" id="reply" aria-live="assertive"></p>
+            <div class="choices" id="choices"></div>
+            <div class="links" id="links"></div>
+          </div>
+
+          <form class="typebox" id="typeForm">
+            <input id="typeInput" autocomplete="off" data-i18n-ph="typeHere" placeholder="…or type what you'd say">
+            <button type="submit" class="btn primary sm" data-i18n="send">Send</button>
+          </form>
+
+          <div class="examples">
+            <span class="label" data-i18n="trySaying">Try saying</span>
+            <div class="chips" id="examples"></div>
+          </div>
+          <p class="note" id="voiceNote" hidden></p>
+        </div>
+      </section>
+
+      <main class="views">
+        <section class="view" data-view="home" aria-label="Today">
+          <div class="stats">
+            <div class="stat credit"><span class="k" data-i18n="todayCredit">Udhaar today</span><b id="sCredit">₹0</b></div>
+            <div class="stat paid"><span class="k" data-i18n="collected">Collected today</span><b id="sCollected">₹0</b></div>
+            <div class="stat due"><span class="k" data-i18n="totalDue">Total due</span><b id="sTotal">₹0</b></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <h2 data-i18n="attention">Needs attention</h2>
+              <button class="link-btn mobile-only" data-go="customers" data-i18n="seeAll">See all</button>
+            </div>
+            <ul class="mini-list" id="attention"></ul>
+          </div>
+        </section>
+
+        <section class="view" data-view="customers" aria-label="Customers">
+          <div class="panel">
+            <div class="panel-head">
+              <h2 data-i18n="customers">Customers</h2>
+              <span class="count" id="custCount"></span>
+            </div>
+            <input class="search" id="search" type="search" data-i18n-ph="search" placeholder="Search a name">
+            <ul class="cust-list" id="customers"></ul>
+          </div>
+        </section>
+
+        <section class="view" data-view="history" aria-label="Recent entries">
+          <div class="panel">
+            <div class="panel-head">
+              <h2 data-i18n="history">Recent entries</h2>
+              <button class="btn ghost sm" id="undoBtn">↶ <span data-i18n="undo">Undo last</span></button>
+            </div>
+            <div id="history"></div>
+          </div>
+        </section>
+
+        <section class="view" data-view="more" aria-label="More">
+          <div class="panel">
+            <h2 data-i18n="more">More</h2>
+            <div class="more-list">
+              <button class="more-item" data-action="demo"><span class="mi">▶</span><span data-i18n="demo">Guided demo</span></button>
+              <button class="more-item" data-action="lang"><span class="mi">🌐</span><span data-i18n="changeLang">Change language</span></button>
+              <button class="more-item" data-action="install" hidden><span class="mi">📲</span><span data-i18n="install">Install app</span></button>
+              <a class="more-item" data-action="csv" download><span class="mi">⬇</span><span data-i18n="csv">Download CSV for Excel</span></a>
+              <button class="more-item" data-action="tour"><span class="mi">💡</span><span data-i18n="tourAgain">Show the tour again</span></button>
+              <button class="more-item danger" data-action="reset"><span class="mi">↺</span><span data-i18n="reset">Reset demo data</span></button>
+            </div>
+            <p class="fine" id="aiBadge">Rules · no key needed</p>
+            <p class="fine">Speech is recognised by your browser (Chrome or Edge, needs internet). Your khata is private to this browser.</p>
+          </div>
+        </section>
+      </main>
     </div>
-    <div class="top-actions">
-      <button class="ghost small" id="installBtn" hidden>⬇ Install app</button>
-      <button class="ghost small demo" id="demoBtn">▶ Guided demo</button>
-      <span class="badge" id="aiBadge" title="The app understands speech with built-in rules. An AI fallback is used only if a key is set.">Rules · no key needed</span>
-    </div>
-  </header>
 
-  <div class="net" id="net" role="status" hidden></div>
-  <div class="demo-caption" id="demoCaption" role="status" hidden></div>
+    <footer class="desk-footer desk-only">
+      <span>Speech is recognised by your browser (Chrome or Edge, needs internet). Your khata is private to this browser.</span>
+      <span class="foot-actions">
+        <button class="link-btn" data-action="tour" data-i18n="tourAgain">Show the tour again</button>
+        <button class="link-btn" data-action="reset" data-i18n="reset">Reset demo data</button>
+      </span>
+    </footer>
 
-  <main>
-    <section class="voice" aria-label="Speak to the ledger">
-      <div class="langs" id="langs" role="radiogroup" aria-label="Language you speak"></div>
-
-      <button class="mic" id="mic" aria-label="Tap and speak">
+    <nav class="tabbar" aria-label="Sections">
+      <button class="tab" data-go="home"><span class="ti">🏠</span><span data-i18n="home">Home</span></button>
+      <button class="tab" data-go="customers"><span class="ti">👥</span><span data-i18n="customers">Customers</span></button>
+      <button class="fab" id="fab" aria-label="Tap and speak">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
       </button>
-      <p class="status" id="status">Tap the mic and speak</p>
-      <p class="heard" id="heard" aria-live="polite"></p>
+      <button class="tab" data-go="history"><span class="ti">🧾</span><span data-i18n="historyTab">History</span></button>
+      <button class="tab" data-go="more"><span class="ti">☰</span><span data-i18n="more">More</span></button>
+    </nav>
+  </div>
 
-      <div class="reply" id="replyCard" hidden>
-        <p class="reply-text" id="reply" aria-live="assertive"></p>
-        <div class="choices" id="choices"></div>
-        <div class="links" id="links"></div>
-      </div>
+  <!-- Full-screen listening state -->
+  <div class="listen" id="listen" hidden>
+    <p class="listen-status" id="listenStatus">Listening…</p>
+    <div class="listen-mic" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+    </div>
+    <p class="listen-text" id="listenText"></p>
+    <div class="listen-actions">
+      <button class="btn light" id="listenDone" data-i18n="done">Done</button>
+      <button class="btn ghost-light" id="listenCancel" data-i18n="cancel">Cancel</button>
+    </div>
+  </div>
 
-      <form class="typebox" id="typeForm">
-        <input id="typeInput" autocomplete="off" placeholder="…or type what you'd say">
-        <button type="submit">Send</button>
-      </form>
-
-      <div class="examples">
-        <span class="label">Try saying</span>
-        <div id="examples"></div>
-      </div>
-      <p class="note" id="voiceNote" hidden></p>
-    </section>
-
-    <section class="today" aria-label="Today">
-      <div><span class="k">Today's credit</span><b id="sCredit">₹0</b></div>
-      <div><span class="k">Collected today</span><b id="sCollected">₹0</b></div>
-      <div><span class="k">Total due</span><b id="sTotal">₹0</b></div>
-    </section>
-
-    <section class="panel" aria-label="Customers">
-      <h2>Customers <small>sorted by money due</small></h2>
-      <ul class="customers" id="customers"></ul>
-    </section>
-
-    <section class="panel" aria-label="Recent entries">
-      <h2>Recent entries <button class="ghost" id="undoBtn">↶ Undo last</button></h2>
-      <ul class="history" id="history"></ul>
-    </section>
-  </main>
-
-  <footer>
-    <span>Works in Chrome or Edge. Speech is recognised by your browser's speech service (needs internet); entries are saved on this server.</span>
-    <span class="foot-actions"><a class="ghost small" id="csvLink" download>⬇ Download CSV</a><button class="ghost small" id="resetBtn">Reset demo data</button></span>
-  </footer>
+  <!-- Language picker -->
+  <div class="sheet-backdrop" id="langSheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <h2 id="sheetTitle" data-i18n="changeLang">Change language</h2>
+      <div class="lang-grid compact" id="sheetLangs"></div>
+    </div>
+  </div>
 
   <script src="/app.js"></script>
 </body>

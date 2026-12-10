@@ -52,6 +52,7 @@ You don't need any keys or a `.env` file. Without Docker, run `node server.js` w
 | Hindi | `Lakshmi ko yaad dilao` | Prepares a WhatsApp or SMS reminder in the shopkeeper's language |
 | Hindi | `Aaj ka hisaab` | Speaks today's credit, collections and total due |
 | Hindi | `Wapas karo` | Undoes the last entry |
+| Hindi / Telugu / English | `Ramesh ki limit 5000 karo`, `రమేష్ లిమిట్ 5000`, `Set Ramesh limit to 5000` | Sets Ramesh's credit limit |
 | Marathi, Tamil, Bengali, English | see the "Try saying" chips in the app | |
 
 Amounts work as digits or number words, for example `200`, `do sau`, `rendu vandalu`, `இருநூறு` or `two hundred`.
@@ -66,6 +67,9 @@ The biggest pain with udhaar is the argument later: "I never took that."
 - Typed entries and example chips have no recording. Phones that can't share the mic between recognition and recording simply skip the receipt.
 
 ### Built for a real shop
+- **First run in the shopkeeper's language.** A welcome screen, six large language cards (each with a sample sentence) and a three-card tour. After that, every label, button and reply is in that language.
+- **Phone app on a phone, dashboard on a laptop.** On a phone there are tabs (Home, Customers, History, More) and a raised mic button that is always in reach. On a laptop the mic sits on the left, with the totals, customers and history on the right.
+- **Credit limit per customer.** Each shop has a default limit (₹2,000), and you can give any customer their own limit by voice or from their card. If a new udhaar would take someone past their limit, the app asks for a spoken yes first. Each customer card has a bar showing how much of the limit is used.
 - **Private ledger per visitor.** Each browser gets its own khata, so judges and shopkeepers trying the live demo never see or wipe each other's entries.
 - **Statement page for the customer.** Every WhatsApp confirmation and reminder carries a link to `/statement`: all entries with a running balance, a ▶ for each voice receipt, and Print / Save as PDF. No app or login needed on the customer's side.
 - **Overdue badge.** Customers whose oldest unpaid credit is 15+ days old show ⏰ 15d (red at 30+). Payments settle the oldest credit first.
@@ -76,7 +80,7 @@ The biggest pain with udhaar is the argument later: "I never took that."
 
 ### When things go wrong
 - **Two customers with the same name.** *"Anil ne 100 udhaar liye"* gets the reply "कौन से अनिल? अनिल कुमार या अनिल शर्मा?" Answer by voice or tap a name.
-- **Large amounts.** Anything over ₹10,000 needs a spoken *haan / avunu / yes* before it is saved.
+- **Large amounts and limits.** Anything over ₹10,000, or any udhaar that would take a customer past their credit limit, needs a spoken *haan / avunu / yes* before it is saved. When both apply, you are asked once.
 - **A new name.** *"Ravi ne 250 udhaar liye"* gets the reply "Ravi नया ग्राहक है। जोड़ दूँ?"
 - **Speech it can't understand.** Nothing is saved. The app shows what it heard and asks the shopkeeper to say it again.
 - **No voice for a language on the device.** The reply is shown in large text instead.
