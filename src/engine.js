@@ -29,6 +29,7 @@ function reminderLinks(customer, message) {
     whatsapp: `https://wa.me/${phone}?text=${text}`,
     sms: `sms:${phone}?body=${text}`,
     message,
+    phone,
   };
 }
 

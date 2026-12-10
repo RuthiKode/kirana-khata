@@ -31,6 +31,28 @@ const UI = {
 };
 
 const $ = (id) => document.getElementById(id);
+
+// Every visitor gets a private ledger, named by a random id kept in this browser.
+const SPACE = (() => {
+  const make = () => Array.from(crypto.getRandomValues(new Uint8Array(14)), (b) => (b % 36).toString(36)).join('');
+  try {
+    let id = localStorage.getItem('khata.space');
+    if (!/^[a-z0-9]{8,40}$/.test(id || '')) { id = make(); localStorage.setItem('khata.space', id); }
+    return id;
+  } catch { return make(); }
+})();
+
+function store(key, value) {
+  try {
+    if (value === undefined) return JSON.parse(localStorage.getItem(key) || 'null');
+    if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value));
+  } catch { /* storage unavailable */ }
+  return null;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const q = () => `s=${encodeURIComponent(SPACE)}`;
+const statementUrl = (customerId) => `${location.origin}/statement?c=${encodeURIComponent(customerId)}&${q()}`;
 const rupees = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 
 const app = {
@@ -40,6 +62,7 @@ const app = {
   recognition: null,
   state: null,
   lastChangedCustomer: null,
+  queue: store('khata.queue') || [],
 };
 
 function t(key) {
@@ -49,7 +72,9 @@ function t(key) {
 // ---------- API ----------
 
 async function api(path, body) {
-  const res = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const headers = { 'x-space': SPACE };
+  if (body) headers['content-type'] = 'application/json';
+  const res = await fetch(path, body ? { method: 'POST', headers, body: JSON.stringify(body) } : { headers });
   if (!res.ok) throw new Error(`Server error ${res.status}`);
   return res.json();
 }
@@ -70,12 +95,25 @@ async function send(text, byVoice = false, audio = null) {
     app.lastChangedCustomer = result.customerId || null;
     render(result.state);
     showReply(result);
-    speak(result.reply, () => {
+    await new Promise((done) => speak(result.reply, () => {
       // Keep the conversation hands-free when the app asked a question.
       if (app.pending && app.recognition && app.usedVoice) startListening();
-    });
+      done();
+    }));
   } catch (err) {
-    showReply({ reply: `⚠️ ${err.message}` });
+    if (err instanceof TypeError || !navigator.onLine) {
+      // No connection: keep the sentence on this phone and add it once we're back online.
+      if (!app.pending) {
+        app.queue.push({ text, lang: app.lang });
+        store('khata.queue', app.queue);
+        updateNet();
+        showReply({ reply: `📶 No internet. Saved on this phone: “${text}”. It will be added when you're back online (${app.queue.length} waiting).` });
+      } else {
+        showReply({ reply: '📶 No internet. Please answer again once you are back online.' });
+      }
+    } else {
+      showReply({ reply: `⚠️ ${err.message}` });
+    }
   } finally {
     if (!app.listening) setMic('idle');
   }
@@ -161,7 +199,7 @@ function stopRecording() {
 
 function playReceipt(txId) {
   window.speechSynthesis?.cancel();
-  new Audio(`/api/audio?id=${encodeURIComponent(txId)}`).play().catch(() => {});
+  new Audio(`/api/audio?id=${encodeURIComponent(txId)}&${q()}`).play().catch(() => {});
 }
 
 function startListening() {
@@ -229,16 +267,25 @@ function showReply(result) {
     }
   }
   if (result.reminder) {
-    links.append(link('WhatsApp', result.reminder.whatsapp, 'wa'), link('SMS', result.reminder.sms));
+    links.append(link('WhatsApp', whatsapp(result.reminder, result.customerId), 'wa'), link('SMS', result.reminder.sms));
   }
   if (result.notify) {
-    links.append(link(`📩 ${t('notify')}`, result.notify.whatsapp, 'wa'));
+    links.append(link(`📩 ${t('notify')}`, whatsapp(result.notify, result.customerId), 'wa'));
+  }
+  if (result.customerId && (result.notify || result.reminder)) {
+    links.append(link('📄 Statement', statementUrl(result.customerId)));
   }
   if (result.receipt && result.transactionId) {
     const play = button(`▶ ${t('receipt')}`, () => playReceipt(result.transactionId));
     play.className = 'receipt';
     links.append(play);
   }
+}
+
+// The message plus a link to the customer's own statement page (with voice receipts).
+function whatsapp(m, customerId) {
+  const text = customerId ? `${m.message}\n🔗 ${statementUrl(customerId)}` : m.message;
+  return `https://wa.me/${m.phone || ''}?text=${encodeURIComponent(text)}`;
 }
 
 function button(label, onClick) {
@@ -261,6 +308,7 @@ function link(label, href, cls) {
 
 function render(state) {
   app.state = state;
+  if (state.backup) store('khata.state', state);
   $('shop').textContent = state.shop;
   const badge = $('aiBadge');
   badge.textContent = state.ai.enabled ? `Rules + AI fallback (${state.ai.model})` : 'Rules · no key needed';
@@ -284,6 +332,17 @@ function render(state) {
     due.className = c.balance > 0 ? 'due' : 'due zero';
     due.textContent = c.balance > 0 ? rupees(c.balance) : '✓ clear';
     right.append(due);
+    if (c.balance > 0 && c.overdueDays >= 15) {
+      const late = document.createElement('span');
+      late.className = c.overdueDays >= 30 ? 'late red' : 'late';
+      late.textContent = `⏰ ${c.overdueDays}d`;
+      late.title = `The oldest unpaid credit is ${c.overdueDays} days old`;
+      right.append(' ', late);
+    }
+    const stmt = link('📄', statementUrl(c.id));
+    stmt.className = 'ghost remind';
+    stmt.title = `${c.name}'s statement with voice receipts`;
+    right.append(' ', stmt);
     if (c.balance > 0) {
       const r = button('🔔', () => send(`remind ${c.name}`));
       r.className = 'ghost remind';
@@ -319,20 +378,22 @@ function render(state) {
   }
 }
 
+function setLang(code) {
+  if (code !== app.lang) app.pending = null;
+  app.lang = code;
+  try { localStorage.setItem('khata.lang', code); } catch { /* ignore */ }
+  document.documentElement.lang = code;
+  renderLangs();
+  renderExamples();
+  setMic('idle');
+  updateVoiceNote(voiceFor(code));
+}
+
 function renderLangs() {
   const box = $('langs');
   box.innerHTML = '';
   for (const l of LANGS) {
-    const b = button(l.label, () => {
-      app.lang = l.code;
-      app.pending = null;
-      localStorage.setItem('khata.lang', l.code);
-      document.documentElement.lang = l.code;
-      renderLangs();
-      renderExamples();
-      setMic('idle');
-      updateVoiceNote(voiceFor(l.code));
-    });
+    const b = button(l.label, () => setLang(l.code));
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(l.code === app.lang));
     box.append(b);
@@ -344,6 +405,94 @@ function renderExamples() {
   box.innerHTML = '';
   for (const ex of EXAMPLES[app.lang]) box.append(button(ex, () => send(ex)));
 }
+
+// ---------- Offline queue ----------
+
+function updateNet() {
+  const n = app.queue.length;
+  const el = $('net');
+  el.hidden = navigator.onLine && !n;
+  el.textContent = !navigator.onLine
+    ? `📶 Offline. You can still read the khata${n ? `; ${n} entr${n === 1 ? 'y is' : 'ies are'} waiting to be added` : ''}.`
+    : `Adding ${n} saved entr${n === 1 ? 'y' : 'ies'}…`;
+}
+
+async function flushQueue() {
+  if (!app.queue.length || app.flushing || !navigator.onLine) return;
+  app.flushing = true;
+  try {
+    while (app.queue.length && !app.pending) {
+      const item = app.queue[0];
+      const result = await api('/api/command', { text: item.text, lang: item.lang, pending: null });
+      app.queue.shift();
+      store('khata.queue', app.queue);
+      render(result.state);
+      showReply({ ...result, reply: `✅ ${result.reply}` });
+      if (result.status === 'pending') { app.pending = result.pending; app.lang = item.lang; }
+    }
+  } catch { /* still offline: keep the rest */ }
+  app.flushing = false;
+  updateNet();
+}
+
+// ---------- Guided demo ----------
+// Plays a scripted run through the real pipeline, so judges can see everything
+// without a microphone. It uses this visitor's own private ledger.
+
+const DEMO = [
+  { lang: 'hi', say: 'Ramesh ne 200 udhaar liye', cap: '1/9 · Speak an entry in Hindi: the balance is read back' },
+  { lang: 'hi', say: 'Sunita ne 500 diye', cap: '2/9 · A payment comes in' },
+  { lang: 'hi', say: 'Anil ne 100 udhaar liye', cap: '3/9 · Two customers named Anil: the app asks which one' },
+  { lang: 'hi', say: 'Sharma', cap: '4/9 · The shopkeeper answers by voice' },
+  { lang: 'hi', say: 'Abdul ne 15000 udhaar liye', cap: '5/9 · A big amount needs a spoken yes' },
+  { lang: 'hi', say: 'haan', cap: '6/9 · Confirmed' },
+  { lang: 'te', say: 'రమేష్ బాకీ ఎంత?', cap: '7/9 · Same ledger, now in Telugu' },
+  { lang: 'hi', say: 'Lakshmi ko yaad dilao', cap: '8/9 · A polite WhatsApp reminder, ready to send' },
+  { lang: 'hi', say: 'Aaj ka hisaab', cap: '9/9 · Today\'s summary, spoken' },
+];
+
+async function runDemo() {
+  if (app.demo) { app.demo.stop = true; return; }
+  const run = { stop: false };
+  app.demo = run;
+  const btn = $('demoBtn');
+  btn.textContent = '■ Stop demo';
+  const cap = $('demoCaption');
+  cap.hidden = false;
+  try {
+    cap.textContent = 'Starting with a fresh demo ledger…';
+    const fresh = await api('/api/reset', {});
+    app.pending = null;
+    render(fresh.state);
+    for (const step of DEMO) {
+      if (run.stop) break;
+      setLang(step.lang);
+      cap.textContent = step.cap;
+      $('heard').textContent = `“${step.say}”`;
+      await sleep(1100);
+      if (run.stop) break;
+      await send(step.say);
+      await sleep(1500);
+    }
+    cap.textContent = run.stop ? 'Demo stopped.' : 'That was the whole flow. Now tap the mic and say something yourself.';
+  } catch (err) {
+    cap.textContent = `Demo stopped: ${err.message}`;
+  }
+  app.demo = null;
+  btn.textContent = '▶ Guided demo';
+  setMic('idle');
+  setTimeout(() => { if (!app.demo) cap.hidden = true; }, 8000);
+}
+
+// ---------- Install as an app ----------
+
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  $('installBtn').hidden = false;
+});
+window.addEventListener('appinstalled', () => { $('installBtn').hidden = true; });
 
 // ---------- Start ----------
 
@@ -382,7 +531,38 @@ async function init() {
   });
   window.speechSynthesis?.addEventListener?.('voiceschanged', () => updateVoiceNote(voiceFor(app.lang)));
 
-  render(await api('/api/state'));
+  $('demoBtn').onclick = runDemo;
+  $('installBtn').onclick = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice.catch(() => {});
+    installPrompt = null;
+    $('installBtn').hidden = true;
+  };
+  $('csvLink').href = `/api/export.csv?${q()}`;
+  window.addEventListener('online', () => { updateNet(); flushQueue(); });
+  window.addEventListener('offline', updateNet);
+  updateNet();
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+  try {
+    let state = await api('/api/state');
+    // The server lost this ledger (a new serverless instance, a wiped disk)?
+    // Hand back the copy this browser kept.
+    const saved = store('khata.state');
+    if (state.fresh && saved?.backup?.transactions?.some((t) => !String(t.id).startsWith('seed-'))) {
+      const back = await api('/api/restore', saved.backup).catch(() => null);
+      if (back?.ok) state = back.state;
+    }
+    render(state);
+    flushQueue();
+  } catch {
+    // Offline at start-up: show the last khata this phone saw.
+    const saved = store('khata.state');
+    if (saved) render(saved);
+    showReply({ reply: '📶 Offline. Showing your last saved khata.' });
+  }
 }
 
 init();

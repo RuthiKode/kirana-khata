@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kirana Khata · बोलकर खाता</title>
   <meta name="description" content="A voice-first udhaar ledger for India's kirana shopkeepers.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📒</text></svg>">
+  <link rel="icon" href="/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#c2410c">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -14,8 +17,15 @@
       <h1>Kirana Khata <span class="sub">बोलकर खाता</span></h1>
       <p class="shop" id="shop">…</p>
     </div>
-    <span class="badge" id="aiBadge" title="The app understands speech with built-in rules. An AI fallback is used only if a key is set.">Rules · no key needed</span>
+    <div class="top-actions">
+      <button class="ghost small" id="installBtn" hidden>⬇ Install app</button>
+      <button class="ghost small demo" id="demoBtn">▶ Guided demo</button>
+      <span class="badge" id="aiBadge" title="The app understands speech with built-in rules. An AI fallback is used only if a key is set.">Rules · no key needed</span>
+    </div>
   </header>
+
+  <div class="net" id="net" role="status" hidden></div>
+  <div class="demo-caption" id="demoCaption" role="status" hidden></div>
 
   <main>
     <section class="voice" aria-label="Speak to the ledger">
@@ -64,7 +74,7 @@
 
   <footer>
     <span>Works in Chrome or Edge. Speech is recognised by your browser's speech service (needs internet); entries are saved on this server.</span>
-    <button class="ghost small" id="resetBtn">Reset demo data</button>
+    <span class="foot-actions"><a class="ghost small" id="csvLink" download>⬇ Download CSV</a><button class="ghost small" id="resetBtn">Reset demo data</button></span>
   </footer>
 
   <script src="/app.js"></script>

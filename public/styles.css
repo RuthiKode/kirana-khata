@@ -230,3 +230,15 @@ footer {
   cursor: pointer;
 }
 .history .play { font-size: 13px; padding: 3px 9px; border-color: #c4b5fd; color: #6d28d9; }
+
+/* ---- added: demo, offline banner, badges ---- */
+.top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.ghost.small { font-size: 14px; padding: 6px 12px; text-decoration: none; display: inline-block; }
+.ghost.demo { background: var(--brand); color: #fff; border-color: var(--brand); }
+.ghost.demo:hover { background: var(--brand-dark); }
+.net { background: #fff7ed; color: var(--brand-dark); border-bottom: 1px solid #fed7aa; text-align: center; padding: 8px 16px; font-size: 15px; }
+.demo-caption { background: #1d1b16; color: #fff; text-align: center; padding: 10px 16px; font-size: 16px; position: sticky; top: 0; z-index: 5; }
+.late { font-size: 13px; font-weight: 700; color: #92400e; background: #fef3c7; border-radius: 999px; padding: 2px 8px; }
+.late.red { color: var(--red); background: #fee2e2; }
+.foot-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+a.ghost.remind { text-decoration: none; }

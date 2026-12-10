@@ -1,25 +1,60 @@
-// The khata itself: customers and their credit/payment entries, kept in one
-// JSON file. No database server and no native modules, so Docker always starts.
+// The khata itself: customers and their credit/payment entries, kept in JSON
+// files. No database server and no native modules, so Docker always starts.
+//
+// Every visitor gets a private "space" (a random id kept in their browser), so
+// two people trying the same live demo never see or wipe each other's ledger.
+// Requests without a space use the shared default ledger (data/khata.json).
 
 const fs = require('fs');
 const path = require('path');
+const { AsyncLocalStorage } = require('async_hooks');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const DATA_FILE = path.join(DATA_DIR, 'khata.json');
 // require() so serverless bundlers always ship the seed with the code.
 const SEED = require('../data/seed.json');
 
-let state = null;
+const SPACE_RE = /^[a-z0-9]{8,40}$/;
+const MAX_SPACES_IN_MEMORY = 300;
+const scope = new AsyncLocalStorage();
+const spaces = new Map();
+const untouched = new Set(); // spaces seeded in this process that nobody has written to yet
+
+function inSpace(id, fn) {
+  return scope.run(SPACE_RE.test(String(id || '')) ? id : 'default', fn);
+}
+
+function spaceId() {
+  return scope.getStore() || 'default';
+}
+
+function paths() {
+  const id = spaceId();
+  if (id === 'default') return { file: DATA_FILE, audio: path.join(DATA_DIR, 'audio') };
+  return { file: path.join(DATA_DIR, 'spaces', `${id}.json`), audio: path.join(DATA_DIR, 'spaces', `${id}-audio`) };
+}
 
 function load() {
-  if (state) return state;
+  const id = spaceId();
+  if (spaces.has(id)) return spaces.get(id);
+  let fresh = false;
+  let data;
   try {
-    state = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    data = JSON.parse(fs.readFileSync(paths().file, 'utf8'));
   } catch {
-    state = freshSeed();
-    save();
+    data = freshSeed();
+    fresh = true;
   }
-  return state;
+  spaces.set(id, data);
+  if (fresh) { untouched.add(id); save(); }
+  if (spaces.size > MAX_SPACES_IN_MEMORY) spaces.delete([...spaces.keys()].find((k) => k !== id));
+  return data;
+}
+
+// True when this space was created just now (the browser may want to restore its own copy).
+function isFresh() {
+  load();
+  return untouched.has(spaceId());
 }
 
 function freshSeed() {
@@ -31,22 +66,55 @@ function freshSeed() {
 }
 
 function save() {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(DATA_FILE, JSON.stringify(state, null, 2));
+  const { file } = paths();
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(spaces.get(spaceId()), null, 2));
 }
 
 function reset() {
-  state = freshSeed();
+  untouched.add(spaceId());
+  spaces.set(spaceId(), freshSeed());
   save();
-  fs.rmSync(AUDIO_DIR, { recursive: true, force: true });
-  return state;
+  fs.rmSync(paths().audio, { recursive: true, force: true });
+  return spaces.get(spaceId());
+}
+
+// The browser keeps a copy of its own ledger. If the server lost it (a new
+// serverless instance, a wiped disk), the browser can hand it back.
+function restore(data) {
+  const customers = Array.isArray(data?.customers) ? data.customers : null;
+  const transactions = Array.isArray(data?.transactions) ? data.transactions : null;
+  if (!customers || !transactions || customers.length > 500 || transactions.length > 5000) return false;
+  const ids = new Set();
+  const cleanCustomers = [];
+  for (const c of customers) {
+    if (!c || typeof c.id !== 'string' || typeof c.name !== 'string' || ids.has(c.id)) return false;
+    ids.add(c.id);
+    cleanCustomers.push({
+      id: c.id.slice(0, 40),
+      name: c.name.slice(0, 80),
+      aliases: Array.isArray(c.aliases) ? c.aliases.filter((a) => typeof a === 'string').map((a) => a.slice(0, 80)).slice(0, 8) : [],
+      phone: typeof c.phone === 'string' ? c.phone.replace(/[^\d+]/g, '').slice(0, 16) : '',
+    });
+  }
+  const cleanTx = [];
+  for (const t of transactions) {
+    if (!t || !ids.has(t.customerId) || !['credit', 'payment'].includes(t.type)) return false;
+    const amount = Number(t.amount);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000) return false;
+    cleanTx.push({ id: String(t.id || '').slice(0, 40) || `t${Math.random().toString(36).slice(2, 10)}`, customerId: t.customerId, type: t.type, amount, text: String(t.text || '').slice(0, 200), ts: Number(t.ts) || Date.now() });
+  }
+  const shop = typeof data.shop === 'string' ? data.shop.slice(0, 80) : load().shop;
+  spaces.set(spaceId(), { shop, customers: cleanCustomers, transactions: cleanTx });
+  untouched.delete(spaceId());
+  save();
+  return true;
 }
 
 // ---------- Voice receipts ----------
 // The shopkeeper's own recorded sentence is kept next to each entry, so a
 // disputed balance can be settled by playing back what was said at the time.
 
-const AUDIO_DIR = path.join(DATA_DIR, 'audio');
 const AUDIO_TYPES = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3' };
 const MAX_AUDIO_BYTES = 600 * 1024;
 
@@ -59,8 +127,8 @@ function attachAudio(txId, dataUrl) {
   if (!ext) return false;
   const bytes = Buffer.from(match[2], 'base64');
   if (!bytes.length || bytes.length > MAX_AUDIO_BYTES) return false;
-  fs.mkdirSync(AUDIO_DIR, { recursive: true });
-  fs.writeFileSync(path.join(AUDIO_DIR, `${tx.id}.${ext}`), bytes);
+  fs.mkdirSync(paths().audio, { recursive: true });
+  fs.writeFileSync(path.join(paths().audio, `${tx.id}.${ext}`), bytes);
   tx.audio = mime;
   save();
   return true;
@@ -69,7 +137,7 @@ function attachAudio(txId, dataUrl) {
 function audioFor(txId) {
   const tx = load().transactions.find((t) => t.id === txId);
   if (!tx || !tx.audio) return null;
-  const file = path.join(AUDIO_DIR, `${tx.id}.${AUDIO_TYPES[tx.audio]}`);
+  const file = path.join(paths().audio, `${tx.id}.${AUDIO_TYPES[tx.audio]}`);
   return fs.existsSync(file) ? { file, mime: tx.audio } : null;
 }
 
@@ -91,6 +159,7 @@ function addCustomer(name, alias) {
   const id = `c${Date.now().toString(36)}`;
   const customer = { id, name, aliases: alias && alias !== name ? [alias] : [], phone: '' };
   load().customers.push(customer);
+  untouched.delete(spaceId());
   save();
   return customer;
 }
@@ -98,6 +167,7 @@ function addCustomer(name, alias) {
 function addTransaction(customerId, type, amount, text) {
   const tx = { id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, customerId, type, amount, text: text || '', ts: Date.now() };
   load().transactions.push(tx);
+  untouched.delete(spaceId());
   save();
   return tx;
 }
@@ -107,7 +177,7 @@ function undoLast() {
   const idx = s.transactions.map((t) => !String(t.id).startsWith('seed-')).lastIndexOf(true);
   if (idx === -1) return null;
   const [removed] = s.transactions.splice(idx, 1);
-  if (removed.audio) fs.rmSync(path.join(AUDIO_DIR, `${removed.id}.${AUDIO_TYPES[removed.audio]}`), { force: true });
+  if (removed.audio) fs.rmSync(path.join(paths().audio, `${removed.id}.${AUDIO_TYPES[removed.audio]}`), { force: true });
   save();
   return removed;
 }
@@ -135,14 +205,70 @@ function topDues(limit = 3) {
     .slice(0, limit);
 }
 
+// How many days the oldest unpaid credit has been waiting. Payments settle the
+// oldest credit first, the way a shopkeeper thinks about it.
+function overdueDays(customerId, now = Date.now()) {
+  const entries = load().transactions.filter((t) => t.customerId === customerId).sort((a, b) => a.ts - b.ts);
+  const open = [];
+  for (const t of entries) {
+    if (t.type === 'credit') { open.push({ ts: t.ts, left: t.amount }); continue; }
+    let pay = t.amount;
+    while (pay > 0 && open.length) {
+      const take = Math.min(pay, open[0].left);
+      open[0].left -= take;
+      pay -= take;
+      if (open[0].left === 0) open.shift();
+    }
+  }
+  return open.length ? Math.max(0, Math.floor((now - open[0].ts) / 86400000)) : 0;
+}
+
+// One customer's full history with a running balance, for the statement page.
+function statementFor(customerId) {
+  const customer = getCustomer(customerId);
+  if (!customer) return null;
+  let running = 0;
+  const entries = load().transactions
+    .filter((t) => t.customerId === customerId)
+    .sort((a, b) => a.ts - b.ts)
+    .map((t) => {
+      running += t.type === 'credit' ? t.amount : -t.amount;
+      return { id: t.id, ts: t.ts, type: t.type, amount: t.amount, balance: running, audio: Boolean(t.audio) };
+    });
+  return { shop: load().shop, customer, balance: running, overdueDays: overdueDays(customerId), entries };
+}
+
+function csvCell(v) {
+  const s = String(v ?? '');
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+// Plain CSV of the whole khata, so the shopkeeper's accountant can open it in Excel.
+function exportCsv() {
+  const s = load();
+  const rows = [['Date', 'Customer', 'Type', 'Amount (INR)', 'Voice receipt']];
+  for (const t of [...s.transactions].sort((a, b) => a.ts - b.ts)) {
+    rows.push([new Date(t.ts).toISOString(), getCustomer(t.customerId)?.name || '?', t.type === 'credit' ? 'Udhaar given' : 'Payment received', t.amount, t.audio ? 'yes' : 'no']);
+  }
+  rows.push([], ['Customer', 'Balance due (INR)', 'Days overdue']);
+  for (const c of s.customers) rows.push([c.name, balanceOf(c.id), overdueDays(c.id)]);
+  return '﻿' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+
+// Everything except the audio, so the browser can keep a copy of its own khata.
+function backup() {
+  const s = load();
+  return { shop: s.shop, customers: s.customers, transactions: s.transactions.map(({ audio, ...t }) => t) };
+}
+
 function snapshot() {
   const s = load();
   return {
     shop: s.shop,
-    customers: s.customers.map((c) => ({ ...c, balance: balanceOf(c.id) })).sort((a, b) => b.balance - a.balance),
+    customers: s.customers.map((c) => ({ ...c, balance: balanceOf(c.id), overdueDays: overdueDays(c.id) })).sort((a, b) => b.balance - a.balance),
     transactions: s.transactions.slice(-25).reverse().map((t) => ({ ...t, name: getCustomer(t.customerId)?.name || '?' })),
     summary: summary(),
   };
 }
 
-module.exports = { attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };
+module.exports = { backup, statementFor, exportCsv, overdueDays, inSpace, spaceId, isFresh, restore, attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };

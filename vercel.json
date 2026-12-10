@@ -4,5 +4,8 @@
   "buildCommand": "",
   "installCommand": "",
   "outputDirectory": "public",
-  "rewrites": [{ "source": "/api/:path*", "destination": "/api/index" }]
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/index" },
+    { "source": "/statement", "destination": "/api/index" }
+  ]
 }

@@ -8,10 +8,11 @@ const store = require('./src/store');
 const engine = require('./src/engine');
 const llm = require('./src/llm');
 const { LANGS } = require('./src/replies');
+const { renderStatement } = require('./src/statement');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.ico': 'image/x-icon' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.ico': 'image/x-icon' };
 
 function send(res, status, body, type = 'application/json; charset=utf-8') {
   res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
@@ -44,7 +45,7 @@ function serveStatic(req, res) {
 }
 
 function state() {
-  return { ...store.snapshot(), ai: { enabled: llm.enabled(), model: llm.enabled() ? llm.MODEL : null }, confirmAbove: engine.CONFIRM_ABOVE };
+  return { ...store.snapshot(), fresh: store.isFresh(), space: store.spaceId(), backup: store.backup(), ai: { enabled: llm.enabled(), model: llm.enabled() ? llm.MODEL : null }, confirmAbove: engine.CONFIRM_ABOVE };
 }
 
 const routes = {
@@ -62,11 +63,27 @@ const routes = {
     const result = await engine.handle('undo', lang, null);
     return { ...result, state: state() };
   },
+  'POST /api/restore': async (body) => {
+    // The browser hands back its own copy when the server has lost this visitor's ledger.
+    if (!store.isFresh() || !store.restore(body)) return { ok: false, state: state() };
+    return { ok: true, state: state() };
+  },
   'POST /api/reset': async () => {
     store.reset();
     return { ok: true, state: state() };
   },
 };
+
+function serveCsv(res) {
+  res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="kirana-khata.csv"', 'cache-control': 'no-store' });
+  res.end(store.exportCsv());
+}
+
+function serveStatement(req, res) {
+  const st = store.statementFor(new URL(req.url, 'http://x').searchParams.get('c') || '');
+  if (!st) return send(res, 404, '<p>Statement not found.</p>', 'text/html; charset=utf-8');
+  send(res, 200, renderStatement(st, store.spaceId()), 'text/html; charset=utf-8');
+}
 
 function serveAudio(req, res) {
   const id = new URL(req.url, 'http://x').searchParams.get('id') || '';
@@ -76,17 +93,31 @@ function serveAudio(req, res) {
   fs.createReadStream(audio.file).pipe(res);
 }
 
-async function handler(req, res) {
-  if (req.method === 'GET' && new URL(req.url, 'http://x').pathname === '/api/audio') return serveAudio(req, res);
-  const key = `${req.method} ${new URL(req.url, 'http://x').pathname}`;
-  const route = routes[key];
-  if (!route) {
+// A visitor's private ledger is named by an id kept in their browser: sent as a
+// header by the app, or as ?s= on links that can't carry headers (audio, CSV, statements).
+function spaceOf(req) {
+  const url = new URL(req.url, 'http://x');
+  return String(req.headers['x-space'] || url.searchParams.get('s') || '');
+}
+
+function handler(req, res) {
+  return store.inSpace(spaceOf(req), () => route(req, res));
+}
+
+async function route(req, res) {
+  const pathname = new URL(req.url, 'http://x').pathname;
+  if (req.method === 'GET' && pathname === '/api/audio') return serveAudio(req, res);
+  if (req.method === 'GET' && pathname === '/api/export.csv') return serveCsv(res);
+  if (req.method === 'GET' && pathname === '/statement') return serveStatement(req, res);
+  const key = `${req.method} ${pathname}`;
+  const action = routes[key];
+  if (!action) {
     if (req.method === 'GET') return serveStatic(req, res);
     return send(res, 404, { error: 'not found' });
   }
   try {
     const body = req.method === 'POST' ? await readBody(req) : {};
-    send(res, 200, await route(body));
+    send(res, 200, await action(body));
   } catch (err) {
     send(res, 400, { error: err.message });
   }

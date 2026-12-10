@@ -22,6 +22,8 @@ Built for **India Runs on Voice**, the Scaler × Wispr Flow hackathon, in the *L
 4. Tap **తెలుగు** and say **"రమేష్ బాకీ ఎంత?"** (Ramesh baaki entha?). The answer comes back in Telugu.
 5. Say **"Lakshmi ko yaad dilao"** in Hindi, then tap **WhatsApp** to see the reminder message.
 
+No mic, or a noisy room? Tap **▶ Guided demo** in the header: it plays the whole flow (a spoken entry, "which Anil?", a large-amount confirmation, Telugu, a reminder) through the real pipeline.
+
 No mic? Tap any "Try saying" chip, or type the sentence into the box. Both go through the same pipeline as speech.
 
 The pitch deck is in [docs/pitch-deck.pdf](docs/pitch-deck.pdf).
@@ -63,6 +65,15 @@ The biggest pain with udhaar is the argument later: "I never took that."
 - When you answer a follow-up question ("Sharma", "haan"), the receipt is still the original sentence that named the customer and amount.
 - Typed entries and example chips have no recording. Phones that can't share the mic between recognition and recording simply skip the receipt.
 
+### Built for a real shop
+- **Private ledger per visitor.** Each browser gets its own khata, so judges and shopkeepers trying the live demo never see or wipe each other's entries.
+- **Statement page for the customer.** Every WhatsApp confirmation and reminder carries a link to `/statement`: all entries with a running balance, a ▶ for each voice receipt, and Print / Save as PDF. No app or login needed on the customer's side.
+- **Overdue badge.** Customers whose oldest unpaid credit is 15+ days old show ⏰ 15d (red at 30+). Payments settle the oldest credit first.
+- **Install as an app.** It is a PWA: *Install app* puts it on the phone's home screen, and it opens with no signal.
+- **Works offline.** Entries typed while offline are kept on the phone and added when the connection returns. The last khata seen stays readable.
+- **Survives a server reset.** The browser keeps a copy of its own ledger and hands it back if the server lost it.
+- **Export.** *Download CSV* in the footer opens in Excel (UTF-8 with BOM) with every entry and each customer's balance and days overdue.
+
 ### When things go wrong
 - **Two customers with the same name.** *"Anil ne 100 udhaar liye"* gets the reply "कौन से अनिल? अनिल कुमार या अनिल शर्मा?" Answer by voice or tap a name.
 - **Large amounts.** Anything over ₹10,000 needs a spoken *haan / avunu / yes* before it is saved.
@@ -103,20 +114,27 @@ src/replies.js     Spoken replies in Hindi, Telugu, Marathi, Tamil, Bengali, Eng
 src/store.js       JSON-file ledger + voice receipt clips
 src/llm.js         Optional Claude fallback
 public/            Frontend (mic, reply card, customers, history)
+src/statement.js   Customer statement page
+public/sw.js       Service worker (offline app shell)
 test/              node:test suite: run `npm test`
 ```
 
 ## API
+
+All calls take the visitor's private ledger id in an `x-space` header, or `?s=` on links. Without one, the shared default ledger is used.
 
 | Method | Path | Body |
 |---|---|---|
 | GET | `/api/state` | |
 | POST | `/api/command` | `{ "text": "Ramesh ne 200 udhaar liye", "lang": "hi", "pending": null, "audio": "data:audio/webm;base64,…" }` (`audio` optional: the voice receipt) |
 | GET | `/api/audio?id=<entry id>` | Plays an entry's voice receipt |
+| GET | `/statement?c=<customer id>` | Customer statement page (printable) |
+| GET | `/api/export.csv` | The whole khata as CSV |
+| POST | `/api/restore` | Browser hands back its copy of a lost ledger (only if the server one is untouched) |
 | POST | `/api/undo` | `{ "lang": "hi" }` |
 | POST | `/api/reset` | |
 
 ## Limits of this prototype
 - The language is picked with one tap. The browser recogniser doesn't detect it automatically yet.
-- The ledger is for a single shop, with no login.
+- Each browser holds one shop's ledger, with no login. A shop PIN and multi-device sync are the next step.
 - Reminders open WhatsApp or SMS with the message filled in. The shopkeeper presses send.

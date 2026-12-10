@@ -1,0 +1,70 @@
+// A one-page statement for one customer, opened from a link in WhatsApp.
+// It lists every udhaar and payment with a running balance, and a play button
+// for each voice receipt, so "I never took that" can be settled by listening.
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rs = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
+const when = (ts) => new Date(ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+
+function renderStatement(st, space) {
+  const q = space && space !== 'default' ? `&s=${encodeURIComponent(space)}` : '';
+  const rows = [...st.entries].reverse().map((e) => `
+      <tr>
+        <td>${esc(when(e.ts))}</td>
+        <td class="${e.type}">${e.type === 'credit' ? 'उधार / Credit' : 'जमा / Paid'}</td>
+        <td class="num ${e.type}">${e.type === 'credit' ? '+' : '−'}${rs(e.amount)}</td>
+        <td class="num">${rs(e.balance)}</td>
+        <td>${e.audio ? `<audio controls preload="none" src="/api/audio?id=${encodeURIComponent(e.id)}${q}"></audio>` : '<span class="muted">—</span>'}</td>
+      </tr>`).join('');
+  const overdue = st.overdueDays > 30 ? `<p class="warn">सबसे पुराना उधार ${st.overdueDays} दिन से बाकी है · oldest credit is ${st.overdueDays} days old</p>` : '';
+  return `<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${esc(st.customer.name)} · खाता विवरण / Statement</title>
+<style>
+  :root { --ink:#1f2933; --muted:#6b7280; --line:#e5e7eb; --brand:#e8710a; --red:#b42318; --green:#067647; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:#faf7f2; }
+  main { max-width:760px; margin:0 auto; padding:20px 16px 48px; }
+  h1 { font-size:20px; margin:0; } .shop { color:var(--muted); margin:2px 0 16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:16px; }
+  .big { font-size:34px; font-weight:700; color:${st.balance > 0 ? 'var(--red)' : 'var(--green)'}; }
+  .warn { color:var(--red); font-weight:600; margin:6px 0 0; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .num { text-align:right; white-space:nowrap; } .credit { color:var(--red); } .payment { color:var(--green); } .muted { color:var(--muted); }
+  audio { height:32px; max-width:150px; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  button { font:inherit; padding:8px 14px; border-radius:10px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  .scroll { overflow-x:auto; }
+  footer { color:var(--muted); font-size:13px; margin-top:12px; }
+  @media print { body { background:#fff; } .actions, audio { display:none; } .card { border:none; padding:0; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>${esc(st.customer.name)} · खाता विवरण</h1>
+  <p class="shop">${esc(st.shop)} · ${esc(new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }))}</p>
+  <div class="card">
+    <div>${st.balance > 0 ? 'कुल बाकी / Balance due' : 'कोई बकाया नहीं / All clear'}</div>
+    <div class="big">${rs(Math.max(0, st.balance))}</div>
+    ${overdue}
+    <div class="actions"><button onclick="window.print()">🖨 Print / Save as PDF</button></div>
+  </div>
+  <div class="card scroll">
+    <table>
+      <thead><tr><th>Date</th><th>Type</th><th class="num">Amount</th><th class="num">Balance</th><th>Voice receipt</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="5" class="muted">No entries yet.</td></tr>'}</tbody>
+    </table>
+  </div>
+  <footer>Each ▶ is the shopkeeper's own voice, recorded when the entry was made. 📒 Kirana Khata</footer>
+</main>
+</body>
+</html>`;
+}
+
+module.exports = { renderStatement };
