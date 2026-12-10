@@ -3,7 +3,7 @@
 ## Bring
 - **Your own phone hotspot.** Don't depend on the venue Wi-Fi.
 - **A wired or USB headset mic.** The browser's speech recognition and Wispr Flow both do far better in a noisy hall with a headset.
-- **A laptop with Chrome**, signed in, the mic allowed for the site, and Wispr Flow installed and logged in.
+- **A laptop with Chrome**, signed in, the mic allowed for the site.
 - **An Android phone with Chrome**, plus WhatsApp on a phone added as a test recipient (`docs/whatsapp-setup.md`).
 - **Chargers.**
 
@@ -21,7 +21,7 @@
 4. The video is saved in `Videos\Captures`. Trim it to the best 30 seconds and copy it to the laptop desktop and to a phone.
 
 ## Voice in a noisy hall
-- **In the app:** More → *Voice input* → **Wispr Flow**. Hold the Flow key and speak; the sentence is sent by itself when you stop.
+- **Headset mic** makes the biggest difference. If Wispr API access arrives, set `WISPR_API_URL` and `WISPR_API_KEY` in Vercel: the server then transcribes with Wispr automatically (the More page shows which one is on).
 - **If speech fails twice,** tap a "Try saying" sentence, or use *Type instead*. The same pipeline runs.
 - **Say names clearly and the amount as digits** ("do sau" works, but "200" is safest).
 

@@ -139,7 +139,7 @@
       <p>1. Speech becomes text: the browser's speech service, or <b>Wispr Flow</b> as the keyboard, or a WhatsApp message.</p>
       <p>2. Our rules read every speech guess and pick the most complete reading: intent, customer, amount.</p>
       <p>3. Unsure? It reads the entry back first. Sure? It saves, speaks the reply, and offers the WhatsApp confirmation.</p>
-      <p class="small">Node.js with no dependencies, one-command Docker, 98 automated tests on every push. https://kirana-khata-eta.vercel.app</p>
+      <p class="small">Node.js with no dependencies, one-command Docker, 104 automated tests on every push. https://kirana-khata-eta.vercel.app</p>
     </div>
   </div>
   <div class="foot"><span>Kirana Khata</span><span>Prototype</span></div>
@@ -158,7 +158,7 @@
         <tr><td>Kannada</td><td>9</td><td>100%</td><td>0</td></tr>
         <tr><td>Malayalam</td><td>8</td><td>100%</td><td>0</td></tr>
         <tr><td>Marathi, Tamil, Bengali, Gujarati, Punjabi</td><td>34</td><td>100%</td><td>0</td></tr>
-        <tr><td><b>All ten</b></td><td><b>112</b></td><td><b>98%</b></td><td><b>0</b></td></tr>
+        <tr><td><b>All ten, plus natural speech</b></td><td><b>122</b></td><td><b>98%</b></td><td><b>0</b></td></tr>
       </table>
       <p class="small">Typed transcripts including slang, code-mixing and hard cases ("dhai sau", "Ramesh ki 200 credit lo raayi"), run with <code>npm run bench</code>. Recorded speech in browser and Wispr Flow modes is collected with /bench.html.</p>
     </div>
@@ -174,21 +174,21 @@
 </section>
 
 <section class="slide dense">
-  <p class="kicker">1 · Built for Wispr Flow</p>
-  <h2>Wispr Flow is the shopkeeper's voice keyboard. The khata takes its dictation.</h2>
+  <p class="kicker">1 · Wispr Flow in the backend</p>
+  <h2>One voice pipeline on the server, with Wispr Flow at the front.</h2>
   <div class="cols">
     <div>
       <ul>
-        <li><b>Dictate with Wispr Flow:</b> hold the Flow key and speak. When Flow drops in the sentence, the app sends it by itself. Hands never touch the keyboard.</li>
-        <li><b>One switch:</b> More → Voice input → Wispr Flow. The Speak button then opens Flow's box instead of the browser's speech recognition.</li>
-        <li><b>Every entry knows its source:</b> browser speech, Wispr Flow, typed or WhatsApp. The day book marks Flow entries; the CSV has an "Entered by" column.</li>
-        <li><b>Measured, not assumed:</b> the voice test recorder has a Wispr Flow mode, so the bench reports Flow and browser speech side by side on the same situations.</li>
+        <li><b>Hear:</b> the phone records the sentence as 16 kHz audio; our server sends it to Wispr Flow with the shop's language and <b>its customer names as Wispr's dictionary</b>, so names come out right.</li>
+        <li><b>Combine:</b> Wispr's text leads; the browser's 3 guesses back it up. Wispr also catches sentences the browser missed. If Wispr is down, the browser's text is used, silently.</li>
+        <li><b>Clean up:</b> fillers dropped ("umm", "arre"), corrections honoured ("200 nahi 250" = 250), shorthand expanded ("2k", "1.5 lakh"). "200 nahi diye" is read back, never saved.</li>
+        <li><b>Understand and confirm:</b> the language packs find customer, amount and type; unsure entries are read back.</li>
       </ul>
     </div>
     <div class="card">
-      <h3>Ready for Flow's API</h3>
-      <p>Flow's transcription API is invite-only today. Our server already speaks it: 16 kHz WAV, the shop's language plus English, and <b>the shop's customer names as Flow's dictionary</b>, so "Lakshmi" and "Abdul" come out right.</p>
-      <p>It switches on with two settings and turns <b>WhatsApp voice notes</b> into khata entries.</p>
+      <h3>Ready the moment Wispr says yes</h3>
+      <p>Wispr's API is invite-only today. The integration is built and tested against a stand-in for Wispr's API: it switches on with two settings, for the app and for WhatsApp voice notes.</p>
+      <p>The same pipeline serves the app, Wispr Flow dictation and WhatsApp, so every channel gets the same safety checks.</p>
     </div>
   </div>
   <div class="foot"><span>Kirana Khata</span><span>Wispr Flow</span></div>
@@ -273,7 +273,7 @@
     <tr><td><b>Browser speech service</b>: Google (Chrome) or Microsoft (Edge) cloud speech, through the Web Speech API</td><td>Speech to text in hi-IN, te-IN, mr-IN, ta-IN, bn-IN, en-IN. Needs internet.</td><td>₹0, no key</td><td>The typing box always works. Switch behind the same <code>/api/command</code> to Sarvam speech-to-text (₹30 per hour of audio), Google Cloud Speech-to-Text (~$0.016 per minute), or free options: the government's Bhashini platform or self-hosted AI4Bharat IndicConformer.</td></tr>
     <tr><td><b>Browser speech synthesis</b></td><td>Reading replies aloud</td><td>₹0</td><td>Replies are shown in large text when there's no voice for a language. Could switch to open or paid Indic text-to-speech.</td></tr>
     <tr><td><b>Claude (optional)</b></td><td>Only sentences the rules can't parse</td><td>₹0 (off by default)</td><td>The rules handle every core flow without it, so its cost or outages never block the product.</td></tr>
-    <tr><td><b>Wispr Flow</b></td><td>Voice keyboard in the app today; its API for WhatsApp voice notes</td><td>₹0 (the shopkeeper's Flow app)</td><td>Browser speech and typing keep working; the API is behind one switch.</td></tr>
+    <tr><td><b>Wispr Flow API</b></td><td>Server transcription for the app and WhatsApp voice notes, with customer names as its dictionary</td><td>Partner pricing (invite-only)</td><td>Browser speech takes over automatically; the app never depends on it.</td></tr>
     <tr><td><b>WhatsApp Cloud API</b></td><td>Entries and replies by WhatsApp message</td><td>₹0 for replies to the shopkeeper's own messages</td><td>The app works without it; reminders still open WhatsApp or SMS from the shopkeeper's phone.</td></tr>
     
     <tr><td><b>Hosting and voice receipts</b></td><td>Small Node server, JSON ledger, short audio clips</td><td>₹0 (free tier)</td><td>A receipt is a few seconds of compressed audio, so thousands of them fit on any ₹0–₹500 a month server, or on the phone later.</td></tr>

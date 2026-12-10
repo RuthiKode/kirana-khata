@@ -83,11 +83,7 @@
     "balanceDue": "நிலுவைத் தொகை",
     "nobodyDue": "இப்போது யாருக்கும் பாக்கி இல்லை.",
     "date": "தேதி",
-    "flowBox": "Wispr Flow மூலம் பேசி எழுதுங்கள்",
-    "flowHint": "Flow விசையை அழுத்தி பேசுங்கள். நிறுத்தியதும் சேரும்.",
-    "fromFlow": "Wispr Flow வழியாக அனுப்பப்பட்டது",
-    "voiceInput": "குரல் உள்ளீடு",
-    "browserSpeech": "உலாவி குரல் அறிதல்"
+    "fromFlow": "Wispr Flow கேட்டது"
   },
   "replies": {
     "credit": "{name}, {amount} கடன் எழுதினேன். மொத்த பாக்கி {balance}.",
@@ -216,6 +212,17 @@
       ],
       "second": [
         "irandam"
+      ],
+      "fillers": [
+        "அது",
+        "பாருங்க",
+        "ஆமா"
+      ],
+      "corrections": [
+        "இல்ல",
+        "இல்லை",
+        "illa",
+        "sorry"
       ]
     }
   },

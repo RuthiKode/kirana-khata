@@ -1,0 +1,10 @@
+{"id":"sp-01","lang":"hi","text":"umm Ramesh ne 200 udhaar liye","expected":{"intent":"credit","amount":200,"customer":"c1"},"note":"filler"}
+{"id":"sp-02","lang":"hi","text":"Ramesh ne 200 nahi 250 udhaar liye","expected":{"intent":"credit","amount":250,"customer":"c1"},"note":"self-correction"}
+{"id":"sp-03","lang":"hi","text":"arre yaar Sunita ne 500 diye","expected":{"intent":"payment","amount":500,"customer":"c2"},"note":"fillers"}
+{"id":"sp-04","lang":"hi","text":"Abdul ne do sau nahi dhai sau liye udhaar","expected":{"intent":"credit","amount":250,"customer":"c3"},"note":"correction with number words"}
+{"id":"sp-05","lang":"en","text":"Sunita paid 300 sorry 350","expected":{"intent":"payment","amount":350,"customer":"c2"},"note":"English correction"}
+{"id":"sp-06","lang":"en","text":"Ramesh took 2k on credit","expected":{"intent":"credit","amount":2000,"customer":"c1"},"note":"2k shorthand; over limit, so it asks first"}
+{"id":"sp-07","lang":"te","text":"రమేష్ 200 కాదు 300 అప్పు","expected":{"intent":"credit","amount":300,"customer":"c1"},"note":"Telugu correction"}
+{"id":"sp-08","lang":"hi","text":"Ramesh ne 200 nahi diye","expected":{"intent":"payment","amount":200,"customer":"c1"},"note":"negated: must be read back, never saved"}
+{"id":"sp-09","lang":"hi","text":"Ramesh ne ₹200 udhaar liye.","expected":{"intent":"credit","amount":200,"customer":"c1"},"note":"dictation-style punctuation"}
+{"id":"sp-10","lang":"en","text":"Uh, Lakshmi gave 1.5k","expected":{"intent":"payment","amount":1500,"customer":"c4"},"note":"filler and 1.5k"}

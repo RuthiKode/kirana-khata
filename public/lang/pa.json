@@ -83,11 +83,7 @@
     "balanceDue": "ਬਕਾਇਆ ਰਕਮ",
     "nobodyDue": "ਹੁਣ ਕਿਸੇ ਦਾ ਬਾਕੀ ਨਹੀਂ।",
     "date": "ਤਾਰੀਖ",
-    "flowBox": "Wispr Flow ਨਾਲ ਬੋਲ ਕੇ ਲਿਖੋ",
-    "flowHint": "Flow ਕੁੰਜੀ ਦਬਾ ਕੇ ਬੋਲੋ। ਰੁਕਦੇ ਹੀ ਜੁੜ ਜਾਵੇਗਾ।",
-    "fromFlow": "Wispr Flow ਤੋਂ ਭੇਜਿਆ",
-    "voiceInput": "ਆਵਾਜ਼ ਇਨਪੁਟ",
-    "browserSpeech": "ਬ੍ਰਾਊਜ਼ਰ ਦੀ ਆਵਾਜ਼ ਪਛਾਣ"
+    "fromFlow": "Wispr Flow ਨੇ ਸੁਣਿਆ"
   },
   "replies": {
     "credit": "{name}, {amount} ਉਧਾਰ ਲਿਖਿਆ। ਹੁਣ ਕੁੱਲ ਬਾਕੀ {balance}।",
@@ -227,6 +223,16 @@
       ],
       "second": [
         "ਦੂਜਾ"
+      ],
+      "fillers": [
+        "ਮਤਲਬ",
+        "ਵੇਖੋ",
+        "ਓਏ"
+      ],
+      "corrections": [
+        "ਨਹੀਂ",
+        "nahi",
+        "ਮਤਲਬ"
       ]
     }
   },

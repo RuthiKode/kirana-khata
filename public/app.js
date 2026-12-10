@@ -87,9 +87,6 @@ const app = {
   openCustomer: null,
   editingLimit: false,
   addKind: 'credit',
-  // 'browser': the Speak button uses the browser's speech recognition.
-  // 'flow': the Speak button opens the Wispr Flow box; Flow does the listening.
-  inputMode: store('khata.input') === 'flow' ? 'flow' : 'browser',
 };
 
 function fill(text, vars) {
@@ -173,17 +170,18 @@ async function api(path, body) {
 }
 
 // source: where the sentence came from, 'browser' speech, 'wispr-flow' or 'typed'.
-async function send(text, byVoice = false, audio = null, alts = [], source = 'typed') {
+async function send(text, byVoice = false, audio = null, alts = [], source = 'typed', wav = null) {
   text = text.trim();
   app.usedVoice = byVoice;
-  if (!text) return;
-  $('heard').textContent = `“${text}”`;
+  if (!text && !wav) return;
+  $('heard').textContent = text ? `“${text}”` : '…';
   setMic('busy');
   try {
     // When answering a follow-up ("haan", "Sharma"), the receipt is still the
     // original sentence that named the customer and the amount.
     const receiptAudio = app.pending ? app.pendingAudio : audio;
-    const result = await api('/api/command', { text, alts, source, lang: app.lang, pending: app.pending, audio: receiptAudio || undefined });
+    const result = await api('/api/command', { text, alts, source, wav: wav || undefined, lang: app.lang, pending: app.pending, audio: receiptAudio || undefined });
+    if (result.heard) $('heard').textContent = `“${result.heard}”`;
     result.source = source;
     app.pending = result.status === 'pending' ? result.pending : null;
     app.pendingAudio = app.pending ? receiptAudio : null;
@@ -264,12 +262,14 @@ function setupRecognition() {
     app.listening = false;
     setMic('idle');
     const audio = await stopRecording();
+    const wav = stopPcm();
     if (app.cancelled) { app.cancelled = false; $('heard').textContent = ''; return; }
     const text = finals.join(' ').trim();
     // Other guesses swap only the last spoken piece.
     const head = finals.slice(0, -1).join(' ');
     const alts = lastAlts.map((a) => `${head} ${a}`.trim());
-    if (text) send(text, true, audio, alts, 'browser');
+    // With Wispr on the server, its audio is sent even if the browser heard nothing.
+    if (text || wav) send(text, true, audio, alts, 'browser', wav);
     else showReply({ reply: app.micError || t('noSpeech'), replyEn: app.micError ? null : (app.lang === 'en' ? null : pack('en').ui.noSpeech) }, 'error');
   };
   return rec;
@@ -279,10 +279,60 @@ function setupRecognition() {
 // While the browser recognises speech, we also record the same sentence, so it
 // can be played back later if a customer disputes an entry.
 
+// When the server has a speech service (Wispr Flow), the same speech is also
+// captured as 16 kHz mono PCM and sent as WAV, the format that service takes.
+const WAV_RATE = 16000;
+const WAV_MAX_SECONDS = 30;
+
+function startPcm(stream) {
+  if (!app.serverAsr || !window.AudioContext) return;
+  try {
+    const ctx = new AudioContext({ sampleRate: WAV_RATE });
+    const source = ctx.createMediaStreamSource(stream);
+    const proc = ctx.createScriptProcessor(4096, 1, 1);
+    const chunks = [];
+    let samples = 0;
+    proc.onaudioprocess = (e) => {
+      if (samples >= WAV_RATE * WAV_MAX_SECONDS) return;
+      const data = new Float32Array(e.inputBuffer.getChannelData(0));
+      chunks.push(data);
+      samples += data.length;
+    };
+    source.connect(proc);
+    proc.connect(ctx.destination);
+    app.pcm = { ctx, source, proc, chunks, rate: ctx.sampleRate };
+  } catch { app.pcm = null; }
+}
+
+function stopPcm() {
+  const pcm = app.pcm;
+  app.pcm = null;
+  if (!pcm) return null;
+  try { pcm.source.disconnect(); pcm.proc.disconnect(); pcm.ctx.close(); } catch { /* already closed */ }
+  const total = pcm.chunks.reduce((n, c) => n + c.length, 0);
+  if (total < pcm.rate / 4) return null;
+  // 16-bit PCM WAV, mono.
+  const buf = new ArrayBuffer(44 + total * 2);
+  const v = new DataView(buf);
+  const str = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  str(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, pcm.rate, true); v.setUint32(28, pcm.rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  str(36, 'data'); v.setUint32(40, total * 2, true);
+  let o = 44;
+  for (const c of pcm.chunks) for (let i = 0; i < c.length; i++, o += 2) v.setInt16(o, Math.max(-1, Math.min(1, c[i])) * 0x7fff, true);
+  let bin = '';
+  const bytes = new Uint8Array(buf);
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return `data:audio/wav;base64,${btoa(bin)}`;
+}
+
 async function startRecording() {
-  if (app.recordingOff || !window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) return;
+  if (!navigator.mediaDevices?.getUserMedia) return;
   try {
     app.micStream = app.micStream || await navigator.mediaDevices.getUserMedia({ audio: true });
+    startPcm(app.micStream);
+    if (app.recordingOff || !window.MediaRecorder) return;
     const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m));
     const recorder = new MediaRecorder(app.micStream, type ? { mimeType: type, audioBitsPerSecond: 24000 } : undefined);
     const chunks = [];
@@ -325,14 +375,7 @@ function startListening() {
 }
 
 function toggleMic() {
-  // In Flow mode, Wispr Flow does the listening: put the cursor in its box.
-  if (app.inputMode === 'flow' || !app.recognition) {
-    if (app.inputMode !== 'flow' && !app.recognition) { openAdd(); return; }
-    if (!isDesktop()) showView('home');
-    $('flowInput').focus();
-    $('flowInput').scrollIntoView({ block: 'center' });
-    return;
-  }
+  if (!app.recognition) { openAdd(); return; }
   if (app.listening) app.recognition.stop();
   else startListening();
 }
@@ -399,9 +442,9 @@ function showReply(result, forced) {
     stamp.classList.add('show');
   }
 
-  // Show that the sentence came from Wispr Flow.
+  // When the server transcribed the speech with Wispr Flow, say so, quietly.
   const src = $('slipSource');
-  src.hidden = result.source !== 'wispr-flow';
+  src.hidden = result.heardBy !== 'wispr-flow';
   if (!src.hidden) src.replaceChildren(el('span', 'flow-mark', 'Flow'), document.createTextNode(tb('fromFlow')));
 
   $('reply').textContent = result.reply;
@@ -488,7 +531,8 @@ function render(state) {
   app.state = state;
   if (state.backup) store('khata.state', state);
   $('shop').textContent = state.shop;
-  $('aiBadge').textContent = state.ai?.enabled ? `Understanding: rules + AI fallback (${state.ai.model})` : 'Understanding: built-in rules, no API key needed';
+  app.serverAsr = state.voice?.server === 'wispr-flow';
+  $('aiBadge').textContent = `Speech: ${app.serverAsr ? 'Wispr Flow on the server, browser speech as backup' : 'browser speech'}. Understanding: ${state.ai?.enabled ? `rules + AI fallback (${state.ai.model})` : 'built-in rules, no API key needed'}.`;
   $('sTotal').textContent = rupees(state.summary.total);
   $('sCredit').textContent = `+${rupees(state.summary.credit)}`;
   $('sCollected').textContent = `−${rupees(state.summary.collected)}`;
@@ -564,9 +608,7 @@ function dayLabel(ts) {
 function entryRow(tx, label) {
   const row = el('div', 'entry');
   const who = el('div', 'who');
-  const nameEl = el('span', 'row-name', label);
-  if (tx.source === 'wispr-flow') { const m = el('span', 'src-flow', 'Flow'); m.title = 'Entered with Wispr Flow'; nameEl.append(m); }
-  who.append(nameEl);
+  who.append(el('span', 'row-name', label));
   who.append(el('small', '', new Date(tx.ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })));
   row.append(who);
   row.append(el('span', 'num cr', tx.type === 'credit' ? rupees(tx.amount) : ''));
@@ -580,52 +622,6 @@ function entryRow(tx, label) {
 }
 
 // History: a day book with udhaar and jama columns.
-function setInputMode(mode) {
-  app.inputMode = mode === 'flow' ? 'flow' : 'browser';
-  store('khata.input', app.inputMode);
-  $('app').dataset.input = app.inputMode;
-  const label = app.inputMode === 'flow' ? 'Wispr Flow' : tb('browserSpeech');
-  $('modeNow').textContent = label;
-  $('modeNowDesk').textContent = label;
-}
-
-// Wispr Flow inserts a whole phrase at once. Such a burst is sent by itself
-// after a short pause; normal typing still waits for Enter or Send.
-const FLOW_PAUSE_MS = 700;
-
-function bindFlowBox() {
-  const box = $('flowInput');
-  const form = $('flowForm');
-  let lastKey = 0;
-  let lastLen = 0;
-  let timer = null;
-  const disarm = () => { clearTimeout(timer); timer = null; form.removeAttribute('data-armed'); };
-  const submit = (source) => {
-    disarm();
-    const text = box.value.trim();
-    if (!text) return;
-    box.value = '';
-    lastLen = 0;
-    send(text, false, null, [], source);
-  };
-  box.addEventListener('keydown', (e) => {
-    lastKey = Date.now();
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(form.dataset.armed !== undefined ? 'wispr-flow' : 'typed'); return; }
-    disarm();
-  });
-  box.addEventListener('input', (e) => {
-    const grew = box.value.length - lastLen;
-    lastLen = box.value.length;
-    const typedJustNow = Date.now() - lastKey < 120;
-    const burst = grew >= 6 && !typedJustNow && /^insert(Text|FromPaste|ReplacementText|FromDrop)?$/.test(e.inputType || 'insertText');
-    if (!burst) return;
-    form.setAttribute('data-armed', '');
-    clearTimeout(timer);
-    timer = setTimeout(() => submit('wispr-flow'), FLOW_PAUSE_MS);
-  });
-  form.addEventListener('submit', (e) => { e.preventDefault(); submit(form.dataset.armed !== undefined ? 'wispr-flow' : 'typed'); });
-}
-
 function renderHistory() {
   const box = $('history');
   box.innerHTML = '';
@@ -964,7 +960,6 @@ async function resetDemo() {
 
 function bindActions() {
   const actions = {
-    inputMode: () => setInputMode(app.inputMode === 'flow' ? 'browser' : 'flow'),
     demo: runDemo,
     lang: openLangSheet,
     add: () => openAdd(),
@@ -1003,7 +998,6 @@ function bindActions() {
     send(app.addKind === 'credit' ? `${name} took ${amount} on credit` : `${name} paid ${amount}`);
   };
 
-  bindFlowBox();
   $('mic').onclick = toggleMic;
   $('fab').onclick = toggleMic;
   $('typeBtn').onclick = () => openAdd();
@@ -1052,7 +1046,6 @@ async function init() {
   applyI18n();
   renderExamples();
   setMic('idle');
-  setInputMode(app.inputMode);
   showView(location.hash.slice(1) || 'home');
   updateNet();
   // ?demo: the stage link. Skips onboarding and plays the guided demo.

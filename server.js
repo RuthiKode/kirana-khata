@@ -7,10 +7,11 @@ const path = require('path');
 const store = require('./src/store');
 const engine = require('./src/engine');
 const llm = require('./src/llm');
-const { LANGS, inEnglish } = require('./src/replies');
+const { LANGS, inEnglish, replies } = require('./src/replies');
 const langs = require('./src/langs');
 const { renderStatement } = require('./src/statement');
 const whatsapp = require('./src/whatsapp');
+const asr = require('./src/asr');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -44,7 +45,8 @@ function readBody(req) {
     let data = '';
     req.on('data', (chunk) => {
       data += chunk;
-      if (data.length > 1000000) reject(new Error('too large'));
+      // Room for ~30 s of 16 kHz WAV for the server speech service, plus the voice receipt.
+      if (data.length > 3500000) reject(new Error('too large'));
     });
     req.on('end', () => {
       try { resolve(data ? JSON.parse(data) : {}); } catch { reject(new Error('bad json')); }
@@ -63,7 +65,7 @@ function serveStatic(req, res) {
 }
 
 function state() {
-  return { ...store.snapshot(), fresh: store.isFresh(), space: store.spaceId(), backup: store.backup(), ai: { enabled: llm.enabled(), model: llm.enabled() ? llm.MODEL : null }, confirmAbove: engine.CONFIRM_ABOVE };
+  return { ...store.snapshot(), fresh: store.isFresh(), space: store.spaceId(), voice: { server: asr.provider()?.name || null }, backup: store.backup(), ai: { enabled: llm.enabled(), model: llm.enabled() ? llm.MODEL : null }, confirmAbove: engine.CONFIRM_ABOVE };
 }
 
 const routes = {
@@ -73,8 +75,27 @@ const routes = {
   'POST /api/command': async (body) => {
     const lang = LANGS.includes(body.lang) ? body.lang : langs.DEFAULT;
     // alts: the browser's other guesses for the same speech; the engine picks the best.
-    const alts = Array.isArray(body.alts) ? body.alts.slice(0, 4).map((a) => String(a).slice(0, 500)) : [];
-    const result = await engine.handle(String(body.text || '').slice(0, 500), lang, body.pending || null, { alts });
+    let text = String(body.text || '').slice(0, 500);
+    let alts = Array.isArray(body.alts) ? body.alts.slice(0, 4).map((a) => String(a).slice(0, 500)) : [];
+    // With a server speech service (Wispr Flow), the recorded 16 kHz audio is
+    // transcribed here: its text leads, the browser's guesses become backups.
+    let heardBy = text ? 'browser' : null;
+    const wav = /^data:audio\/wav;base64,/.test(body.wav || '') ? Buffer.from(body.wav.split(',')[1], 'base64') : null;
+    if (wav && wav.length > 1000 && asr.enabled()) {
+      try {
+        const names = store.customers().flatMap((c) => [c.name, ...(c.aliases || [])]);
+        const heard = await asr.transcribe(wav, 'audio/wav', lang, names);
+        if (heard.text) {
+          if (text) alts = [text, ...alts];
+          text = heard.text.slice(0, 500);
+          heardBy = heard.provider;
+        }
+      } catch { /* keep the browser's text */ }
+    }
+    if (!text) return { status: 'done', reply: replies(lang).unknown(), heardBy, state: state() };
+    const result = await engine.handle(text, lang, body.pending || null, { alts });
+    result.heardBy = heardBy;
+    result.heard = text;
     // Voice receipt: keep the shopkeeper's recorded sentence with the new entry.
     if (result.transactionId && body.audio) result.receipt = store.attachAudio(result.transactionId, body.audio);
     if (result.transactionId && body.source) store.tagSource(result.transactionId, String(body.source));

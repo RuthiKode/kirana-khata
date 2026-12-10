@@ -83,11 +83,7 @@
     "balanceDue": "ಬಾಕಿ ಮೊತ್ತ",
     "nobodyDue": "ಈಗ ಯಾರದೂ ಬಾಕಿ ಇಲ್ಲ.",
     "date": "ದಿನಾಂಕ",
-    "flowBox": "Wispr Flow ಮೂಲಕ ಹೇಳಿ ಬರೆಯಿರಿ",
-    "flowHint": "Flow ಕೀ ಒತ್ತಿ ಮಾತನಾಡಿ. ನಿಲ್ಲಿಸಿದ ತಕ್ಷಣ ಸೇರುತ್ತದೆ.",
-    "fromFlow": "Wispr Flow ನಿಂದ ಕಳಿಸಲಾಗಿದೆ",
-    "voiceInput": "ಧ್ವನಿ ಇನ್‌ಪುಟ್",
-    "browserSpeech": "ಬ್ರೌಸರ್ ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ"
+    "fromFlow": "Wispr Flow ಕೇಳಿಸಿಕೊಂಡಿದೆ"
   },
   "replies": {
     "credit": "{name}, {amount} ಉದ್ರಿ ಬರೆದೆ. ಒಟ್ಟು ಬಾಕಿ {balance}.",
@@ -232,6 +228,15 @@
       ],
       "second": [
         "ಎರಡನೇ"
+      ],
+      "fillers": [
+        "ಅಂದರೆ",
+        "ನೋಡಿ"
+      ],
+      "corrections": [
+        "ಅಲ್ಲ",
+        "alla",
+        "sorry"
       ]
     }
   },

@@ -33,9 +33,48 @@ function stripSuffixes(token) {
   return token;
 }
 
+// ---------- Speech cleanup ----------
+// Spoken sentences are not typed ones. Before reading the intent we tidy what
+// people actually say, the way a dictation tool would:
+//   "2k", "1.5 lakh", "2.5 hazar"     -> 2000, 150000, 2500
+//   "umm", "arre", "matlab" (fillers)  -> dropped
+//   "200 nahi 250", "300 sorry 350"    -> 250, 350 (the speaker corrected themself)
+
+const CURRENCY = new Set(['rupaye', 'rupay', 'rupe', 'rupee', 'rupees', 'rs', 'ru', 'rupai', 'rupayalu', 'taka', 'tk']);
+
+function expandShorthand(text) {
+  return String(text)
+    .replace(/(\d+(?:\.\d+)?)\s*k\b/gi, (_, n) => String(Math.round(Number(n) * 1000)))
+    .replace(/(\d+(?:\.\d+)?)\s*(?:lakhs?|lacs?)\b/gi, (_, n) => String(Math.round(Number(n) * 100000)))
+    .replace(/(\d+\.\d+)\s*(?:hazar|hajar|thousand)\b/gi, (_, n) => String(Math.round(Number(n) * 1000)));
+}
+
+function dropCorrections(tokens) {
+  const out = [...tokens];
+  for (let i = 0; i < out.length; i++) {
+    if (!GRAMMAR.corrections.has(out[i])) continue;
+    // A number must follow soon after the correction word...
+    const after = out.slice(i + 1, i + 4).some((t) => /^\d+$/.test(t) || isNumberWord(t));
+    // ...and the amount being corrected sits right before it.
+    let start = i;
+    while (start > 0 && (CURRENCY.has(out[start - 1]) || /^\d+$/.test(out[start - 1]) || isNumberWord(out[start - 1]))) start -= 1;
+    const before = out.slice(start, i).some((t) => /^\d+$/.test(t) || isNumberWord(t));
+    if (after && before) {
+      out.splice(start, i - start + 1);
+      i = start - 1;
+    }
+  }
+  return out;
+}
+
+function cleanTokens(text) {
+  const tokens = normalize(expandShorthand(text)).replace(/\?/g, ' ').split(' ').filter(Boolean);
+  return dropCorrections(tokens.filter((t) => !GRAMMAR.fillers.has(t)));
+}
+
 function parse(text) {
-  const norm = normalize(text);
-  const tokens = norm.replace(/\?/g, ' ').split(' ').filter(Boolean);
+  const tokens = cleanTokens(text);
+  const norm = tokens.join(' ');
   const amount = parseAmount(tokens);
   const isQuestion = /\?/.test(text) || hasAny(norm, KEYWORDS.balance);
 
@@ -50,6 +89,10 @@ function parse(text) {
   else if (amount) { intent = 'credit'; fallback = true; }
   else if (hasAny(norm, KEYWORDS.dues)) intent = 'dues';
   else if (isQuestion) intent = 'balance';
+
+  // A 'no'/'nahi' left after cleanup ('Ramesh ne 200 nahi diye': did NOT pay)
+  // means the sentence may be negated: read it back instead of saving it.
+  if ((intent === 'credit' || intent === 'payment') && tokens.some((t) => GRAMMAR.corrections.has(t))) fallback = true;
 
   // Each word is tried with a case ending removed ("rameshki" -> "ramesh") and
   // as spoken, so a name that merely ends like a suffix ("Abdulla") still matches.
@@ -138,4 +181,4 @@ function matchQuality(nameTokens, customer) {
   return partsOf(customer).some((p) => tokenSkeletons.includes(p)) ? 'exact' : 'fuzzy';
 }
 
-module.exports = { matchQuality, parse, matchCustomers, pickOption, yesNo, displayName, levenshtein };
+module.exports = { cleanTokens, matchQuality, parse, matchCustomers, pickOption, yesNo, displayName, levenshtein };

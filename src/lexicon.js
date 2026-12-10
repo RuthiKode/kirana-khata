@@ -75,6 +75,9 @@ const GRAMMAR = {
   no: wordRegex(gram('no')),
   first: wordRegex(gram('first')),
   second: wordRegex(gram('second')),
+  // Spoken filler ("umm", "arre") and self-correction words ("200 nahi 250").
+  fillers: wordSet(gram('fillers')),
+  corrections: wordSet(gram('corrections')),
 };
 
 module.exports = { KEYWORDS, NUMBERS, GRAMMAR, pattern };

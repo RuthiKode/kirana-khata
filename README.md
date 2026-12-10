@@ -97,15 +97,15 @@ Each language is one file, `public/lang/<code>.json`: UI labels, spoken replies 
 - **Safety:** the browser's top 3 speech guesses are all read. If no udhaar/payment word was heard, the name was only a near match, or the guesses disagree on the amount, the app reads the entry back ("Ramesh, ₹200 udhaar. Add it?") before saving.
 - Kannada, Malayalam, Gujarati, Punjabi, Marathi, Tamil and Bengali text was drafted without a native-speaker review yet (`meta.nativeReviewed: false` in each pack).
 
-## Wispr Flow
+## Wispr Flow and the voice pipeline
 
-Wispr Flow is a voice keyboard: it types what you say into any text box on Android, iOS, Mac and Windows, cleaning up fillers and getting names right. Kirana Khata is built to take its dictation:
+Every spoken sentence goes through one pipeline on the server, whichever way it was heard:
 
-- **Dictate with Wispr Flow** box under the mic. Hold the Flow key and speak. When Flow drops in a whole sentence, the app sends it by itself after a short pause, so the shopkeeper never touches the keyboard. Ordinary typing still waits for Enter.
-- **More → Voice input → Wispr Flow** makes the Speak button open that box instead of the browser's own speech recognition, so the two never fight over the mic.
-- Every entry remembers where it came from: browser speech, Wispr Flow, typing or WhatsApp. The day book marks Flow entries, and the CSV has an *Entered by* column.
-- The voice test recorder (`/bench.html`) has a **Wispr Flow** mode, so `npm run bench` compares Flow with the browser's speech recognition on the same situations.
-- Wispr's transcription API is invite-only. `src/asr.js` already has an adapter for it (16 kHz WAV, the shop's language plus English, customer names as dictionary context), switched on by `WISPR_API_URL` and `WISPR_API_KEY`, for WhatsApp voice notes.
+1. **Hearing.** The browser's speech service gives its top 3 guesses. When the server has Wispr Flow configured (`WISPR_API_URL`, `WISPR_API_KEY`), the phone also records the same speech as 16 kHz WAV and the server sends it to Wispr with the shop's language plus English and **the shop's customer names as Wispr's dictionary**, so "Lakshmi" and "Abdul" come out right. Wispr's text leads and the browser's guesses become backups. Wispr also hears sentences the browser missed entirely. If Wispr fails or is slow, the browser's text is used and the shopkeeper never notices.
+2. **Cleanup**, the way a dictation tool tidies speech: fillers ("umm", "arre", "matlab") are dropped, self-corrections are honoured ("200 nahi 250" is 250, "300 sorry 350" is 350, Telugu "200 కాదు 300" is 300), and spoken shorthand is expanded ("2k", "1.5 lakh"). A sentence that still contains "nahi"/"no" ("Ramesh ne 200 nahi diye") is read back instead of saved. Filler and correction words live in each language pack.
+3. **Understanding** with the language packs, then read-back when unsure, as before.
+
+Wispr's API is invite-only today, so the live demo runs on browser speech; the pipeline switches to Wispr with two settings. `test/voice.test.js` checks the Wispr path with a stand-in for Wispr's API: what we send, using its text, falling back on errors. The voice test recorder (`/bench.html`) also has a Wispr Flow keyboard mode, to compare Flow's dictation with browser speech.
 
 ## WhatsApp
 

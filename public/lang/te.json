@@ -83,11 +83,7 @@
     "balanceDue": "బకాయి మొత్తం",
     "nobodyDue": "ప్రస్తుతం ఎవరికీ బాకీ లేదు.",
     "date": "తేదీ",
-    "flowBox": "Wispr Flow తో చెప్పి రాయండి",
-    "flowHint": "Flow కీ నొక్కి మాట్లాడండి. ఆపగానే చేరుతుంది.",
-    "fromFlow": "Wispr Flow నుండి పంపబడింది",
-    "voiceInput": "వాయిస్ ఇన్‌పుట్",
-    "browserSpeech": "బ్రౌజర్ వాయిస్ గుర్తింపు"
+    "fromFlow": "Wispr Flow విన్నది"
   },
   "replies": {
     "credit": "{name}, {amount} అప్పు రాశాను. మొత్తం బాకీ {balance}.",
@@ -259,6 +255,18 @@
       "second": [
         "rendava",
         "rendu"
+      ],
+      "fillers": [
+        "ante",
+        "ఆ",
+        "అంటే",
+        "చూడు"
+      ],
+      "corrections": [
+        "kadu",
+        "kaadu",
+        "కాదు",
+        "sorry"
       ]
     }
   },
