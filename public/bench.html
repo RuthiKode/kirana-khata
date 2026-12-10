@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Kirana Khata · Voice test recorder</title>
+  <link rel="icon" href="/icon-192.png" type="image/png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .bench { max-width: 640px; margin: 0 auto; padding: 16px 16px 48px; display: grid; gap: 16px; }
+    .bench h1 { font-family: var(--display); margin: 8px 0 0; font-size: 28px; }
+    .bench .lead { color: var(--ink-2); margin: 4px 0 0; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .row label { font-weight: 600; font-size: 14px; color: var(--muted); display: grid; gap: 4px; flex: 1; min-width: 140px; }
+    .row select, .row input { min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; font: inherit; }
+    .say-card { text-align: center; padding: 22px 18px; background: var(--card); border-radius: 24px; box-shadow: var(--shadow-lg); }
+    .say-card .icon { font-size: 44px; }
+    .say-card .who { font-family: var(--display); font-size: 30px; font-weight: 800; line-height: 1.2; margin-top: 6px; }
+    .say-card .what { font-size: 20px; font-weight: 600; color: var(--brand-dark); margin-top: 4px; }
+    .say-card .amt { font-family: var(--display); font-size: 34px; font-weight: 800; margin-top: 2px; }
+    .say-card .hint { color: var(--muted); font-size: 14px; margin-top: 10px; }
+    .heard-box { min-height: 3em; margin: 14px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--paper); border: 1px dashed #d6c3a2; font-size: 18px; }
+    .heard-box small { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .progress { height: 8px; border-radius: 99px; background: #f1e9db; overflow: hidden; }
+    .progress i { display: block; height: 100%; background: var(--brand); transition: width .3s; }
+    .count { color: var(--muted); font-size: 14px; text-align: center; }
+    .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+    .mic.small { width: 96px; height: 96px; }
+    .mic.small svg { width: 40px; height: 40px; }
+    .done-list { font-size: 14px; color: var(--ink-2); max-height: 220px; overflow-y: auto; }
+    .done-list li { padding: 6px 0; border-top: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <main class="bench">
+    <header>
+      <h1>🎙️ Voice test recorder</h1>
+      <p class="lead">Measures how well Kirana Khata hears real people. Each card shows a situation: say it the way you would in a shop, in your own words. The app saves only the text the browser heard, not the audio.</p>
+    </header>
+
+    <section class="panel">
+      <div class="row">
+        <label>Language
+          <select id="lang">
+            <option value="hi">हिंदी · Hindi</option>
+            <option value="te">తెలుగు · Telugu</option>
+            <option value="mr">मराठी · Marathi</option>
+            <option value="ta">தமிழ் · Tamil</option>
+            <option value="bn">বাংলা · Bengali</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <label>Where are you?
+          <select id="noise">
+            <option value="quiet">Quiet room</option>
+            <option value="shop">Shop / TV / people talking</option>
+            <option value="street">Street / traffic</option>
+          </select>
+        </label>
+        <label>Speaker label
+          <input id="speaker" placeholder="S1, S2… (no real names)" maxlength="12">
+        </label>
+      </div>
+    </section>
+
+    <section class="say-card" aria-live="polite">
+      <div class="progress"><i id="bar" style="width:0%"></i></div>
+      <p class="count" id="count"></p>
+      <div class="icon" id="cIcon"></div>
+      <div class="who" id="cWho"></div>
+      <div class="what" id="cWhat"></div>
+      <div class="amt" id="cAmt"></div>
+      <p class="hint" id="cHint">Say it in your own words. Change the wording freely, but keep the name and the amount.</p>
+
+      <button class="mic small" id="mic" aria-label="Tap and speak">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+      </button>
+      <div class="heard-box" id="heard">Tap the mic and speak.</div>
+      <div class="actions">
+        <button class="btn primary" id="keep" disabled>✓ Save &amp; next</button>
+        <button class="btn ghost" id="redo" disabled>↺ Say again</button>
+        <button class="btn ghost" id="skip">Skip</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Saved: <span id="saved">0</span></h2>
+        <div class="row" style="flex:none">
+          <button class="btn primary sm" id="export">⬇ Download .jsonl</button>
+          <button class="btn ghost sm" id="clear">Clear</button>
+        </div>
+      </div>
+      <p class="fine">Put the downloaded file in <code>bench/data/</code> and run <code>npm run bench</code>. Recordings stay in this browser until you download or clear them.</p>
+      <ul class="done-list" id="doneList"></ul>
+    </section>
+  </main>
+  <script src="/bench.js"></script>
+</body>
+</html>

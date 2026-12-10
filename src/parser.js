@@ -15,7 +15,7 @@ const KEYWORDS = {
   dues: [/\bkis\b/, /\bkise\b/, /\bkiske\b/, /\bkaun\b/, /\bkon\b/, /\bvho\b/, /\bevaru\b/, /\bevari/, /\byar\b/, /\bkar kach/, /\bsabse\b/, /\blist\b/, /\bdues\b/, /\bpending\b/],
   balance: [/\bkitna\b/, /\bkitne\b/, /\bkiti\b/, /\benta\b/, /\bentha\b/, /\bevalavu\b/, /\bkat\b/, /\bkato\b/, /\bkoto\b/, /\bhov much\b/, /\bbalance\b/, /\bbaki\b/, /\bbakaya\b/, /\bpaki\b/],
   credit: [/udhar/, /udhaar/, /\blie\b/, /\bliye\b/, /\bliya\b/, /\ble gay/, /\bliy/, /\bcredit\b/, /\btook\b/, /\btake\b/, /\blikh/, /\badd\b/, /\bapu\b/, /\baruvu\b/, /tisuk/, /tisku/, /\bkatan\b/, /\bkadan\b/, /vang/, /\bdhar\b/, /\bnil\b/, /\bnilo\b/, /niyech/, /\bghet/, /\bnela\b/],
-  payment: [/\bdie\b/, /\bdiye\b/, /\bdiya\b/, /\bdile\b/, /\bdila\b/, /\bdil\b/, /\bdilo\b/, /diyech/, /diech/, /\bjama\b/, /\bpaid\b/, /\bpay/, /\bgave\b/, /\bgive\b/, /ichad/, /ichin/, /\bkatad/, /\bkatin/, /chelin/, /kotut/, /kodut/, /chelut/, /selut/, /\bchuka/, /\bmile\b/, /\bmila\b/, /\bshodh/, /\breturn/],
+  payment: [/\bdie\b/, /\bdiye\b/, /\bdiya\b/, /\bdile\b/, /\bdila\b/, /\bdil\b/, /\bdilo\b/, /diyech/, /diech/, /\bjama\b/, /\bpaid\b/, /\bpay/, /\bgave\b/, /\bgive\b/, /ichad/, /ichin/, /\bichar/, /\breceiv/, /\bgot\b/, /\bkatad/, /\bkatin/, /chelin/, /kotut/, /kodut/, /chelut/, /selut/, /\bchuka/, /\bmile\b/, /\bmila\b/, /\bshodh/, /\breturn/],
 };
 
 const YES = /\b(han|ha|haa|haan|yes|yeah|ok|okay|thik|thek|ho|hoy|avunu|avnu|sari|am|aam|amam|hya|hyan|pakka|paka|confirm|kar do|karo)\b/;

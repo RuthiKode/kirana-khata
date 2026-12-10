@@ -207,3 +207,19 @@ test('a name that ends like a suffix still matches (Abdulla -> Abdul)', async ()
   assert.strictEqual(res.status, 'done', res.reply);
   assert.strictEqual(res.customerId, 'c3');
 });
+
+test('fractional Hindi amounts (found by the accuracy bench)', () => {
+  const amt = (s) => parseAmount(normalize(s).split(' '));
+  assert.strictEqual(amt('ढाई सौ'), 250);
+  assert.strictEqual(amt('डेढ़ हजार'), 1500);
+  assert.strictEqual(amt('साढ़े तीन सौ'), 350);
+  assert.strictEqual(amt('सवा सौ'), 125);
+  assert.strictEqual(amt('पौने दो सौ'), 175);
+  assert.strictEqual(amt('ढाई'), null);
+});
+
+test('payment words that used to fall back to udhaar', () => {
+  assert.strictEqual(parse('సునీత గారు 1000 రూపాయలు ఇచ్చారు').intent, 'payment');
+  assert.strictEqual(parse('Received 2000 from Lakshmi').intent, 'payment');
+  assert.strictEqual(parse('got 500 from Ramesh').intent, 'payment');
+});

@@ -1,0 +1,72 @@
+{"id":"hi-01","lang":"hi","text":"रमेश ने 200 उधार लिए","expected":{"intent":"credit","amount":200,"customer":"c1"}}
+{"id":"hi-02","lang":"hi","text":"रमेश ने ₹200 उधार लिए","expected":{"intent":"credit","amount":200,"customer":"c1"}}
+{"id":"hi-03","lang":"hi","text":"सुनीता ने 500 दिए","expected":{"intent":"payment","amount":500,"customer":"c2"}}
+{"id":"hi-04","lang":"hi","text":"सुनीता ने पांच सौ रुपये दिए","expected":{"intent":"payment","amount":500,"customer":"c2"}}
+{"id":"hi-05","lang":"hi","text":"अब्दुल को 300 का सामान उधार दिया","expected":{"intent":"credit","amount":300,"customer":"c3"}}
+{"id":"hi-06","lang":"hi","text":"लक्ष्मी ने 1000 जमा किए","expected":{"intent":"payment","amount":1000,"customer":"c4"}}
+{"id":"hi-07","lang":"hi","text":"रमेश का कितना बाकी है","expected":{"intent":"balance","customer":"c1"}}
+{"id":"hi-08","lang":"hi","text":"अब्दुल का हिसाब बताओ","expected":{"intent":"balance","customer":"c3"},"note":"hard: 'hisaab' also means today's summary"}
+{"id":"hi-09","lang":"hi","text":"किसका सबसे ज्यादा बाकी है","expected":{"intent":"dues"}}
+{"id":"hi-10","lang":"hi","text":"लक्ष्मी को याद दिलाओ","expected":{"intent":"remind","customer":"c4"}}
+{"id":"hi-11","lang":"hi","text":"आज का हिसाब","expected":{"intent":"summary"}}
+{"id":"hi-12","lang":"hi","text":"वापस करो","expected":{"intent":"undo"}}
+{"id":"hi-13","lang":"hi","text":"गलत हो गया हटाओ","expected":{"intent":"undo"}}
+{"id":"hi-14","lang":"hi","text":"अनिल शर्मा ने 150 उधार लिए","expected":{"intent":"credit","amount":150,"customer":"c6"}}
+{"id":"hi-15","lang":"hi","text":"अनिल ने 100 उधार लिए","expected":{"intent":"credit","amount":100,"customer":"choose"},"note":"two Anils: the app should ask"}
+{"id":"hi-16","lang":"hi","text":"रमेश की लिमिट 5000 करो","expected":{"intent":"limit","amount":5000,"customer":"c1"}}
+{"id":"hi-17","lang":"hi","text":"रमेश ने ढाई सौ उधार लिए","expected":{"intent":"credit","amount":250,"customer":"c1"},"note":"hard: fractional number word"}
+{"id":"hi-18","lang":"hi","text":"सुनीता ने डेढ़ हजार दिए","expected":{"intent":"payment","amount":1500,"customer":"c2"},"note":"hard: fractional number word"}
+{"id":"hi-19","lang":"hi","text":"Ramesh ne 200 udhaar liye","expected":{"intent":"credit","amount":200,"customer":"c1"}}
+{"id":"hi-20","lang":"hi","text":"Sunita ne 500 diye","expected":{"intent":"payment","amount":500,"customer":"c2"}}
+{"id":"hi-21","lang":"hi","text":"ramesh 200 udhar","expected":{"intent":"credit","amount":200,"customer":"c1"}}
+{"id":"hi-22","lang":"hi","text":"रमेश भाई का 80 रुपये लिख दो","expected":{"intent":"credit","amount":80,"customer":"c1"}}
+{"id":"hi-23","lang":"hi","text":"रवि ने 250 उधार लिए","expected":{"intent":"credit","amount":250,"customer":"new"},"note":"unknown name: the app should offer to add"}
+{"id":"hi-24","lang":"hi","text":"अब्दुल ने पूरा पैसा चुका दिया","expected":{"intent":"payment","customer":"c3"},"note":"hard: 'paid it all', no number spoken"}
+{"id":"hi-25","lang":"hi","text":"लक्ष्मी जी से 300 मिले","expected":{"intent":"payment","amount":300,"customer":"c4"}}
+{"id":"hi-26","lang":"hi","text":"रमेश ने दो सौ पचास रुपये उधार लिए","expected":{"intent":"credit","amount":250,"customer":"c1"}}
+{"id":"hi-27","lang":"hi","text":"सुनीता का बकाया कितना है","expected":{"intent":"balance","customer":"c2"}}
+{"id":"hi-28","lang":"hi","text":"हेलो हेलो माइक टेस्टिंग","expected":{"intent":"unknown"},"note":"noise: nothing should be saved"}
+{"id":"te-01","lang":"te","text":"రమేష్ 200 అప్పు తీసుకున్నాడు","expected":{"intent":"credit","amount":200,"customer":"c1"}}
+{"id":"te-02","lang":"te","text":"సునీత 500 ఇచ్చింది","expected":{"intent":"payment","amount":500,"customer":"c2"}}
+{"id":"te-03","lang":"te","text":"రమేష్ బాకీ ఎంత","expected":{"intent":"balance","customer":"c1"}}
+{"id":"te-04","lang":"te","text":"ఎవరు ఎక్కువ బాకీ ఉన్నారు","expected":{"intent":"dues"}}
+{"id":"te-05","lang":"te","text":"లక్ష్మి కి గుర్తు చేయి","expected":{"intent":"remind","customer":"c4"}}
+{"id":"te-06","lang":"te","text":"ఈరోజు లెక్క","expected":{"intent":"summary"}}
+{"id":"te-07","lang":"te","text":"రమేష్ లిమిట్ 5000","expected":{"intent":"limit","amount":5000,"customer":"c1"}}
+{"id":"te-08","lang":"te","text":"అబ్దుల్ రెండు వందలు అప్పు తీసుకున్నాడు","expected":{"intent":"credit","amount":200,"customer":"c3"}}
+{"id":"te-09","lang":"te","text":"సునీత గారు 1000 రూపాయలు ఇచ్చారు","expected":{"intent":"payment","amount":1000,"customer":"c2"}}
+{"id":"te-10","lang":"te","text":"అనిల్ శర్మ 300 అప్పు","expected":{"intent":"credit","amount":300,"customer":"c6"}}
+{"id":"te-11","lang":"te","text":"లక్ష్మి 400 కట్టింది","expected":{"intent":"payment","amount":400,"customer":"c4"},"note":"'kattindi' = paid"}
+{"id":"te-12","lang":"te","text":"వెనక్కి తీసుకో","expected":{"intent":"undo"}}
+{"id":"te-13","lang":"te","text":"రమేష్ కి 150 రాయి","expected":{"intent":"credit","amount":150,"customer":"c1"},"note":"'raayi' = write it down"}
+{"id":"te-14","lang":"te","text":"అనిల్ 100 అప్పు తీసుకున్నాడు","expected":{"intent":"credit","amount":100,"customer":"choose"}}
+{"id":"en-01","lang":"en","text":"Ramesh took 200 on credit","expected":{"intent":"credit","amount":200,"customer":"c1"}}
+{"id":"en-02","lang":"en","text":"Sunita paid 500","expected":{"intent":"payment","amount":500,"customer":"c2"}}
+{"id":"en-03","lang":"en","text":"How much does Ramesh owe","expected":{"intent":"balance","customer":"c1"}}
+{"id":"en-04","lang":"en","text":"Who owes the most","expected":{"intent":"dues"}}
+{"id":"en-05","lang":"en","text":"Remind Lakshmi","expected":{"intent":"remind","customer":"c4"}}
+{"id":"en-06","lang":"en","text":"Today's summary","expected":{"intent":"summary"}}
+{"id":"en-07","lang":"en","text":"Undo","expected":{"intent":"undo"}}
+{"id":"en-08","lang":"en","text":"Set Ramesh limit to 5000","expected":{"intent":"limit","amount":5000,"customer":"c1"}}
+{"id":"en-09","lang":"en","text":"Add 350 to Abdul's account","expected":{"intent":"credit","amount":350,"customer":"c3"}}
+{"id":"en-10","lang":"en","text":"Abdul gave me 100 rupees","expected":{"intent":"payment","amount":100,"customer":"c3"}}
+{"id":"en-11","lang":"en","text":"Anil Sharma bought 120 worth on credit","expected":{"intent":"credit","amount":120,"customer":"c6"}}
+{"id":"en-12","lang":"en","text":"Received 2000 from Lakshmi","expected":{"intent":"payment","amount":2000,"customer":"c4"},"note":"'received' is not a keyword yet"}
+{"id":"mr-01","lang":"mr","text":"रमेशने 200 उधार घेतले","expected":{"intent":"credit","amount":200,"customer":"c1"}}
+{"id":"mr-02","lang":"mr","text":"सुनीताने 500 दिले","expected":{"intent":"payment","amount":500,"customer":"c2"}}
+{"id":"mr-03","lang":"mr","text":"रमेशचे किती बाकी आहेत","expected":{"intent":"balance","customer":"c1"}}
+{"id":"mr-04","lang":"mr","text":"आजचा हिशोब","expected":{"intent":"summary"}}
+{"id":"mr-05","lang":"mr","text":"रमेशची लिमिट 5000","expected":{"intent":"limit","amount":5000,"customer":"c1"}}
+{"id":"mr-06","lang":"mr","text":"लक्ष्मीला आठवण करून दे","expected":{"intent":"remind","customer":"c4"}}
+{"id":"ta-01","lang":"ta","text":"ரமேஷ் 200 கடன் வாங்கினார்","expected":{"intent":"credit","amount":200,"customer":"c1"}}
+{"id":"ta-02","lang":"ta","text":"சுனிதா 500 கொடுத்தார்","expected":{"intent":"payment","amount":500,"customer":"c2"}}
+{"id":"ta-03","lang":"ta","text":"ரமேஷ் பாக்கி எவ்வளவு","expected":{"intent":"balance","customer":"c1"}}
+{"id":"ta-04","lang":"ta","text":"இன்றைய கணக்கு","expected":{"intent":"summary"}}
+{"id":"ta-05","lang":"ta","text":"ரமேஷ் லிமிட் 5000","expected":{"intent":"limit","amount":5000,"customer":"c1"}}
+{"id":"ta-06","lang":"ta","text":"லட்சுமிக்கு நினைவூட்டு","expected":{"intent":"remind","customer":"c4"}}
+{"id":"bn-01","lang":"bn","text":"রমেশ 200 টাকা ধার নিল","expected":{"intent":"credit","amount":200,"customer":"c1"}}
+{"id":"bn-02","lang":"bn","text":"সুনীতা 500 টাকা দিল","expected":{"intent":"payment","amount":500,"customer":"c2"}}
+{"id":"bn-03","lang":"bn","text":"রমেশের কত বাকি","expected":{"intent":"balance","customer":"c1"}}
+{"id":"bn-04","lang":"bn","text":"আজকের হিসাব","expected":{"intent":"summary"}}
+{"id":"bn-05","lang":"bn","text":"রমেশের লিমিট 5000","expected":{"intent":"limit","amount":5000,"customer":"c1"}}
+{"id":"bn-06","lang":"bn","text":"লক্ষ্মীকে মনে করিয়ে দাও","expected":{"intent":"remind","customer":"c4"}}

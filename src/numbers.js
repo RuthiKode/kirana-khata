@@ -32,8 +32,15 @@ const HUNDREDS = normalizeSet(['hundred', 'sau', 'so', 'sho', 'she', 'shambhar',
 const THOUSANDS = normalizeSet(['thousand', 'hajar', 'hazar', 'veyi', 'vela', 'ayiram', 'aiyiram']);
 const LAKHS = normalizeSet(['lakh', 'lac', 'laksh', 'laksha']);
 
+// Hindi/Marathi fractions: "dhai sau" = 250, "dedh hazar" = 1,500. They only
+// count before a hundred/thousand word, like the ambiguous units below.
+const FRACTIONS = normalizeKeys({ dhai: 2.5, dhaai: 2.5, adhai: 2.5, dedh: 1.5, derh: 1.5, didh: 1.5 });
+// "sadhe teen sau" = 350, "sava sau" = 125, "paune do sau" = 175.
+const MODIFIERS = normalizeKeys({ sadhe: 0.5, sade: 0.5, sava: 0.25, sawa: 0.25, paune: -0.25, pone: -0.25 });
+
 function isNumberWord(token) {
-  return /^\d+$/.test(token) || Object.hasOwn(UNITS, token) || HUNDREDS.has(token) || THOUSANDS.has(token) || LAKHS.has(token);
+  return /^\d+$/.test(token) || Object.hasOwn(UNITS, token) || HUNDREDS.has(token) || THOUSANDS.has(token) || LAKHS.has(token)
+    || Object.hasOwn(FRACTIONS, token) || Object.hasOwn(MODIFIERS, token);
 }
 
 // Tamil and Telugu often join "two" and "hundred" into one word ("irunuru").
@@ -59,7 +66,8 @@ function isMultiplier(token) {
 function countsAsNumber(tokens, i) {
   const token = tokens[i];
   if (!isNumberWord(token)) return false;
-  if (AMBIGUOUS_UNITS.has(token)) return i + 1 < tokens.length && isMultiplier(tokens[i + 1]);
+  if (AMBIGUOUS_UNITS.has(token) || Object.hasOwn(FRACTIONS, token)) return i + 1 < tokens.length && isMultiplier(tokens[i + 1]);
+  if (Object.hasOwn(MODIFIERS, token)) return i + 1 < tokens.length && countsAsNumber(tokens, i + 1);
   if (AMBIGUOUS_MULTIPLIERS.has(token)) return i > 0 && isNumberWord(tokens[i - 1]);
   return true;
 }
@@ -70,6 +78,7 @@ function parseAmount(rawTokens) {
   let total = 0;
   let current = 0;
   let seen = false;
+  let modifier = 0; // from "sadhe", "sava", "paune": applies to the next number
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
     if (!countsAsNumber(tokens, i)) {
@@ -77,13 +86,16 @@ function parseAmount(rawTokens) {
       continue;
     }
     seen = true;
-    if (/^\d+$/.test(token)) current += Number(token);
-    else if (token in UNITS) current += UNITS[token];
-    else if (HUNDREDS.has(token)) current = (current || 1) * 100;
-    else if (THOUSANDS.has(token)) { total += (current || 1) * 1000; current = 0; }
-    else if (LAKHS.has(token)) { total += (current || 1) * 100000; current = 0; }
+    if (Object.hasOwn(MODIFIERS, token)) { modifier = MODIFIERS[token]; continue; }
+    if (/^\d+$/.test(token)) current += Number(token) + modifier;
+    else if (token in UNITS) current += UNITS[token] + modifier;
+    else if (Object.hasOwn(FRACTIONS, token)) current += FRACTIONS[token];
+    else if (HUNDREDS.has(token)) current = (current || 1 + modifier) * 100;
+    else if (THOUSANDS.has(token)) { total += (current || 1 + modifier) * 1000; current = 0; }
+    else if (LAKHS.has(token)) { total += (current || 1 + modifier) * 100000; current = 0; }
+    modifier = 0;
   }
-  const amount = total + current;
+  const amount = Math.round(total + current);
   return seen && amount > 0 ? amount : null;
 }
 

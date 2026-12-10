@@ -85,6 +85,14 @@ The biggest pain with udhaar is the argument later: "I never took that."
 - **Speech it can't understand.** Nothing is saved. The app shows what it heard and asks the shopkeeper to say it again.
 - **No voice for a language on the device.** The reply is shown in large text instead.
 
+## How accurate is it?
+
+`npm run bench` runs labelled sentences through the real engine and writes [bench/report.md](bench/report.md). For each language it reports intent, amount, customer and all-correct rates. It also counts **wrong entries saved**: times the app wrote a wrong udhaar, payment or limit without asking. A miss that only asks again is safe; a wrong entry is not.
+
+- `bench/data/synthetic.jsonl` holds 72 typed transcripts in six languages, including hard cases. These are not recordings.
+- For real numbers, open **/bench.html** (live: https://kirana-khata-eta.vercel.app/bench.html) in Chrome or Edge. It shows a situation card ("Ramesh · ₹200 · took on credit"); the speaker says it in their own words, and the page keeps what the browser heard together with the expected answer. Download the `.jsonl` file, put it in `bench/data/`, and run `npm run bench`. Only text is saved, never audio.
+- `npm run bench -- --ai` also scores the optional AI fallback when `ANTHROPIC_API_KEY` is set.
+
 ## How it works
 
 ```
