@@ -1,6 +1,6 @@
 # Kirana Khata accuracy report
 
-Generated 2026-12-12 17:59 UTC from bench\data\multilingual.jsonl, bench\data\speech.jsonl, bench\data\synthetic.jsonl.
+Generated 2026-12-12 18:00 UTC from bench\data\multilingual.jsonl, bench\data\speech.jsonl, bench\data\synthetic.jsonl.
 
 - **All correct**: intent, amount and customer all right. A sentence about two customers named Anil counts as right only if the app asks which one.
 - **Asked first**: the app read the entry back, asked which customer, or asked for a yes before saving. Safe, but each one costs the shopkeeper a second.

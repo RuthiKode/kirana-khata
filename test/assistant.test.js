@@ -259,3 +259,11 @@ test('one person\'s hisaab is their balance, and new names come out clean', asyn
     assert.equal((await say(text)).pending.name, 'Ravi', text);
   }
 });
+
+test('English settle and add-customer phrasings survive normalisation', async () => {
+  for (const text of ['Ramesh paid in full', 'Ramesh cleared the account']) {
+    store.reset();
+    assert.equal((await say(text)).pending?.why, 'settle', text);
+  }
+  assert.equal((await say('new customer Ravi')).pending.name, 'Ravi');
+});

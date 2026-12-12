@@ -74,10 +74,10 @@ function cleanTokens(text) {
 
 // Commands beyond the ledger verbs. Matched on normalised text, where doubled
 // letters are collapsed ("poora" -> "pora", "hisaab" -> "hisab").
-const SETTLE_RE = /\b(?:pora|pura|sara|sab) (?:(?:paisa|paise|udhar|baki|hisab) )?(?:(?:de )?(?:diya|die)|chuka|clear)|\bhisab (?:clear|saf|barabar|chukta)|\bsab chuka|\b(?:paid in full|full payment|cleared? (?:the )?(?:dues|account|balance))\b|\bmota[mn] (?:(?:dabu|baki|apu) )?(?:ich?adu|ich?indi|katadu|katindi)/;
+const SETTLE_RE = /\b(?:pora|pura|sara|sab) (?:(?:paisa|paise|udhar|baki|hisab) )?(?:(?:de )?(?:diya|die)|chuka|clear)|\bhisab (?:clear|saf|barabar|chukta)|\bsab chuka|\b(?:paid in ful|ful payment|cleared? (?:the )?(?:dues|acount|balance))\b|\bmota[mn] (?:(?:dabu|baki|apu) )?(?:ich?adu|ich?indi|katadu|katindi)/;
 const PHONE_WORD_RE = /\b(?:number|nambar|numbar|namber|nanbar|phone|fon|mobile|mobail|contact)\b/;
-const ADD_RE = /\b(?:naya|nya|new|kotha|kota) (?:grahak|customer|kastamar)\b|\badd (?:a )?customer\b|\b(?:grahak|customer) (?:jodo|jod do|add|banao)\b/;
-const ADD_WORDS = new Set(['naya', 'nya', 'new', 'kotha', 'kota', 'grahak', 'customer', 'kastamar', 'add', 'a', 'jodo', 'jod', 'do', 'banao', 'karo', 'cherchu', 'cheyandi', 'hai', 'hain', 'called', 'named', 'name', 'nam']);
+const ADD_RE = /\b(?:naya|nya|nev|kotha|kota) (?:grahak|customer|kastamar)\b|\bad (?:a )?customer\b|\b(?:grahak|customer) (?:jodo|jod do|ad|banao)\b/;
+const ADD_WORDS = new Set(['naya', 'nya', 'new', 'kotha', 'kota', 'grahak', 'customer', 'kastamar', 'add', 'a', 'jodo', 'jod', 'do', 'banao', 'karo', 'cherchu', 'cheyandi', 'hai', 'hain', 'called', 'named', 'name', 'nam'].map((w) => normalize(w)));
 
 function parse(text) {
   const cleaned = cleanTokens(text);
