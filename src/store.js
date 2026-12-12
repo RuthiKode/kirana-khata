@@ -233,6 +233,15 @@ function setLimit(customerId, amount) {
   return customer;
 }
 
+function setPhone(customerId, phone) {
+  const customer = getCustomer(customerId);
+  if (!customer) return null;
+  customer.phone = phone;
+  untouched.delete(spaceId());
+  save();
+  return customer;
+}
+
 function addTransaction(customerId, type, amount, text, replaces = null) {
   const tx = { id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, customerId, type, amount, text: text || '', ts: Date.now() };
   if (replaces) tx.replaces = replaces;
@@ -368,4 +377,4 @@ function snapshot() {
   };
 }
 
-module.exports = { runCommand, activeEntries, meta, SOURCES, tagSource, limitOf, setLimit, backup, statementFor, exportCsv, overdueDays, inSpace, spaceId, isFresh, restore, attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };
+module.exports = { save, runCommand, activeEntries, meta, SOURCES, tagSource, limitOf, setLimit, setPhone, backup, statementFor, exportCsv, overdueDays, inSpace, spaceId, isFresh, restore, attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };

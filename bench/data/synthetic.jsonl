@@ -70,3 +70,7 @@
 {"id":"bn-04","lang":"bn","text":"আজকের হিসাব","expected":{"intent":"summary"}}
 {"id":"bn-05","lang":"bn","text":"রমেশের লিমিট 5000","expected":{"intent":"limit","amount":5000,"customer":"c1"}}
 {"id":"bn-06","lang":"bn","text":"লক্ষ্মীকে মনে করিয়ে দাও","expected":{"intent":"remind","customer":"c4"}}
+{"id":"ms-01","lang":"hi","text":"Ramesh ko 500 ka saman diya","expected":{"intent":"credit","amount":500,"customer":"c1"}}
+{"id":"ms-02","lang":"hi","text":"Ramesh ne aaj 2 kilo chawal 120 rupaye udhaar liya","expected":{"intent":"credit","amount":120,"customer":"c1"}}
+{"id":"ms-03","lang":"hi","text":"Ramesh ne 100 udhaar liya phone 2","expected":{"intent":"credit","amount":100,"customer":"c1"}}
+{"id":"ms-04","lang":"hi","text":"Aaj kitna collection hua","expected":{"intent":"summary"}}

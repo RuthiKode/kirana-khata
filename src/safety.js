@@ -16,10 +16,14 @@ function inspect(parsed) {
       return { compound: { purchase: purchase.amount, cash: cash.amount, credit: purchase.amount - cash.amount } };
     }
   }
-  if (/\bsaman (diya|diye|die)\b/.test(parsed.norm)) {
-    return { hold: 'Please state the remaining credit separately.' };
+  if (groups.length > 1) {
+    return { hold: /\bsaman (diya|diye|die)\b/.test(parsed.norm) ? 'holdGoods' : 'oneAtATime' };
   }
-  if (groups.length > 1) return { hold: 'Please say one transaction at a time.' };
+  // "500 ka saman diya": goods handed over is udhaar, although "diya" alone
+  // sounds like a payment. Read it back; if cash is mentioned too, ask again.
+  if (/\bsaman (diya|diye|die)\b/.test(parsed.norm)) {
+    return /\b(cash|kaish|nakad|paid)\b/.test(parsed.norm) ? { hold: 'holdGoods' } : { goods: true, unsure: true };
+  }
   const has = (key) => KEYWORDS[key].some((re) => re.test(parsed.norm));
   return { unsure: has('credit') && has('payment') };
 }

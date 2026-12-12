@@ -86,6 +86,13 @@ The biggest pain with udhaar is the argument later: "I never took that."
 - **Two customers with the same name.** *"Anil ne 100 udhaar liye"* gets the reply "कौन से अनिल? अनिल कुमार या अनिल शर्मा?" Answer by voice or tap a name.
 - **Large amounts and limits.** Anything over ₹10,000, or any udhaar that would take a customer past their credit limit, needs a spoken *haan / avunu / yes* before it is saved. When both apply, you are asked once.
 - **A new name.** *"Ravi ne 250 udhaar liye"* gets the reply "Ravi नया ग्राहक है। जोड़ दूँ?"
+- **Goods, quantities, settling up.** *"Ramesh ko 500 ka saman diya"* is read back as udhaar. In *"2 kilo chawal 120 rupaye"* only ₹120 is money, and the entry is read back. *"Poora paisa de diya"* offers exactly the balance due.
+- **Fixing mistakes.** *"Nahi, 500 nahi, 350 tha"* and *"Galti se Ramesh bola, Suresh pe daalo"* replace the last entry after a yes; the original stays in the history. The same amount for the same customer within 30 seconds is asked about.
+- **Purchase with part cash.** *"Ramesh ko 500 ka samaan diya, usne 200 cash diye, baaki udhaar"* shows the sum and adds ₹300 after a yes.
+- **Phone numbers and new customers by voice.** *"Ramesh ka number 9876543210 hai"*, *"Naya grahak Raju jodo"*.
+- **It says why it asked.** Under each question: the guesses disagreed, the name was a near match, over the limit, and so on.
+- **Retries are safe.** Each command has an ID, so a lost reply or an offline queue doesn't write twice on the same server. Follow-up questions are signed and expire after 2 minutes, so any server instance can take the answer. Set `PENDING_SECRET` on a public deployment. On serverless hosting, the ledger and retry IDs are still per instance.
+- **Shop Mode** keeps listening between entries until you say *"bas karo"* or a minute passes in silence.
 - **Speech it can't understand.** Nothing is saved. The app shows what it heard and asks the shopkeeper to say it again.
 - **No voice for a language on the device.** The reply is shown in large text instead.
 

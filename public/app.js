@@ -177,7 +177,7 @@ async function send(text, byVoice = false, audio = null, alts = [], source = 'ty
   $('heard').textContent = text ? `“${text}”` : '…';
   setMic('busy');
   const session = app.shop;
-  const command = { text, alts, source, lang: app.lang, pending: { commandId: crypto.randomUUID(), question: app.pending } };
+  const command = { text, alts, source, lang: app.lang, pending: { commandId: newId(), question: app.pending } };
   try {
     // When answering a follow-up ("haan", "Sharma"), the receipt is still the
     // original sentence that named the customer and the amount.
@@ -222,10 +222,15 @@ async function send(text, byVoice = false, audio = null, alts = [], source = 'ty
 
 const SILENCE_MS = 2500;
 
+// randomUUID exists only on HTTPS and localhost.
+function newId() {
+  return crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+}
+
 function stopShop() {
   clearTimeout(app.shop?.timer);
   app.shop = null;
-  if (app.shopButton) app.shopButton.textContent = 'Start Shop Mode';
+  if (app.shopButton) app.shopButton.textContent = tb('shopStart');
   if (app.shopStop) app.shopStop.hidden = true;
   if (app.listening || app.starting) {
     app.cancelled = true;
@@ -247,16 +252,16 @@ function resumeShop() {
 
 function setupShop() {
   if (!app.recognition) return;
-  app.shopButton = button('Start Shop Mode', () => {
+  app.shopButton = button(tb('shopStart'), () => {
     if (app.shop) return stopShop();
     if (app.listening || app.starting || window.speechSynthesis?.speaking) return;
     app.shop = { lastSpeech: Date.now() };
-    app.shopButton.textContent = 'Stop Shop Mode';
+    app.shopButton.textContent = tb('shopStop');
     app.shopStop.hidden = false;
     startListening();
   }, 'btn');
   $('status').after(app.shopButton);
-  app.shopStop = button('Stop Shop Mode', stopShop, 'btn ghost-light');
+  app.shopStop = button(tb('shopStop'), stopShop, 'btn ghost-light');
   app.shopStop.hidden = true;
   $('listenCancel').after(app.shopStop);
   document.addEventListener('visibilitychange', () => { if (document.hidden && app.shop) stopShop(); });
@@ -520,6 +525,15 @@ function showReply(result, forced) {
   $('reply').textContent = result.reply;
   $('replyEn').textContent = result.replyEn || '';
   $('replyEn').hidden = !result.replyEn;
+
+  // Say why the app is asking instead of saving.
+  const why = result.status === 'pending' && result.pending?.why;
+  if (why) {
+    const key = 'why' + why[0].toUpperCase() + why.slice(1);
+    const known = ['whyDisagree', 'whyName', 'whyUnsure', 'whyLimit', 'whyLarge', 'whyDuplicate', 'whyCorrection'];
+    $('why').textContent = tb(known.includes(key) ? key : 'whyConfirm');
+  }
+  $('why').hidden = !why;
 
   const choices = $('choices');
   const links = $('links');
@@ -812,6 +826,8 @@ function applyI18n() {
   $('langPill').setAttribute('aria-label', `${tb('changeLang')}: ${meta.english}`);
   for (const e of $$('[aria-label="Speak"], [data-speak-label]')) { e.dataset.speakLabel = '1'; e.setAttribute('aria-label', tb('speak')); }
   updateDemoButtons();
+  if (app.shopButton) app.shopButton.textContent = tb(app.shop ? 'shopStop' : 'shopStart');
+  if (app.shopStop) app.shopStop.textContent = tb('shopStop');
 }
 
 async function setLang(code) {
@@ -929,7 +945,7 @@ async function flushQueue() {
     while (app.queue.length && !app.pending) {
       const item = app.queue[0];
       if (!item.pending?.commandId) {
-        item.pending = { commandId: crypto.randomUUID(), question: null };
+        item.pending = { commandId: newId(), question: null };
         store('khata.queue', app.queue);
       }
       const result = await api('/api/command', item);

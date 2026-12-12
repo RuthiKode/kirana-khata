@@ -5,7 +5,7 @@
 // engine reads such entries back before saving them.
 
 const { normalize, skeleton } = require('./translit');
-const { parseAmount, isNumberWord } = require('./numbers');
+const { parseAmount, isNumberWord, dropQuantities } = require('./numbers');
 
 // Words come from every language pack (lexicon.js), so one parser reads all
 // languages and code-mixed speech. Matched against normalised Latin text.
@@ -72,15 +72,31 @@ function cleanTokens(text) {
   return dropCorrections(tokens.filter((t) => !GRAMMAR.fillers.has(t)));
 }
 
+// Commands beyond the ledger verbs. Matched on normalised text, where doubled
+// letters are collapsed ("poora" -> "pora", "hisaab" -> "hisab").
+const SETTLE_RE = /\b(?:pora|pura|sara|sab) (?:(?:paisa|paise|udhar|baki|hisab) )?(?:(?:de )?(?:diya|die)|chuka|clear)|\bhisab (?:clear|saf|barabar|chukta)|\bsab chuka|\b(?:paid in full|full payment|cleared? (?:the )?(?:dues|account|balance))\b|\bmota[mn] (?:(?:dabu|baki|apu) )?(?:ich?adu|ich?indi|katadu|katindi)/;
+const PHONE_WORD_RE = /\b(?:number|nambar|numbar|namber|nanbar|phone|fon|mobile|mobail|contact)\b/;
+const ADD_RE = /\b(?:naya|nya|new|kotha|kota) (?:grahak|customer|kastamar)\b|\badd (?:a )?customer\b|\b(?:grahak|customer) (?:jodo|jod do|add|banao)\b/;
+const ADD_WORDS = new Set(['naya', 'nya', 'new', 'kotha', 'kota', 'grahak', 'customer', 'kastamar', 'add', 'a', 'jodo', 'jod', 'do', 'banao', 'karo', 'cherchu', 'cheyandi', 'named', 'name', 'nam']);
+
 function parse(text) {
-  const tokens = cleanTokens(text);
+  const cleaned = cleanTokens(text);
+  // A ten-digit mobile number, possibly spoken in pieces, is never an amount.
+  const phone = cleaned.join(' ').replace(/(\d) (?=\d)/g, '$1').match(/(?<!\d)(?:91)?([6-9]\d{9})(?!\d)/)?.[1] || null;
+  const isPhone = Boolean(phone) && PHONE_WORD_RE.test(cleaned.join(' '));
+  const tokens = isPhone ? cleaned.filter((t) => !/^\d+$/.test(t) && !PHONE_WORD_RE.test(t)) : dropQuantities(cleaned);
+  const quantity = !isPhone && tokens.length !== cleaned.length;
   const norm = tokens.join(' ');
-  const amount = parseAmount(tokens);
+  const amount = isPhone ? null : parseAmount(tokens);
+  const negated = tokens.some((t) => GRAMMAR.corrections.has(t) || t === 'nahin' || t === 'nahi');
   const isQuestion = /\?/.test(text) || hasAny(norm, KEYWORDS.balance);
 
   let intent = 'unknown';
   let fallback = false;
-  if (amount && hasAny(norm, KEYWORDS.limit)) intent = 'limit';
+  if (isPhone) intent = 'phone';
+  else if (!amount && ADD_RE.test(norm)) intent = 'add';
+  else if (!amount && !negated && SETTLE_RE.test(norm)) intent = 'settle';
+  else if (amount && hasAny(norm, KEYWORDS.limit)) intent = 'limit';
   else if (hasAny(norm, KEYWORDS.undo) && !amount) intent = 'undo';
   else if (hasAny(norm, KEYWORDS.summary) && !amount) intent = 'summary';
   else if (hasAny(norm, KEYWORDS.remind) && !amount) intent = 'remind';
@@ -94,6 +110,9 @@ function parse(text) {
   // means the sentence may be negated: read it back instead of saving it.
   if ((intent === 'credit' || intent === 'payment') && tokens.some((t) => GRAMMAR.corrections.has(t))) fallback = true;
 
+  // A sentence with a quantity ("2 kilo ... 120") is read back before saving.
+  if (quantity && (intent === 'credit' || intent === 'payment')) fallback = true;
+
   // Each word is tried with a case ending removed ("rameshki" -> "ramesh") and
   // as spoken, so a name that merely ends like a suffix ("Abdulla") still matches.
   const nameTokens = [...new Set(tokens
@@ -101,7 +120,9 @@ function parse(text) {
     .flatMap((t) => [stripSuffixes(t), t])
     .filter((t) => !STOPWORDS.has(t) && !ALL_KEYWORDS.some((re) => re.test(t)) && skeleton(t).length >= 2))];
 
-  return { intent, amount, norm, tokens, nameTokens, fallback };
+  const newName = intent === 'add' ? tokens.filter((t) => !ADD_WORDS.has(t) && !GRAMMAR.fillers.has(t)).join(' ') : null;
+
+  return { intent, amount, norm, tokens, nameTokens, fallback, quantity, phone: isPhone ? phone : null, newName };
 }
 
 function levenshtein(a, b) {

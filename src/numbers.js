@@ -89,4 +89,17 @@ function amountsIn(rawTokens) {
   return { tokens, groups };
 }
 
-module.exports = { parseAmount, isNumberWord, amountsIn };
+// "2 kilo chawal", "ek packet", "phone 2": counts and model numbers, not money.
+const UNIT_RE = /^(?:kilos?|kg|kgs|gram|grams|gm|litres?|liters?|litar|litr|ltr|pakets?|packets?|paiket|pakit|dozen|darjan|darzan|botles?|botal|pis|pieces?|bori)$/;
+const MODEL_RE = /^(?:phone|fon|mobile|model|size)$/;
+
+function dropQuantities(tokens) {
+  const drop = new Set();
+  tokens.forEach((token, i) => {
+    if (UNIT_RE.test(token) && i > 0 && isNumberWord(tokens[i - 1])) drop.add(i - 1).add(i);
+    else if (MODEL_RE.test(token) && /^\d{1,2}$/.test(tokens[i + 1] || '')) drop.add(i + 1);
+  });
+  return tokens.filter((_, i) => !drop.has(i));
+}
+
+module.exports = { parseAmount, isNumberWord, amountsIn, dropQuantities };

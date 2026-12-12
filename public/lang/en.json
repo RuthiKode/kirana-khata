@@ -83,7 +83,17 @@
     "balanceDue": "Balance due",
     "nobodyDue": "Nobody owes you anything right now.",
     "date": "Date",
-    "fromFlow": "Heard by Wispr Flow"
+    "fromFlow": "Heard by Wispr Flow",
+    "shopStart": "Start Shop Mode",
+    "shopStop": "Stop Shop Mode",
+    "whyDisagree": "Asked because: two readings of your speech disagreed",
+    "whyName": "Asked because: the name was only a near match",
+    "whyUnsure": "Asked because: not fully sure what was meant",
+    "whyLimit": "Asked because: this crosses the credit limit",
+    "whyLarge": "Asked because: large amount",
+    "whyDuplicate": "Asked because: same amount just entered",
+    "whyCorrection": "Asked because: this changes a saved entry",
+    "whyConfirm": "Asked because: please check before saving"
   },
   "replies": {
     "credit": "{name}, {amount} added on credit. Total due is now {balance}.",
@@ -111,7 +121,32 @@
     "receiptPayment": "Hello {name}, received {amount}, thank you! Still due: {balance}. — {shop}",
     "message": "Hello {name}, {balance} is pending at our shop. Please pay when convenient. Thank you! — {shop}",
     "readBackCredit": "{name}, {amount} on credit. Add it? Yes or no.",
-    "readBackPayment": "{amount} received from {name}. Add it? Yes or no."
+    "readBackPayment": "{amount} received from {name}. Add it? Yes or no.",
+    "invalidAmount": "Please say a whole rupee amount again.",
+    "setLimitAsk": "Set {name} limit to {amount}? Yes or no.",
+    "entryChanged": "That entry has changed. Please start again.",
+    "overLimitTag": "Over limit.",
+    "duplicateTag": "Possible duplicate.",
+    "recentDuplicate": "The same amount was just entered.",
+    "correctionAsk": "Change {old} {oldAmount} to {name} {amount}? New balance {balance}. Yes or no.",
+    "correctionSaved": "Correction saved.",
+    "compoundAsk": "{name}: goods {purchase} minus cash {cash}. Add {credit} credit, total {total}? Yes or no.",
+    "repeatFull": "Please say the full entry again with the customer name.",
+    "lastPaid": "{name} last paid {amount}.",
+    "noPayment": "No payment recorded for {name}.",
+    "createBeforeMove": "Create {name} before moving this entry? Yes or no.",
+    "expired": "That question has expired. Please say the entry again.",
+    "repeatChoice": "Please say only your choice.",
+    "repeatCommand": "Please say the command again.",
+    "holdGoods": "Please say only the amount left on udhaar.",
+    "oneAtATime": "One customer and one amount at a time, please.",
+    "summaryExtra": "Net change {net}. Overdue 15 days or more: {late}.",
+    "summaryNet": "Net change {net}. Nothing is overdue.",
+    "settleAsk": "{name} is paying the full {amount}. Save it? Yes or no.",
+    "phoneAsk": "Save number {phone} for {name}? Yes or no.",
+    "phoneSaved": "Number {phone} saved for {name}.",
+    "customerAdded": "{name} added as a customer.",
+    "customerExists": "{name} is already a customer."
   },
   "lexicon": {
     "intents": {
@@ -121,6 +156,7 @@
         "delete last"
       ],
       "summary": [
+        "collection",
         "summary",
         "today",
         "todays total*"
@@ -207,6 +243,18 @@
     "grammar": {
       "suffixes": [],
       "stopwords": [
+        "how much",
+        "collection",
+        "full",
+        "paid",
+        "cleared",
+        "all",
+        "new",
+        "customer",
+        "number",
+        "phone",
+        "mobile",
+        "dues",
         "how",
         "much",
         "does",

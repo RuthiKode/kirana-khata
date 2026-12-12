@@ -41,16 +41,45 @@ function replies(lang) {
     newCustomer: (name) => say('newCustomer', { name }),
     cancelled: () => say('cancelled'),
     yesOrNo: () => say('yesOrNo'),
+    invalidAmount: () => say('invalidAmount'),
+    setLimitAsk: (name, a) => say('setLimitAsk', { name, amount: rs(a) }),
+    entryChanged: () => say('entryChanged'),
+    overLimitTag: () => say('overLimitTag'),
+    duplicateTag: () => say('duplicateTag'),
+    recentDuplicate: () => say('recentDuplicate'),
+    correctionAsk: (old, oldAmount, name, a, b) => say('correctionAsk', { old, oldAmount: rs(oldAmount), name, amount: rs(a), balance: rs(b) }),
+    correctionSaved: () => say('correctionSaved'),
+    compoundAsk: (name, p, c, a, total) => say('compoundAsk', { name, purchase: rs(p), cash: rs(c), credit: rs(a), total: rs(total) }),
+    repeatFull: () => say('repeatFull'),
+    lastPaid: (name, a) => say('lastPaid', { name, amount: rs(a) }),
+    noPayment: (name) => say('noPayment', { name }),
+    createBeforeMove: (name) => say('createBeforeMove', { name }),
+    expired: () => say('expired'),
+    repeatChoice: () => say('repeatChoice'),
+    repeatCommand: () => say('repeatCommand'),
+    holdGoods: () => say('holdGoods'),
+    oneAtATime: () => say('oneAtATime'),
+    summaryExtra: (net, late) => say('summaryExtra', { net: rs(net), late }),
+    summaryNet: (net) => say('summaryNet', { net: rs(net) }),
+    settleAsk: (name, a) => say('settleAsk', { name, amount: rs(a) }),
+    phoneAsk: (name, phone) => say('phoneAsk', { name, phone }),
+    phoneSaved: (name, phone) => say('phoneSaved', { name, phone }),
+    customerAdded: (name) => say('customerAdded', { name }),
+    customerExists: (name) => say('customerExists', { name }),
     readBack: (name, kind, a) => say(kind === 'payment' ? 'readBackPayment' : 'readBackCredit', { name, amount: rs(a) }),
     receipt: (name, kind, a, b, shop) => say(kind === 'credit' ? 'receiptCredit' : 'receiptPayment', { name, amount: rs(a), balance: rs(b), shop }),
     message: (name, b, shop) => say('message', { name, balance: rs(b), shop }),
   };
-  return Object.fromEntries(Object.entries(r).map(([k, fn]) => [k, tagged(k, fn)]));
+  const out = Object.fromEntries(Object.entries(r).map(([k, fn]) => [k, tagged(k, fn)]));
+  // Several sentences in one reply ("Over limit." + the read-back).
+  out.join = tagged('join', (...parts) => parts.map(String).join(' '));
+  return out;
 }
 
 // The same reply in English, for the second line on screen.
 function inEnglish(say) {
   if (!say || !say.key) return null;
+  if (say.key === 'join') return say.args.map((a) => inEnglish(a)).join(' ');
   return String(replies(DEFAULT)[say.key](...say.args));
 }
 

@@ -77,13 +77,14 @@ test('linked corrections retain originals and keep totals accurate across restor
   assert.equal(store.balanceOf(moved.customerId), 0);
 });
 
-test('context expires, stays in its ledger and resolves payment and reminder references', async () => {
+test('context expires, stays in its ledger and resolves payment and reminder references', async (t) => {
   await say('Sunita paid 120');
   assert.match((await say('Usne kitna diya?')).reply, /120/);
   assert.ok((await say('Usko reminder bhejo')).reminder);
   await store.inSpace('other123', async () => assert.equal((await say('Usko reminder bhejo')).reminder, undefined));
   const ask = await say('Nahi 120 nahi 150 tha');
-  store.load().context.at -= 121000;
+  const later = Date.now() + 121000;
+  t.mock.method(Date, 'now', () => later);
   await say('yes', ask.pending);
   assert.equal(store.summary().collected, 120);
   assert.equal((await say('Usko reminder bhejo')).reminder, undefined);
@@ -137,7 +138,7 @@ test('Shop Mode waits for speech output, stops on silence and preserves queued I
     setTimeout(fn) { timer = fn; }, clearTimeout() { timer = null; } });
   const run = (code) => vm.runInContext(code, sandbox);
   run(fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8').replace(/\binit\(\);\s*$/, ''));
-  run('setMic = showReply = render = updateNet = () => {}; app.recognition = setupRecognition(); setupShop()');
+  run('setMic = showReply = render = updateNet = () => {}; tb = (key) => key; app.recognition = setupRecognition(); setupShop()');
   const app = run('app');
   let starts = 0;
   app.recognition.start = () => { starts++; app.recognition.onstart(); };
@@ -189,4 +190,59 @@ test('HTTP retries of a spoken confirmation and undo apply once', async (t) => {
   assert.equal((await post('haan', 'confirm', ask.pending)).transactionId, saved.transactionId);
   assert.equal((await post('undo', 'undo-one')).state.summary.entries, 1);
   assert.equal((await post('undo', 'undo-one')).state.summary.collected, 120);
+});
+
+// Sentences a mentor might try off-script.
+const answer = (res, text = 'haan') => say(text, res.pending);
+
+test('goods handed over is udhaar, read back before saving', async () => {
+  const ask = await say('Ramesh ko 500 ka saman diya');
+  assert.equal(ask.pending.action.kind, 'credit');
+  await answer(ask);
+  assert.equal(store.balanceOf('c1'), 950);
+});
+
+test('quantities and model numbers are never money', async () => {
+  assert.equal((await say('Ramesh ne 2 kilo chawal liya')).transactionId, undefined);
+  for (const text of ['Ramesh ne aaj 2 kilo chawal 120 rupaye udhaar liya', 'Ramesh ne 120 udhaar liya phone 2']) {
+    const ask = await say(text);
+    assert.equal(ask.pending.action.amount, 120, text);
+  }
+  assert.equal(store.summary().entries, 0);
+});
+
+test('settling in full always asks and pays exactly what is due', async () => {
+  for (const text of ['Ramesh ne poora paisa de diya', 'रमेश ने पूरा पैसा दे दिया', 'Ramesh ka hisaab clear karo', 'రమేష్ మొత్తం డబ్బు ఇచ్చాడు']) {
+    store.reset();
+    const ask = await say(text);
+    assert.equal(ask.pending.why, 'settle', text);
+    await answer(ask);
+    assert.equal(store.balanceOf('c1'), 0, text);
+  }
+  store.reset();
+  assert.equal((await say('Ramesh ne pura paisa nahi diya')).pending, undefined);
+});
+
+test('phone numbers and new customers are saved by voice, after a yes', async () => {
+  await answer(await say('रमेश का नंबर 98765 43210 है'));
+  assert.equal(store.getCustomer('c1').phone, '9876543210');
+  await answer(await say('नया ग्राहक राजू जोड़ो'));
+  assert.ok(store.customers().some((c) => c.name === 'Raju'));
+  assert.equal(store.summary().entries, 0);
+});
+
+test('two people in one sentence, collection questions and picking by number', async () => {
+  assert.match((await say('Ramesh aur Sunita dono ne 100 liye')).reply, /one amount/);
+  assert.equal((await say('Aaj kitna collection hua')).intent, 'summary');
+  const ask = await say('Anil 100 udhaar');
+  assert.equal((await answer(ask, '2')).status, 'done');
+});
+
+test('a question can be answered by a server instance that never saw it', async () => {
+  const ask = await say('Anil 100 udhaar');
+  store.load().context = {};
+  assert.ok((await answer(ask, 'Sharma')).transactionId);
+  const forged = { ...ask.pending, action: { ...ask.pending.action, amount: 9000 } };
+  store.load().context = {};
+  assert.equal((await say('Sharma', forged)).transactionId, undefined);
 });

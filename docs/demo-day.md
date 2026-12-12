@@ -35,7 +35,7 @@
 ## 90-second pitch order
 1. **The dispute:** "I never took that." Play the voice receipt.
 2. **Speak an entry:** the receipt slip, then the WhatsApp confirmation.
-3. **Safety:** `ramesh 100` is read back before it's saved.
+3. **Safety:** `ramesh 100` is read back before it's saved, with the reason. Then "nahi, 100 nahi, 150 tha".
 4. **Ten languages:** switch to Telugu or Kannada.
 5. **WhatsApp:** an entry from a phone.
 6. **Close:** trust layer, 0 wrong entries saved, free for shopkeepers.
