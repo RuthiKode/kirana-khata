@@ -139,7 +139,7 @@
       <p>1. Speech becomes text: the browser's speech service, or <b>Wispr Flow</b> as the keyboard, or a WhatsApp message.</p>
       <p>2. Our rules read every speech guess and pick the most complete reading: intent, customer, amount.</p>
       <p>3. Unsure? It reads the entry back first. Sure? It saves, speaks the reply, and offers the WhatsApp confirmation.</p>
-      <p class="small">Node.js with no dependencies, one-command Docker, 104 automated tests on every push. https://kirana-khata-eta.vercel.app</p>
+      <p class="small">Node.js with no dependencies, one-command Docker, 123 automated tests on every push. https://kirana-khata-eta.vercel.app</p>
     </div>
   </div>
   <div class="foot"><span>Kirana Khata</span><span>Prototype</span></div>
@@ -147,47 +147,47 @@
 
 <section class="slide dense xdense">
   <p class="kicker">1 · Accuracy and safety</p>
-  <h2>The number we watch: wrong entries saved without asking. It is 0.</h2>
+  <h2>The number we watch: wrong entries saved without asking. 0 on our typed test set.</h2>
   <div class="cols">
     <div>
       <table>
         <tr><th>Language</th><th>Sentences</th><th>All correct</th><th>Wrong entries saved</th></tr>
-        <tr><td>Hindi</td><td>33</td><td>94%</td><td>0</td></tr>
-        <tr><td>Telugu</td><td>16</td><td>100%</td><td>0</td></tr>
-        <tr><td>English</td><td>12</td><td>100%</td><td>0</td></tr>
+        <tr><td>Hindi</td><td>43</td><td>98%</td><td>0</td></tr>
+        <tr><td>Telugu</td><td>17</td><td>100%</td><td>0</td></tr>
+        <tr><td>English</td><td>15</td><td>100%</td><td>0</td></tr>
         <tr><td>Kannada</td><td>9</td><td>100%</td><td>0</td></tr>
         <tr><td>Malayalam</td><td>8</td><td>100%</td><td>0</td></tr>
         <tr><td>Marathi, Tamil, Bengali, Gujarati, Punjabi</td><td>34</td><td>100%</td><td>0</td></tr>
-        <tr><td><b>All ten, plus natural speech</b></td><td><b>122</b></td><td><b>98%</b></td><td><b>0</b></td></tr>
+        <tr><td><b>All ten</b></td><td><b>126</b></td><td><b>99%</b></td><td><b>0</b></td></tr>
       </table>
-      <p class="small">Typed transcripts including slang, code-mixing and hard cases ("dhai sau", "Ramesh ki 200 credit lo raayi"), run with <code>npm run bench</code>. Recorded speech in browser and Wispr Flow modes is collected with /bench.html.</p>
+      <p class="small">Typed sentences written by our team and used while tuning the rules, run with <code>npm run bench</code>. <b>This is not speech accuracy:</b> real-microphone accuracy has not been measured yet.</p>
     </div>
     <div class="card">
       <h3>Why a miss is safe</h3>
       <p>• The bench found 3 entries that would have been saved wrong ("dhai sau" read as 100). Fixed: now 0.</p>
       <p>• The app reads all 3 of the browser's speech guesses. If they disagree on the amount, it reads the entry back.</p>
       <p>• No udhaar or payment word heard, or a near-match name? It asks: "Ramesh, ₹200 udhaar. Likhun?"</p>
-      <p>• The two remaining misses ("Abdul ka hisaab batao", "poora paisa chuka diya") ask again rather than guess.</p>
+      <p>• The one miss on the set asks again rather than guess.</p>
     </div>
   </div>
   <div class="foot"><span>Kirana Khata</span><span>Accuracy</span></div>
 </section>
 
 <section class="slide dense">
-  <p class="kicker">1 · Wispr Flow in the backend</p>
-  <h2>One voice pipeline on the server, with Wispr Flow at the front.</h2>
+  <p class="kicker">1 · Wispr Flow</p>
+  <h2>Speak into the mic, or dictate with Wispr Flow. Same safety checks.</h2>
   <div class="cols">
     <div>
       <ul>
-        <li><b>Hear:</b> the phone records the sentence as 16 kHz audio; our server sends it to Wispr Flow with the shop's language and <b>its customer names as Wispr's dictionary</b>, so names come out right.</li>
-        <li><b>Combine:</b> Wispr's text leads; the browser's 3 guesses back it up. Wispr also catches sentences the browser missed. If Wispr is down, the browser's text is used, silently.</li>
+        <li><b>Today:</b> the browser's speech service, or <b>Wispr Flow</b> as the keyboard in the command box. No Wispr API is involved.</li>
+        <li><b>Built, not switched on:</b> a server adapter for Wispr's API, tested only against a stand-in.</li>
         <li><b>Clean up:</b> fillers dropped ("umm", "arre"), corrections honoured ("200 nahi 250" = 250), shorthand expanded ("2k", "1.5 lakh"). "200 nahi diye" is read back, never saved.</li>
         <li><b>Understand and confirm:</b> the language packs find customer, amount and type; unsure entries are read back.</li>
       </ul>
     </div>
     <div class="card">
-      <h3>Ready the moment Wispr says yes</h3>
-      <p>Wispr's API is invite-only today. The integration is built and tested against a stand-in for Wispr's API: it switches on with two settings, for the app and for WhatsApp voice notes.</p>
+      <h3>Flow is a front end, not the judge</h3>
+      <p>Flow turns speech into text. Our rules decide whether money can be written, and doubtful entries are read back.</p>
       <p>The same pipeline serves the app, Wispr Flow dictation and WhatsApp, so every channel gets the same safety checks.</p>
     </div>
   </div>
@@ -251,7 +251,7 @@
 
 <section class="slide dense xdense">
   <p class="kicker">2 · Competition</p>
-  <h2>Others digitised the khata. We make it trusted.</h2>
+  <h2>Voice khata exists. Ours asks before it writes doubtful money.</h2>
   <table>
     <tr><th></th><th>Khatabook</th><th>KhataBhai</th><th>Kirana Khata</th></tr>
     <tr><td><b>Main job</b></td><td>Digital ledger for udhaar, payment reminders</td><td>Online store and billing on WhatsApp</td><td><b>Udhaar you can prove</b></td></tr>
@@ -259,7 +259,7 @@
     <tr><td><b>Languages for speaking</b></td><td>Not listed</td><td>Hindi, English, Hinglish</td><td><b>10 Indian languages and mixes</b></td></tr>
     <tr><td><b>Proof in a dispute</b></td><td>A typed line</td><td>Not listed</td><td><b>The shopkeeper's own recorded voice for each entry, playable by the customer</b></td></tr>
     <tr><td><b>Checks before saving</b></td><td>Not listed</td><td>Not listed</td><td><b>Reads back unsure entries; asks on similar names, big amounts, over-limit</b></td></tr>
-    <tr><td><b>Customer side</b></td><td>Reminders</td><td>Store link, orders</td><td><b>WhatsApp confirmation and a statement page, no app</b></td></tr>
+    <tr><td><b>Customer side</b></td><td>Reminders</td><td>Store link, orders</td><td><b>WhatsApp confirmation, statement page, and a right / wrong answer; no app</b></td></tr>
   </table>
   <p class="small">From each product's website and KhataBhai's own comparison page, December 2026. "Not listed" means we didn't find it on their site. Khatabook proved shopkeepers want a digital khata (8M+ merchants); we can also work alongside it as a trusted voice front-end.</p>
   <div class="foot"><span>Kirana Khata</span><span>Competition</span></div>
@@ -330,13 +330,12 @@
 
 <section class="slide">
   <p class="kicker">Next</p>
-  <h2>What we'll build at the finale</h2>
+  <h2>Where this goes next</h2>
   <ul>
-    <li><b>Hardened for real counter talk:</b> goods, quantities, corrections and settling up, each checked before it is saved.</li>
-    <li><b>WhatsApp voice notes become entries:</b> a shopkeeper speaks into WhatsApp, and the khata updates, read-back included.</li>
-    <li><b>The voice note is the voice receipt:</b> the statement link plays exactly what was said on WhatsApp.</li>
-    <li><b>One khata, many phones:</b> the owner and staff numbers write to the same ledger.</li>
-    <li><b>Recorded accuracy:</b> the bench re-run on real voice notes, per language, Wispr Flow vs browser speech.</li>
+    <li><b>Done for the finale:</b> a command box for Wispr Flow, private customer links, and a customer "right / wrong" answer that never changes the money.</li>
+    <li><b>Pilot (not started):</b> 10 to 20 shops. We measure daily use after 4 weeks, entries right first time and seconds per entry.</li>
+    <li><b>Before real data:</b> shop login, a real database, consent notice and deletion for recordings.</li>
+    <li><b>Later:</b> customer's spoken confirmation, WhatsApp voice notes, staff on one khata.</li>
   </ul>
   <p class="quote">Bolo, likh gaya. Aur saboot bhi. Speak it, it's written, and it's proven.</p>
   <p style="font-size:21px">Live demo: https://kirana-khata-eta.vercel.app/?demo · Video: https://youtu.be/aYaDDDGqM0k<br>Code: https://github.com/RuthiKode/kirana-khata</p>

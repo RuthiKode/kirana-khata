@@ -32,13 +32,23 @@
 4. Switch **Voice input: Wispr Flow** and do 20 cards again, dictating with Flow into the box. **Download .jsonl**.
 5. Put the files in `bench/data/` and run `npm run bench`. `bench/report.md` then shows browser speech and Wispr Flow side by side, per language. Copy the numbers into the deck's accuracy slide.
 
-## 90-second pitch order
-1. **The dispute:** "I never took that." Play the voice receipt.
-2. **Speak an entry:** the receipt slip, then the WhatsApp confirmation.
-3. **Safety:** `ramesh 100` is read back before it's saved, with the reason. Then "nahi, 100 nahi, 150 tha".
-4. **Ten languages:** switch to Telugu or Kannada.
-5. **WhatsApp:** an entry from a phone.
-6. **Close:** trust layer, 0 wrong entries saved, free for shopkeepers.
+## 90-second demo (from the laptop: `node server.js`)
+1. "Digital khata and voice khata already exist. Ours asks before it writes doubtful money."
+2. Speak: "Ramesh ko 500 ka saman diya". It reads it back and says why. Say *haan*.
+3. Click the command box, dictate with Wispr Flow: "Anil Sharma ne 100 udhaar liye".
+4. Open Ramesh's **Statement** in a second tab. Tap **Wrong** on the new entry.
+5. Back in the app: the entry shows *Customer says wrong*. Dictate "Ramesh ne 500 udhaar liye" first if it is not the last entry, then "nahi, 500 nahi, 350 tha", then *haan*. The original stays in history.
+6. "No shopkeeper has used this yet. 99% is our typed test set, not speech. Please try to break it."
+
+The correction command changes the **last** entry only, so do step 5 before adding anything else, or skip step 3.
+
+## Jury answers
+- **Market:** about 13 million kirana stores (2021-era estimates). A 2022 survey of 198 customers found about a third regularly use store credit. Not our TAM claim.
+- **Why not Khatabook?** It can add voice, and voice khata apps exist. Our bet is safety before writing and a correction trail. No moat is proven yet.
+- **Accuracy?** 126 typed sentences we wrote and tuned against. Speech accuracy is not measured.
+- **Shopkeepers?** None yet. The pilot is the next step.
+- **Business?** Free ledger; paid automation is a hypothesis. No lending today.
+- **Privacy?** Not production compliant: no login, no consent notice, no retention rules yet. These come before a pilot.
 
 ## If something breaks
 | Problem | Do this |

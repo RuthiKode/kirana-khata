@@ -28,7 +28,7 @@ Built for **India Runs on Voice**, the Scaler × Wispr Flow hackathon, in the *L
 
 No mic, or a noisy room? Tap **▶ Guided demo** in the header: it plays the whole flow (a spoken entry, "which Anil?", a large-amount confirmation, Telugu, a reminder) through the real pipeline.
 
-No mic? Tap any "Try saying" chip, or type the sentence into the box. Both go through the same pipeline as speech.
+No mic? Tap any "Try saying" chip, or type (or dictate with Wispr Flow) into the box under the mic. All go through the same safety checks as speech.
 
 The pitch deck is in [docs/pitch-deck.pdf](docs/pitch-deck.pdf).
 
@@ -75,6 +75,8 @@ The biggest pain with udhaar is the argument later: "I never took that."
 - **Designed as a khata, not a dashboard.** Cream ruled paper, a red margin rule, money in two columns (udhaar red, jama green) and a double rule under the total, the way a shopkeeper closes a page. Every reply prints as a receipt slip stamped *Saved* or *Your answer needed*. On a phone: tabs and one Speak button; listening keeps going through short pauses until 2.5 s of silence or *Done*. On a laptop: a voice desk beside the customer ledger and the day book. Tap any customer for their khata: balance, limit, every entry with voice receipts, and actions. *Type instead* opens a three-field entry form for when speaking is not possible.
 - **Credit limit per customer.** Each shop has a default limit (₹2,000), and you can give any customer their own limit by voice or from their card. If a new udhaar would take someone past their limit, the app asks for a spoken yes first. Each customer card has a bar showing how much of the limit is used.
 - **Private ledger per visitor.** Each browser gets its own khata, so judges and shopkeepers trying the live demo never see or wipe each other's entries.
+- **The customer can answer.** On their statement they can mark an entry *right* or *wrong*. It is a note from whoever holds the link, not identity verification, and it never changes money.
+- **Private links.** The statement link is an encrypted token for one customer; it does not reveal the ledger id.
 - **Statement page for the customer.** Every WhatsApp confirmation and reminder carries a link to `/statement`: all entries with a running balance, a ▶ for each voice receipt, and Print / Save as PDF. No app or login needed on the customer's side.
 - **Overdue badge.** Customers whose oldest unpaid credit is 15+ days old show ⏰ 15d (red at 30+). Payments settle the oldest credit first.
 - **Install as an app.** It is a PWA: *Install app* puts it on the phone's home screen, and it opens with no signal.
@@ -175,7 +177,8 @@ All calls take the visitor's private ledger id in an `x-space` header, or `?s=` 
 | GET | `/api/state` | |
 | POST | `/api/command` | `{ "text": "Ramesh ne 200 udhaar liye", "lang": "hi", "pending": null, "audio": "data:audio/webm;base64,…" }` (`audio` optional: the voice receipt) |
 | GET | `/api/audio?id=<entry id>` | Plays an entry's voice receipt |
-| GET | `/statement?c=<customer id>` | Customer statement page (printable) |
+| POST | `/api/statement/respond` | `{ "t", "entryId", "response": "agree" or "dispute" }` |
+| GET | `/statement?t=<token>` | Customer statement page (printable) |
 | GET | `/api/export.csv` | The whole khata as CSV |
 | GET/POST | `/api/whatsapp` | Meta WhatsApp Cloud API webhook (verification and messages) |
 | POST | `/api/restore` | Browser hands back its copy of a lost ledger (only if the server one is untouched) |
