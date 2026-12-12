@@ -69,7 +69,7 @@ function store(key, value) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const q = () => `s=${encodeURIComponent(SPACE)}`;
-const statementUrl = (customerId) => `${location.origin}/statement?c=${encodeURIComponent(customerId)}&${q()}`;
+const statementUrl = (customerId) => `${location.origin}/statement?t=${app.state.customers.find((c) => c.id === customerId)?.statement || ''}`;
 const rupees = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 const isDesktop = () => window.matchMedia('(min-width: 960px)').matches;
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -535,6 +535,8 @@ function showReply(result, forced) {
   }
   $('why').hidden = !why;
 
+  if (why && result.pending.heard) $('why').textContent += ` — ${result.pending.heard.map((h) => `“${h}”`).join(' / ')}`;
+
   const choices = $('choices');
   const links = $('links');
   choices.innerHTML = '';
@@ -693,6 +695,8 @@ function entryRow(tx, label) {
   const row = el('div', 'entry');
   const who = el('div', 'who');
   who.append(el('span', 'row-name', label + (tx.superseded ? ' (replaced)' : tx.replaces ? ' (correction)' : '')));
+  // The customer's answer from their statement link (whoever holds the link).
+  if (tx.response) who.append(el('small', tx.response === 'dispute' ? 'cr' : 'pd', tx.response === 'dispute' ? tb('disputed') : tb('looksRight')));
   who.append(el('small', '', new Date(tx.ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })));
   row.append(who);
   row.append(el('span', 'num cr', tx.type === 'credit' ? rupees(tx.amount) : ''));
@@ -1091,6 +1095,17 @@ function bindActions() {
   $('mic').onclick = toggleMic;
   $('fab').onclick = toggleMic;
   $('typeBtn').onclick = () => openAdd();
+  // Typed or dictated (Wispr Flow) sentences take the same path as speech.
+  $('cmdForm').onsubmit = (e) => {
+    e.preventDefault();
+    const text = $('cmd').value.trim();
+    if (!text || app.listening) return;
+    stopShop();
+    $('cmd').value = '';
+    send(text);
+  };
+  // A customer may have answered while the shopkeeper was elsewhere.
+  window.addEventListener('focus', async () => { try { render(await api('/api/state')); } catch { /* offline */ } });
   $('slipClose').onclick = closeSlip;
   $('listenDone').onclick = () => app.recognition?.stop();
   $('listenCancel').onclick = stopShop;

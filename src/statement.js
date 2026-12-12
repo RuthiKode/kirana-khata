@@ -6,8 +6,14 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const rs = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 const when = (ts) => new Date(ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 
-function renderStatement(st, space) {
-  const q = space && space !== 'default' ? `&s=${encodeURIComponent(space)}` : '';
+// Optional: the customer can say an entry looks right or is wrong. Silence changes nothing.
+function answer(e) {
+  if (e.response) return e.response === 'dispute' ? '<span class="credit">✗ गलत बताया · Marked wrong</span>' : '<span class="payment">✓ सही · Looks right</span>';
+  return `<span class="answer" data-id="${esc(e.id)}"><button data-r="agree">✓ सही · Right</button> <button data-r="dispute">✗ गलत · Wrong</button></span>`;
+}
+
+function renderStatement(st, token) {
+  const q = `&t=${encodeURIComponent(token)}`;
   const rows = [...st.entries].reverse().map((e) => `
       <tr>
         <td>${esc(when(e.ts))}</td>
@@ -15,6 +21,7 @@ function renderStatement(st, space) {
         <td class="num ${e.type}">${e.type === 'credit' ? '+' : '−'}${rs(e.amount)}</td>
         <td class="num">${rs(e.balance)}</td>
         <td>${e.audio ? `<audio controls preload="none" src="/api/audio?id=${encodeURIComponent(e.id)}${q}"></audio>` : '<span class="muted">—</span>'}</td>
+        <td>${answer(e)}</td>
       </tr>`).join('');
   const overdue = st.overdueDays > 30 ? `<p class="warn">सबसे पुराना उधार ${st.overdueDays} दिन से बाकी है · oldest credit is ${st.overdueDays} days old</p>` : '';
   return `<!doctype html>
@@ -57,12 +64,22 @@ function renderStatement(st, space) {
   </div>
   <div class="card scroll">
     <table>
-      <thead><tr><th>Date</th><th>Type</th><th class="num">Amount</th><th class="num">Balance</th><th>Voice receipt</th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="5" class="muted">No entries yet.</td></tr>'}</tbody>
+      <thead><tr><th>Date</th><th>Type</th><th class="num">Amount</th><th class="num">Balance</th><th>Voice receipt</th><th>Your answer (optional)</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="6" class="muted">No entries yet.</td></tr>'}</tbody>
     </table>
   </div>
-  <footer>Each ▶ is the shopkeeper's own voice, recorded when the entry was made. 📒 Kirana Khata</footer>
+  <footer>Each ▶ is the shopkeeper's own voice, recorded when the entry was made. Your answer is a note to the shop; it does not change the balance. 📒 Kirana Khata</footer>
 </main>
+<script>
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('.answer button');
+  if (!b) return;
+  const box = b.parentElement;
+  const res = await fetch('/api/statement/respond', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ t: ${JSON.stringify(token).replace(/</g, '')}, entryId: box.dataset.id, response: b.dataset.r }) }).then((r) => r.json()).catch(() => null);
+  if (res && res.ok) location.reload(); else alert('Could not send. Please try again.');
+});
+</script>
 </body>
 </html>`;
 }

@@ -100,6 +100,12 @@
           <p class="heard" id="heard" aria-live="polite"></p>
         </div>
 
+        <form class="cmd" id="cmdForm">
+          <label class="sr" for="cmd" data-i18n="cmdPlaceholder">Type a sentence, or dictate with Wispr Flow</label>
+          <input id="cmd" type="text" data-i18n-ph="cmdPlaceholder" autocomplete="off" enterkeyhint="send" maxlength="500">
+          <button class="btn" type="submit" data-i18n="cmdSend">Send</button>
+        </form>
+
         <section class="slip" id="slip" aria-live="assertive" aria-atomic="true">
           <div class="slip-edge" aria-hidden="true"></div>
           <div class="slip-body">

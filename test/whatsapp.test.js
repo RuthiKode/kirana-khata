@@ -67,7 +67,7 @@ test('a text message logs an entry in the sender\'s own ledger and replies on Wh
   assert.strictEqual(sent[0].body.to, PHONE);
   assert.match(sent[0].url, /\/12345\/messages$/);
   assert.match(lastReply(), /Ramesh, ₹200 added on credit/);
-  assert.match(lastReply(), /\/statement\?c=c1&s=wa/);
+  assert.match(lastReply(), /\/statement\?t=[\w-]+$/);
   store.inSpace(spaceFor(PHONE), () => {
     assert.strictEqual(store.balanceOf('c1'), 650);
     assert.strictEqual(store.load().transactions.at(-1).source, 'whatsapp');

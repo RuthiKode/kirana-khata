@@ -11,6 +11,7 @@ const { LANGS, inEnglish, replies } = require('./src/replies');
 const langs = require('./src/langs');
 const { renderStatement } = require('./src/statement');
 const whatsapp = require('./src/whatsapp');
+const links = require('./src/links');
 const asr = require('./src/asr');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -65,7 +66,9 @@ function serveStatic(req, res) {
 }
 
 function state() {
-  return { ...store.snapshot(), fresh: store.isFresh(), space: store.spaceId(), voice: { server: asr.provider()?.name || null }, backup: store.backup(), ai: { enabled: llm.enabled(), model: llm.enabled() ? llm.MODEL : null }, confirmAbove: engine.CONFIRM_ABOVE };
+  const snap = store.snapshot();
+  snap.customers = snap.customers.map((c) => ({ ...c, statement: links.seal(store.spaceId(), c.id) }));
+  return { ...snap, fresh: store.isFresh(), space: store.spaceId(), voice: { server: asr.provider()?.name || null }, backup: store.backup(), ai: { enabled: llm.enabled(), model: llm.enabled() ? llm.MODEL : null }, confirmAbove: engine.CONFIRM_ABOVE };
 }
 
 const routes = {
@@ -110,6 +113,11 @@ const routes = {
     delete result.say;
     return { ...result, state: state() };
   },
+  // A customer's answer from their statement link. It is only a note on the
+  // entry: it never changes an amount, a customer or a balance.
+  'POST /api/statement/respond': async (body) => withLink(body.t, (st) => ({
+    ok: Boolean(st) && st.entries.some((e) => e.id === body.entryId) && store.respond(body.entryId, body.response),
+  })),
   'POST /api/restore': async (body) => {
     // The browser hands back its own copy when the server has lost this visitor's ledger.
     if (!store.isFresh() || !store.restore(body)) return { ok: false, state: state() };
@@ -126,15 +134,31 @@ function serveCsv(res) {
   res.end(store.exportCsv());
 }
 
+// The customer's side: everything is scoped by the token in the link.
+function withLink(token, fn) {
+  const link = links.open(token);
+  if (!link) return fn(null);
+  return store.inSpace(link.space, () => fn(store.statementFor(link.customerId)));
+}
+
 function serveStatement(req, res) {
-  const st = store.statementFor(new URL(req.url, 'http://x').searchParams.get('c') || '');
-  if (!st) return send(res, 404, '<p>Statement not found.</p>', 'text/html; charset=utf-8');
-  send(res, 200, renderStatement(st, store.spaceId()), 'text/html; charset=utf-8');
+  const token = new URL(req.url, 'http://x').searchParams.get('t') || '';
+  return withLink(token, (st) => {
+    if (!st) return send(res, 404, '<p>Statement not found. Ask the shop for a new link.</p>', 'text/html; charset=utf-8');
+    send(res, 200, renderStatement(st, token), 'text/html; charset=utf-8');
+  });
 }
 
 function serveAudio(req, res) {
-  const id = new URL(req.url, 'http://x').searchParams.get('id') || '';
-  const audio = /^t[a-z0-9]+$/.test(id) ? store.audioFor(id) : null;
+  const params = new URL(req.url, 'http://x').searchParams;
+  const id = params.get('id') || '';
+  if (!/^t[a-z0-9]+$/.test(id)) return send(res, 404, { error: 'no recording' });
+  if (!params.has('t')) return sendAudio(res, store.audioFor(id));
+  // From a statement link: only that customer's own entries.
+  return withLink(params.get('t'), (st) => sendAudio(res, st?.entries.some((e) => e.id === id) ? store.audioFor(id) : null));
+}
+
+function sendAudio(res, audio) {
   if (!audio) return send(res, 404, { error: 'no recording' });
   res.writeHead(200, { 'content-type': audio.mime, 'cache-control': 'no-store' });
   fs.createReadStream(audio.file).pipe(res);

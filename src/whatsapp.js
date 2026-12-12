@@ -17,6 +17,7 @@ const crypto = require('crypto');
 const store = require('./store');
 const engine = require('./engine');
 const asr = require('./asr');
+const links = require('./links');
 const { CODES, pack } = require('./langs');
 
 const graph = (path) => `https://graph.facebook.com/${process.env.WHATSAPP_API_VERSION || 'v21.0'}/${path}`;
@@ -121,7 +122,7 @@ async function handleMessage(msg, baseUrl) {
       const names = res.pending.options.map((id) => store.getCustomer(id)?.name).filter(Boolean);
       reply += `\n${names.map((n, i) => `${i + 1}. ${n}`).join('\n')}`;
     }
-    if (res.transactionId && res.customerId) reply += `\n📄 ${baseUrl}/statement?c=${encodeURIComponent(res.customerId)}&s=${spaceFor(from)}`;
+    if (res.transactionId && res.customerId) reply += `\n📄 ${baseUrl}/statement?t=${links.seal(spaceFor(from), res.customerId)}`;
     if (res.reminder) reply += `\n\n${ui(lang, 'notify')}:\n${res.reminder.message}`;
     return { to: from, reply, result: res };
   });

@@ -418,6 +418,8 @@ async function respond(text, lang, pending, options) {
   if (!ledger.context || Date.now() - ledger.context.at > IDLE_MS) ledger.context = {};
   const ctx = ledger.context;
   const res = await understand(text, lang, pending, options);
+  // Show the shopkeeper the guesses that did not agree.
+  if (res.pending?.why === 'disagree' && !res.pending.heard) res.pending.heard = [...new Set([text, ...(options.alts || [])])].slice(0, 3);
   ctx.at = Date.now();
   if (res.customerId) ctx.customerId = res.customerId;
   if (res.transactionId) {

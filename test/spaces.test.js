@@ -68,10 +68,12 @@ test('restore rejects malformed data', async () => {
 test('statement page lists entries, escapes names and links voice receipts', async () => {
   const space = 'statement1234567';
   await call('/api/command', { space, body: { text: 'Sunita ne 100 diye', lang: 'hi' } });
-  const html = await (await call(`/statement?c=c2&s=${space}`)).text();
+  const { customers } = await json(await call('/api/state', { space }));
+  const token = customers.find((c) => c.id === 'c2').statement;
+  const html = await (await call(`/statement?t=${token}`)).text();
   assert.match(html, /Sunita/);
   assert.match(html, /Print/);
-  assert.strictEqual((await call(`/statement?c=nope&s=${space}`)).status, 404);
+  assert.strictEqual((await call('/statement?t=nope')).status, 404);
 });
 
 test('CSV export opens cleanly in Excel', async () => {
