@@ -77,7 +77,7 @@ function cleanTokens(text) {
 const SETTLE_RE = /\b(?:pora|pura|sara|sab) (?:(?:paisa|paise|udhar|baki|hisab) )?(?:(?:de )?(?:diya|die)|chuka|clear)|\bhisab (?:clear|saf|barabar|chukta)|\bsab chuka|\b(?:paid in full|full payment|cleared? (?:the )?(?:dues|account|balance))\b|\bmota[mn] (?:(?:dabu|baki|apu) )?(?:ich?adu|ich?indi|katadu|katindi)/;
 const PHONE_WORD_RE = /\b(?:number|nambar|numbar|namber|nanbar|phone|fon|mobile|mobail|contact)\b/;
 const ADD_RE = /\b(?:naya|nya|new|kotha|kota) (?:grahak|customer|kastamar)\b|\badd (?:a )?customer\b|\b(?:grahak|customer) (?:jodo|jod do|add|banao)\b/;
-const ADD_WORDS = new Set(['naya', 'nya', 'new', 'kotha', 'kota', 'grahak', 'customer', 'kastamar', 'add', 'a', 'jodo', 'jod', 'do', 'banao', 'karo', 'cherchu', 'cheyandi', 'named', 'name', 'nam']);
+const ADD_WORDS = new Set(['naya', 'nya', 'new', 'kotha', 'kota', 'grahak', 'customer', 'kastamar', 'add', 'a', 'jodo', 'jod', 'do', 'banao', 'karo', 'cherchu', 'cheyandi', 'hai', 'hain', 'called', 'named', 'name', 'nam']);
 
 function parse(text) {
   const cleaned = cleanTokens(text);
@@ -120,7 +120,7 @@ function parse(text) {
     .flatMap((t) => [stripSuffixes(t), t])
     .filter((t) => !STOPWORDS.has(t) && !ALL_KEYWORDS.some((re) => re.test(t)) && skeleton(t).length >= 2))];
 
-  const newName = intent === 'add' ? tokens.filter((t) => !ADD_WORDS.has(t) && !GRAMMAR.fillers.has(t)).join(' ') : null;
+  const newName = intent === 'add' ? tokens.filter((t) => !ADD_WORDS.has(t) && !GRAMMAR.fillers.has(t) && !GRAMMAR.stopwords.has(t)).join(' ') : null;
 
   return { intent, amount, norm, tokens, nameTokens, fallback, quantity, phone: isPhone ? phone : null, newName };
 }

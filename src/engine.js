@@ -326,6 +326,10 @@ async function understand(text, lang = 'en', pending = null, { alts = [], comman
     parsed.disagree ||= check.unsure || /[?]$/.test(text) || /\b(aur|and|or|ya)\b/.test(parsed.norm);
   }
   if (parsed.intent === 'undo' && (parsed.disagree || texts.some((t) => parse(t).intent !== 'undo'))) return { status: 'done', reply: r.repeatCommand() };
+  // "Ramesh ka khata dikhao" is a balance question.
+  if (parsed.intent === 'unknown' && /\b(khata|hisab) (dikha|bata)/.test(parsed.norm)) parsed.intent = 'balance';
+  // "Ramesh ka hisaab batao" asks about one person, not the whole day.
+  if (parsed.intent === 'summary' && matchCustomers(parsed.nameTokens, store.customers()).length === 1) parsed.intent = 'balance';
   let result;
   switch (parsed.intent) {
     case 'credit':

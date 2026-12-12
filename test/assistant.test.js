@@ -246,3 +246,16 @@ test('a question can be answered by a server instance that never saw it', async 
   store.load().context = {};
   assert.equal((await say('Sharma', forged)).transactionId, undefined);
 });
+
+test('one person\'s hisaab is their balance, and new names come out clean', async () => {
+  for (const text of ['Ramesh ka hisaab batao', 'Ramesh ka khata dikhao']) {
+    const res = await say(text);
+    assert.equal(res.intent, 'balance', text);
+    assert.match(res.reply, /450/);
+  }
+  assert.equal((await say('aaj ka hisaab batao')).intent, 'summary');
+  for (const text of ['Ravi naya grahak hai', 'add a new customer called Ravi']) {
+    store.reset();
+    assert.equal((await say(text)).pending.name, 'Ravi', text);
+  }
+});
