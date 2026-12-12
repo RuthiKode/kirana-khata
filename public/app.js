@@ -176,11 +176,13 @@ async function send(text, byVoice = false, audio = null, alts = [], source = 'ty
   if (!text && !wav) return;
   $('heard').textContent = text ? `“${text}”` : '…';
   setMic('busy');
+  const session = app.shop;
+  const command = { text, alts, source, lang: app.lang, pending: { commandId: crypto.randomUUID(), question: app.pending } };
   try {
     // When answering a follow-up ("haan", "Sharma"), the receipt is still the
     // original sentence that named the customer and the amount.
     const receiptAudio = app.pending ? app.pendingAudio : audio;
-    const result = await api('/api/command', { text, alts, source, wav: wav || undefined, lang: app.lang, pending: app.pending, audio: receiptAudio || undefined });
+    const result = await api('/api/command', { ...command, wav: wav || undefined, audio: receiptAudio || undefined });
     if (result.heard) $('heard').textContent = `“${result.heard}”`;
     result.source = source;
     app.pending = result.status === 'pending' ? result.pending : null;
@@ -189,27 +191,28 @@ async function send(text, byVoice = false, audio = null, alts = [], source = 'ty
     render(result.state);
     showReply(result);
     if (app.openCustomer && result.customerId === app.openCustomer) openCustomer(app.openCustomer, { keepFocus: true });
-    await new Promise((done) => speak(result.reply, () => {
-      // Keep the conversation hands-free when the app asked a question.
-      if (app.pending && app.recognition && app.usedVoice) startListening();
-      done();
-    }));
+    await new Promise((done) => speak(result.reply, done));
+    if (session && session === app.shop) resumeShop();
+    else if (!session && app.pending && app.usedVoice) startListening();
   } catch (err) {
+    if (app.shop) stopShop();
     if (err instanceof TypeError || !navigator.onLine) {
       // No connection: keep the sentence on this phone and add it once we're back online.
-      if (!app.pending) {
-        app.queue.push({ text, lang: app.lang });
+      if (text) {
+        app.queue.push(command);
+        app.pending = null;
         store('khata.queue', app.queue);
         updateNet();
         showReply({ reply: `No internet. Saved on this phone: “${text}”. It will be added when you're back online (${app.queue.length} waiting).` }, 'error');
       } else {
-        showReply({ reply: 'No internet. Answer again once you are back online.' }, 'error');
+        showReply({ reply: 'No internet. Please repeat the voice command once online.' }, 'error');
       }
     } else {
       showReply({ reply: `Something went wrong on the server (${err.message}). Try again.` }, 'error');
     }
   } finally {
     if (!app.listening) setMic('idle');
+    if (!app.pending && navigator.onLine) flushQueue();
   }
 }
 
@@ -218,6 +221,46 @@ async function send(text, byVoice = false, audio = null, alts = [], source = 'ty
 // It stops after 2.5 s of silence, or when the shopkeeper taps Done.
 
 const SILENCE_MS = 2500;
+
+function stopShop() {
+  clearTimeout(app.shop?.timer);
+  app.shop = null;
+  if (app.shopButton) app.shopButton.textContent = 'Start Shop Mode';
+  if (app.shopStop) app.shopStop.hidden = true;
+  if (app.listening || app.starting) {
+    app.cancelled = true;
+    app.recognition.abort();
+  }
+  app.micStream?.getTracks().forEach((track) => track.stop());
+  app.micStream = null;
+}
+
+function resumeShop() {
+  if (!app.shop) return;
+  if (Date.now() - app.shop.lastSpeech >= 60000) return stopShop();
+  clearTimeout(app.shop.timer);
+  app.shop.timer = setTimeout(() => {
+    if (window.speechSynthesis?.speaking) resumeShop();
+    else startListening();
+  }, 350);
+}
+
+function setupShop() {
+  if (!app.recognition) return;
+  app.shopButton = button('Start Shop Mode', () => {
+    if (app.shop) return stopShop();
+    if (app.listening || app.starting || window.speechSynthesis?.speaking) return;
+    app.shop = { lastSpeech: Date.now() };
+    app.shopButton.textContent = 'Stop Shop Mode';
+    app.shopStop.hidden = false;
+    startListening();
+  }, 'btn');
+  $('status').after(app.shopButton);
+  app.shopStop = button('Stop Shop Mode', stopShop, 'btn ghost-light');
+  app.shopStop.hidden = true;
+  $('listenCancel').after(app.shopStop);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && app.shop) stopShop(); });
+}
 
 function setupRecognition() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -233,18 +276,32 @@ function setupRecognition() {
   rec.maxAlternatives = 3;
 
   let finals = [];
-  let lastAlts = [];
+  let alternatives = [];
   let silence = null;
   const armSilence = () => { clearTimeout(silence); silence = setTimeout(() => rec.stop(), SILENCE_MS); };
 
-  rec.onstart = () => { finals = []; lastAlts = []; app.micError = null; app.cancelled = false; app.listening = true; setMic('listening'); startRecording(); armSilence(); };
+  rec.onstart = () => {
+    app.starting = false;
+    if (app.cancelled) return rec.abort();
+    finals = [];
+    alternatives = [];
+    app.micError = null;
+    app.listening = true;
+    setMic('listening');
+    startRecording();
+    armSilence();
+  };
   rec.onresult = (e) => {
     // Rebuild from all results each time; some phones repeat earlier ones.
     finals = [];
+    alternatives = [];
     let interim = '';
     for (let i = 0; i < e.results.length; i++) {
       const r = e.results[i];
-      if (r.isFinal) { finals.push(r[0].transcript.trim()); lastAlts = Array.from(r, (alt) => alt.transcript.trim()).slice(1); }
+      if (r.isFinal) {
+        alternatives.push(Array.from(r, (alt) => alt.transcript.trim()).slice(1));
+        finals.push(r[0].transcript.trim());
+      }
       else interim += r[0].transcript;
     }
     const shown = [...finals, interim].join(' ').trim();
@@ -253,21 +310,28 @@ function setupRecognition() {
     armSilence();
   };
   rec.onerror = (e) => {
+    if (app.shop && !['no-speech', 'aborted'].includes(e.error)) stopShop();
     app.micError = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? tb('micBlocked') : null;
     // Some phones can't share the mic between recognition and recording.
     if (e.error === 'audio-capture') app.recordingOff = true;
   };
   rec.onend = async () => {
     clearTimeout(silence);
+    app.starting = false;
     app.listening = false;
     setMic('idle');
     const audio = await stopRecording();
     const wav = stopPcm();
     if (app.cancelled) { app.cancelled = false; $('heard').textContent = ''; return; }
     const text = finals.join(' ').trim();
-    // Other guesses swap only the last spoken piece.
-    const head = finals.slice(0, -1).join(' ');
-    const alts = lastAlts.map((a) => `${head} ${a}`.trim());
+    if (app.shop) {
+      if (!text && !wav) return resumeShop();
+      if (/^(?:stop(?: shop mode)?|bas karo|बस करो|शॉप मोड बंद करो)[.!]?$/i.test(text)) return stopShop();
+      if (text) app.shop.lastSpeech = Date.now();
+    }
+    // Keep conflicts from earlier phrases too (e.g. the customer's name).
+    const alts = alternatives.flatMap((choices, index) => choices.map((choice) =>
+      finals.map((part, i) => i === index ? choice : part).join(' '))).slice(0, 4);
     // With Wispr on the server, its audio is sent even if the browser heard nothing.
     if (text || wav) send(text, true, audio, alts, 'browser', wav);
     else showReply({ reply: app.micError || t('noSpeech'), replyEn: app.micError ? null : (app.lang === 'en' ? null : pack('en').ui.noSpeech) }, 'error');
@@ -331,6 +395,7 @@ async function startRecording() {
   if (!navigator.mediaDevices?.getUserMedia) return;
   try {
     app.micStream = app.micStream || await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (!app.listening) { stopShop(); return; }
     startPcm(app.micStream);
     if (app.recordingOff || !window.MediaRecorder) return;
     const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m));
@@ -367,11 +432,12 @@ function playReceipt(txId) {
 }
 
 function startListening() {
-  if (!app.recognition || app.listening) return;
-  window.speechSynthesis?.cancel();
+  if (!app.recognition || app.listening || app.starting || window.speechSynthesis?.speaking) return;
+  app.starting = true;
+  app.cancelled = false;
   app.recognition.lang = langMeta().speech;
   $('listenText').textContent = '';
-  try { app.recognition.start(); } catch { /* already started */ }
+  try { app.recognition.start(); } catch { app.starting = false; stopShop(); }
 }
 
 function toggleMic() {
@@ -401,6 +467,10 @@ function voiceFor(lang) {
 }
 
 function speak(text, onDone) {
+  if (app.shop) {
+    clearTimeout(app.shop.timer);
+    if (app.listening || app.starting) { app.cancelled = true; app.recognition.abort(); }
+  }
   const synth = window.speechSynthesis;
   const voice = voiceFor(app.lang);
   updateVoiceNote(voice);
@@ -608,7 +678,7 @@ function dayLabel(ts) {
 function entryRow(tx, label) {
   const row = el('div', 'entry');
   const who = el('div', 'who');
-  who.append(el('span', 'row-name', label));
+  who.append(el('span', 'row-name', label + (tx.superseded ? ' (replaced)' : tx.replaces ? ' (correction)' : '')));
   who.append(el('small', '', new Date(tx.ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })));
   row.append(who);
   row.append(el('span', 'num cr', tx.type === 'credit' ? rupees(tx.amount) : ''));
@@ -858,7 +928,11 @@ async function flushQueue() {
   try {
     while (app.queue.length && !app.pending) {
       const item = app.queue[0];
-      const result = await api('/api/command', { text: item.text, lang: item.lang, pending: null });
+      if (!item.pending?.commandId) {
+        item.pending = { commandId: crypto.randomUUID(), question: null };
+        store('khata.queue', app.queue);
+      }
+      const result = await api('/api/command', item);
       app.queue.shift();
       store('khata.queue', app.queue);
       render(result.state);
@@ -1003,7 +1077,7 @@ function bindActions() {
   $('typeBtn').onclick = () => openAdd();
   $('slipClose').onclick = closeSlip;
   $('listenDone').onclick = () => app.recognition?.stop();
-  $('listenCancel').onclick = () => { app.cancelled = true; app.recognition?.abort(); };
+  $('listenCancel').onclick = stopShop;
   $('langPill').onclick = openLangSheet;
   $('search').oninput = (e) => { app.filter = e.target.value; renderCustomers(); };
   $('undoBtn').onclick = undoLast;
@@ -1023,7 +1097,7 @@ function bindActions() {
     if (e.key === 'Escape') {
       const open = $$('.sheet-wrap').find((w) => !w.hidden);
       if (open) closeSheet(open.id);
-      else if (app.listening) { app.cancelled = true; app.recognition?.abort(); }
+      else if (app.listening || app.shop) stopShop();
       else closeSlip();
     }
     if (e.code === 'Space' && document.activeElement === document.body && $('onboard').hidden) { e.preventDefault(); toggleMic(); }
@@ -1042,6 +1116,7 @@ async function init() {
   try { await loadPack(app.lang); } catch { app.lang = 'en'; }
   useScriptFont(app.lang);
   app.recognition = setupRecognition();
+  setupShop();
   bindActions();
   applyI18n();
   renderExamples();

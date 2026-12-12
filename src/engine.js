@@ -2,6 +2,8 @@
 // Multi-turn steps (pick a customer, confirm a big amount, add a new customer)
 // come back as a `pending` object that the browser sends with the next sentence.
 
+const { amountsIn } = require('./numbers');
+const safety = require('./safety');
 const store = require('./store');
 const { parse, matchCustomers, matchQuality, pickOption, yesNo, displayName } = require('./parser');
 const { PACKS } = require('./langs');
@@ -52,25 +54,53 @@ function apply(action, lang, { confirmed = false } = {}) {
     const message = r.message(name, balance, store.load().shop);
     return { status: 'done', reply: r.remind(name), customerId: customer.id, reminder: reminderLinks(customer, message) };
   }
+  if (!Number.isSafeInteger(action.amount) || action.amount <= 0 || action.amount > 10000000) {
+    return { status: 'done', reply: 'Please repeat a valid whole rupee amount.' };
+  }
   if (action.kind === 'limit') {
+    if (!confirmed && (action.readBack || action.amount > CONFIRM_ABOVE)) {
+      return { status: 'pending', reply: 'Set ' + name + ' limit to ₹' + action.amount + '?', pending: { type: 'confirm', action } };
+    }
     store.setLimit(customer.id, action.amount);
     return { status: 'done', reply: r.limitSet(name, action.amount), customerId: customer.id, limit: action.amount };
   }
   // One question covers both checks: a big amount, or udhaar past the customer's limit.
-  const after = store.balanceOf(customer.id) + action.amount;
+  const original = action.replaces && store.activeEntries().find((t) => t.id === action.replaces);
+  if (action.replaces && !original) return { status: 'done', reply: 'That entry has changed. Please start again.' };
+  const previous = original && original.customerId === customer.id ? original.amount : 0;
+  const after = store.balanceOf(customer.id) + (action.kind === 'credit' ? 1 : -1) * (action.amount - previous);
   const limit = store.limitOf(customer);
   const overLimit = action.kind === 'credit' && after > limit;
   // An entry the app is not sure it heard right is read back first ("Ramesh,
   // ₹250 udhaar. Add it?"), so a wrong entry is never saved silently.
   const large = action.amount > CONFIRM_ABOVE;
+  const duplicate = safety.duplicate(action, store.activeEntries());
+  if (original && !confirmed) {
+    const oldName = nameIn(store.getCustomer(original.customerId), lang);
+    return { status: 'pending', pending: { type: 'confirm', reason: 'correction', action },
+      reply: (overLimit ? 'Over limit. ' : '') + 'Change ' + original.type + ' from ' + oldName + ' ₹' + original.amount
+        + ' to ' + name + ' ₹' + action.amount + '? New balance ₹' + after + '.' };
+  }
+  if (action.compound && !confirmed) {
+    const { purchase, cash, credit } = action.compound;
+    const warning = (duplicate ? 'Possible duplicate. ' : '') + (overLimit ? 'Over limit. ' : '');
+    return { status: 'pending', customerId: customer.id, pending: { type: 'confirm', reason: 'compound', action },
+      reply: warning + name + ': purchase ₹' + purchase + ' minus cash ₹' + cash + '. Add ₹' + credit + ' credit, total ₹' + after + '?' };
+  }
+  if (duplicate && !confirmed) {
+    return { status: 'pending', reply: 'Recent entry for the same amount. ' + r.readBack(name, action.kind, action.amount),
+      pending: { type: 'confirm', reason: 'duplicate', action }, customerId: customer.id };
+  }
   if ((overLimit || large || action.readBack) && !confirmed) {
-    const reply = overLimit ? r.overLimit(name, after, limit) : large ? r.confirm(name, action.amount) : r.readBack(name, action.kind, action.amount);
+    let reply = overLimit ? r.overLimit(name, after, limit) : large ? r.confirm(name, action.amount) : r.readBack(name, action.kind, action.amount);
+    if (action.readBack && (large || overLimit)) reply = (overLimit ? 'Over limit. ' : '') + r.readBack(name, action.kind, action.amount);
     const reason = overLimit ? 'limit' : large ? 'large' : 'readback';
     return { status: 'pending', reply, pending: { type: 'confirm', reason, action }, customerId: customer.id };
   }
-  const tx = store.addTransaction(customer.id, action.kind, action.amount, action.text);
+  const tx = store.addTransaction(customer.id, action.kind, action.amount, action.text, action.replaces);
+  tx.lang = lang;
   const balance = store.balanceOf(customer.id);
-  const reply = action.kind === 'credit' ? r.credit(name, action.amount, balance) : r.payment(name, action.amount, balance);
+  const reply = original ? 'Correction saved. ' + r.balance(name, balance) : action.kind === 'credit' ? r.credit(name, action.amount, balance) : r.payment(name, action.amount, balance);
   // Customer confirmation: a ready-to-send WhatsApp/SMS so the customer has the record too.
   const notify = reminderLinks(customer, r.receipt(name, action.kind, action.amount, balance, store.load().shop));
   return { status: 'done', reply, customerId: customer.id, transactionId: tx.id, notify };
@@ -79,16 +109,14 @@ function apply(action, lang, { confirmed = false } = {}) {
 // Resolves "which customer?" for an action that names one.
 function withCustomer(kind, parsed, text, lang) {
   const r = replies(lang);
-  const action = { kind, amount: parsed.amount, text };
+  const action = { kind, lang, amount: parsed.amount, text, compound: parsed.compound,
+    tracked: parsed.tracked, readBack: Boolean(parsed.fallback || parsed.disagree) };
   if (parsed.nameTokens.length === 0) return { status: 'done', reply: r.noName() };
 
   const matches = matchCustomers(parsed.nameTokens, store.customers());
   if (matches.length === 1) {
-    // Read back when: no udhaar/payment word was heard, the name was only a near
-    // match, the speech guesses disagreed on the amount, or the AI filled it in.
-    const unsure = parsed.fallback || parsed.disagree || parsed.source === 'ai'
-      || matchQuality(parsed.nameTokens, matches[0]) === 'fuzzy';
-    return apply({ ...action, customerId: matches[0].id, readBack: unsure && (kind === 'credit' || kind === 'payment') }, lang);
+    const unsure = action.readBack || matchQuality(parsed.nameTokens, matches[0]) === 'fuzzy';
+    return apply({ ...action, customerId: matches[0].id, readBack: unsure }, lang);
   }
   if (matches.length > 1) {
     const first = nameIn(matches[0], lang).split(' ')[0];
@@ -165,16 +193,73 @@ function bestReading(texts) {
     if (s > bestScore) { best = r; bestScore = s; }
   }
   const p = best.parsed;
-  // Another guess with the same action but a different amount: read it back.
-  p.disagree = WRITES.has(p.intent) && readings.some((r) => r !== best && r.parsed.intent === p.intent && r.parsed.amount && p.amount && r.parsed.amount !== p.amount);
+  p.disagree = readings.some((r) => r !== best && safety.conflicts(p, r.parsed, customers));
   return best;
 }
 
-async function understand(text, lang = 'en', pending = null, { alts = [] } = {}) {
+const IDLE_MS = 2 * 60 * 1000;
+
+// Narrow follow-ups only. Never interpret a bare amount as an edit.
+function followUp(text, lang, context, pending) {
+  const norm = normalize(text).replace(/\?/g, '').trim();
+  const repeat = { status: 'done', reply: 'Please repeat the full entry with the customer name.' };
+  if (/^us(?:a)?(?:ne|ko) /.test(norm)) {
+    if (!context.customerId) return repeat;
+    const customerId = context.customerId;
+    if (/^us(?:a)?ko (?:reminder|rimaindar|yad) /.test(norm)) return apply({ customerId, kind: 'remind' }, lang);
+    if (/^us(?:a)?ne kit(?:a)?na diya$/.test(norm)) {
+      const payment = store.activeEntries().findLast((t) => t.customerId === customerId && t.type === 'payment');
+      const name = nameIn(store.getCustomer(customerId), lang);
+      return { status: 'done', customerId, reply: payment ? name + ' last paid ₹' + payment.amount + '.' : 'No payment recorded for ' + name + '.' };
+    }
+    return repeat;
+  }
+
+  const move = norm.match(/^gal(?:a)?ti se (.+) bola (.+) (?:pe|par) dalo$/);
+  const edit = /^(?:nahin? |no )?.+ (?:nahin?|not) .+ tha$/.test(norm);
+  if (!move && !edit) return null;
+  const tx = store.activeEntries().at(-1);
+  const action = pending?.type === 'confirm' ? pending.action : null;
+  if (pending && (!action || action.compound || action.replaces)) return repeat;
+  if (!action && (!tx || tx.id !== context.transactionId || tx.customerId !== context.customerId)) return repeat;
+  const next = action ? { ...action, readBack: true } :
+    { customerId: tx.customerId, kind: tx.type, amount: tx.amount, replaces: tx.id, text };
+  if (move) {
+    const old = matchCustomers(parse(move[1]).nameTokens, store.customers());
+    const matches = matchCustomers(parse(move[2]).nameTokens, store.customers());
+    if (old.length !== 1 || old[0].id !== next.customerId || matches.length > 1) return repeat;
+    if (!matches.length) {
+      if (!/^[a-z]{2,30}$/.test(move[2])) return repeat;
+      const name = displayName(move[2]);
+      return { status: 'pending', reply: 'Create ' + name + ' before moving this entry?',
+        pending: { type: 'new', name, action: next } };
+    }
+    next.customerId = matches[0].id;
+  } else {
+    const { groups } = amountsIn(norm.split(' '));
+    if (groups.length !== 2 || groups[0].amount !== next.amount) return repeat;
+    next.amount = groups[1].amount;
+  }
+  return apply(next, lang);
+}
+
+async function understand(text, lang = 'en', pending = null, { alts = [], commandId } = {}) {
   const r = replies(lang);
   const texts = [...new Set([text, ...alts].map((t) => String(t || '').trim()).filter(Boolean))].slice(0, 5);
   if (!texts.length) return { status: 'done', reply: r.unknown() };
+  const context = store.load().context || {};
+  if (pending && (!context.pending || JSON.stringify(pending) !== JSON.stringify(context.pending))) {
+    return { status: 'done', reply: 'Question expired. Please repeat the entry.' };
+  }
+  const follow = followUp(texts[0], lang, context, pending);
+  if (follow) return follow;
   if (pending) {
+    const answers = texts.map((t) => pending.type === 'choose'
+      ? pickOption(t, pending.options.map(store.getCustomer).filter(Boolean))?.id || yesNo(t)
+      : yesNo(t)).filter(Boolean);
+    if (new Set(answers).size > 1 || texts.some((t) => parse(t).amount)) {
+      return { status: 'pending', pending, reply: 'Please repeat just your choice.' };
+    }
     // Use the first guess that answers the question; otherwise ask again.
     for (const t of texts) {
       const res = resolvePending(t, pending, lang);
@@ -186,17 +271,31 @@ async function understand(text, lang = 'en', pending = null, { alts = [] } = {})
   const chosen = bestReading(texts);
   text = chosen.text;
   let parsed = chosen.parsed;
+  parsed.tracked = Boolean(commandId);
   parsed.rawName = rawNameFrom(text, parsed);
   let source = 'rules';
 
+  if (/^dukan band(?: karo)?$/.test(parsed.norm)) parsed.intent = 'summary';
   if (parsed.intent === 'unknown' && llm.enabled()) {
     const ai = await llm.extract(text, store.customers().map((c) => c.name));
-    if (ai && ai.intent && ai.intent !== 'unknown') {
-      parsed = { ...parsed, intent: ai.intent, amount: ai.amount || parsed.amount, nameTokens: ai.name ? ai.name.toLowerCase().split(/\s+/) : parsed.nameTokens, source: 'ai' };
+    if (ai && ai.intent && ai.intent !== 'unknown' && ai.intent !== 'undo' && !WRITES.has(ai.intent)) {
+      parsed = { ...parsed, intent: ai.intent, nameTokens: ai.name ? ai.name.toLowerCase().split(/\s+/) : parsed.nameTokens, source: 'ai' };
       source = 'ai';
     }
   }
 
+  if (WRITES.has(parsed.intent)) {
+    if (/[-−]\s*₹?\s*\d/.test(text)) return { status: 'done', reply: 'Please repeat a positive amount.' };
+    const check = safety.inspect(parsed);
+    if (check.hold) return { status: 'done', reply: check.hold };
+    if (check.compound) {
+      parsed.intent = 'credit';
+      parsed.compound = check.compound;
+      parsed.amount = check.compound.credit;
+    }
+    parsed.disagree ||= check.unsure || /[?]$/.test(text) || /\b(aur|and|or|ya)\b/.test(parsed.norm);
+  }
+  if (parsed.intent === 'undo' && (parsed.disagree || texts.some((t) => parse(t).intent !== 'undo'))) return { status: 'done', reply: 'Please repeat your command.' };
   let result;
   switch (parsed.intent) {
     case 'credit':
@@ -213,7 +312,13 @@ async function understand(text, lang = 'en', pending = null, { alts = [] } = {})
     }
     case 'summary': {
       const s = store.summary();
-      result = { status: 'done', reply: r.summary(s.credit, s.collected, s.total) };
+      const late = store.customers().map((c) => ({ c, days: store.overdueDays(c.id), balance: store.balanceOf(c.id) }))
+        .filter((d) => d.days >= 15 && d.balance > 0).sort((a, b) => b.days - a.days).slice(0, 3)
+        .map(({ c, balance }) => nameIn(c, lang) + ' ₹' + balance);
+      const net = s.credit - s.collected;
+      const extra = lang === 'hi' ? ' शुद्ध बदलाव ₹' + net + '। 15 दिन से बकाया: ' + (late.join(', ') || 'कोई नहीं')
+        : ' Net change ₹' + net + '. Overdue 15+ days: ' + (late.join(', ') || 'none');
+      result = { status: 'done', reply: r.summary(s.credit, s.collected, s.total) + extra };
       break;
     }
     case 'undo':
@@ -227,8 +332,32 @@ async function understand(text, lang = 'en', pending = null, { alts = [] } = {})
 
 // Plain-text reply out; which template made it rides along as `say` so the
 // server can render the same reply in English for the bilingual screen.
-async function handle(...args) {
-  const res = await understand(...args);
+function handle(text, lang, pending, options = {}) {
+  // The existing HTTP route forwards only pending and alts. Carry the ID
+  // alongside a question, including when the first turn has no question.
+  const commandId = pending?.commandId || options.commandId;
+  if (commandId && (typeof commandId !== 'string' || !/^[\w-]{1,100}$/.test(commandId))) {
+    return { status: 'done', reply: 'Invalid command ID.' };
+  }
+  const question = pending?.commandId ? pending.question : pending;
+  return store.runCommand(commandId, () => respond(text, lang, question, { ...options, commandId }));
+}
+
+async function respond(text, lang, pending, options) {
+  const ledger = store.load();
+  if (!ledger.context || Date.now() - ledger.context.at > IDLE_MS) ledger.context = {};
+  const ctx = ledger.context;
+  const res = await understand(text, lang, pending, options);
+  ctx.at = Date.now();
+  if (res.customerId) ctx.customerId = res.customerId;
+  if (res.transactionId) {
+    ctx.transactionId = res.transactionId;
+    if (ledger.transactions.at(-1).replaces) ctx.lastCorrection = res.transactionId;
+  }
+  if (res.pending) {
+    if (options.commandId && res.pending !== pending) res.pending.turn = options.commandId;
+    ctx.pending = structuredClone(res.pending);
+  } else if (options.commandId || res.transactionId || res.limit || !pending) delete ctx.pending;
   if (res.reply && typeof res.reply === 'object') {
     res.say = res.reply.key ? { key: res.reply.key, args: res.reply.args } : null;
     res.reply = String(res.reply);

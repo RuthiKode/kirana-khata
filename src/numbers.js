@@ -75,4 +75,18 @@ function parseAmount(rawTokens) {
   return seen && amount > 0 ? amount : null;
 }
 
-module.exports = { parseAmount, isNumberWord };
+// Keep spoken groups ("two hundred fifty") together, but split adjacent digits.
+function amountsIn(rawTokens) {
+  const tokens = rawTokens.flatMap(splitCompound);
+  const groups = [];
+  for (let i = 0; i < tokens.length; i++) {
+    if (!countsAsNumber(tokens, i)) continue;
+    const start = i;
+    while (i + 1 < tokens.length && countsAsNumber(tokens, i + 1)
+      && !(/^\d+$/.test(tokens[i]) && /^\d+$/.test(tokens[i + 1]))) i++;
+    groups.push({ start, end: i, amount: parseAmount(tokens.slice(start, i + 1)) });
+  }
+  return { tokens, groups };
+}
+
+module.exports = { parseAmount, isNumberWord, amountsIn };

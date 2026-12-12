@@ -65,10 +65,46 @@ function freshSeed() {
   return seed;
 }
 
+// Serialize commands per ledger. Persist the result and its changes in one rename,
+// so a lost response (even across a restart) cannot repeat a payment or undo.
+const queues = new Map();
+const batch = new AsyncLocalStorage();
+const COMMAND_WINDOW = 64;
+
+async function runCommand(id, execute) {
+  const key = spaceId();
+  const previous = queues.get(key) || Promise.resolve();
+  const job = previous.catch(() => {}).then(async () => {
+    const ledger = load();
+    const cached = id && ledger.commands?.find((c) => c.id === id);
+    if (cached) return structuredClone(cached.result || { status: 'done', reply: 'Already processed.' });
+    const before = structuredClone(ledger);
+    const changes = { dirty: false };
+    try {
+      const result = await batch.run(changes, execute);
+      if (id) {
+        ledger.commands ||= [];
+        ledger.commands.push({ id, result: structuredClone(result) });
+        if (ledger.commands.length > COMMAND_WINDOW) ledger.commands.shift();
+      }
+      if (changes.dirty || id) save();
+      return result;
+    } catch (err) {
+      spaces.set(key, before);
+      throw err;
+    }
+  });
+  queues.set(key, job);
+  try { return await job; }
+  finally { if (queues.get(key) === job) queues.delete(key); }
+}
+
 function save() {
+  if (batch.getStore()) { batch.getStore().dirty = true; return; }
   const { file } = paths();
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(spaces.get(spaceId()), null, 2));
+  fs.writeFileSync(file + '.tmp', JSON.stringify(spaces.get(spaceId()), null, 2));
+  fs.renameSync(file + '.tmp', file);
 }
 
 function reset() {
@@ -103,11 +139,15 @@ function restore(data) {
     if (!t || !ids.has(t.customerId) || !['credit', 'payment'].includes(t.type)) return false;
     const amount = Number(t.amount);
     if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000) return false;
-    cleanTx.push({ id: String(t.id || '').slice(0, 40) || `t${Math.random().toString(36).slice(2, 10)}`, customerId: t.customerId, type: t.type, amount, text: String(t.text || '').slice(0, 200), ts: Number(t.ts) || Date.now(), ...(SOURCES.has(t.source) ? { source: t.source } : {}) });
+    // Preserve only backward links to a real earlier entry.
+    const replaces = t.replaces && cleanTx.some((old) => old.id === t.replaces) ? t.replaces : null;
+    cleanTx.push({ ...(replaces ? { replaces } : {}), id: String(t.id || '').slice(0, 40) || `t${Math.random().toString(36).slice(2, 10)}`, customerId: t.customerId, type: t.type, amount, text: String(t.text || '').slice(0, 200), ts: Number(t.ts) || Date.now(), ...(SOURCES.has(t.source) ? { source: t.source } : {}) });
   }
   const shop = typeof data.shop === 'string' ? data.shop.slice(0, 80) : load().shop;
   const creditLimit = Number(data.creditLimit) > 0 && Number(data.creditLimit) <= 10000000 ? Number(data.creditLimit) : DEFAULT_LIMIT;
-  spaces.set(spaceId(), { shop, creditLimit, customers: cleanCustomers, transactions: cleanTx });
+  const commands = Array.isArray(data.commandIds) ? data.commandIds.slice(-COMMAND_WINDOW)
+    .filter((id) => typeof id === 'string' && id.length <= 100).map((id) => ({ id })) : [];
+  spaces.set(spaceId(), { shop, creditLimit, commands, customers: cleanCustomers, transactions: cleanTx });
   untouched.delete(spaceId());
   save();
   return true;
@@ -147,8 +187,15 @@ function customers() {
   return load().customers;
 }
 
+// Corrections append a replacement. Originals remain in the audit history.
+function activeEntries() {
+  const entries = load().transactions;
+  const replaced = new Set(entries.map((t) => t.replaces).filter(Boolean));
+  return entries.filter((t) => !replaced.has(t.id));
+}
+
 function balanceOf(customerId) {
-  return load().transactions
+  return activeEntries()
     .filter((t) => t.customerId === customerId)
     .reduce((sum, t) => sum + (t.type === 'credit' ? t.amount : -t.amount), 0);
 }
@@ -186,8 +233,9 @@ function setLimit(customerId, amount) {
   return customer;
 }
 
-function addTransaction(customerId, type, amount, text) {
+function addTransaction(customerId, type, amount, text, replaces = null) {
   const tx = { id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, customerId, type, amount, text: text || '', ts: Date.now() };
+  if (replaces) tx.replaces = replaces;
   load().transactions.push(tx);
   untouched.delete(spaceId());
   save();
@@ -220,6 +268,10 @@ function undoLast() {
   const s = load();
   const idx = s.transactions.map((t) => !String(t.id).startsWith('seed-')).lastIndexOf(true);
   if (idx === -1) return null;
+  if (s.transactions[idx].replaces) {
+    const original = s.transactions.find((t) => t.id === s.transactions[idx].replaces);
+    return addTransaction(original.customerId, original.type, original.amount, 'Undo correction', s.transactions[idx].id);
+  }
   const [removed] = s.transactions.splice(idx, 1);
   if (removed.audio) fs.rmSync(path.join(paths().audio, `${removed.id}.${AUDIO_TYPES[removed.audio]}`), { force: true });
   save();
@@ -234,7 +286,7 @@ function isToday(ts) {
 
 function summary() {
   const s = load();
-  const today = s.transactions.filter((t) => isToday(t.ts));
+  const today = activeEntries().filter((t) => isToday(t.ts));
   const credit = today.filter((t) => t.type === 'credit').reduce((a, t) => a + t.amount, 0);
   const collected = today.filter((t) => t.type === 'payment').reduce((a, t) => a + t.amount, 0);
   const total = s.customers.reduce((a, c) => a + Math.max(0, balanceOf(c.id)), 0);
@@ -252,7 +304,7 @@ function topDues(limit = 3) {
 // How many days the oldest unpaid credit has been waiting. Payments settle the
 // oldest credit first, the way a shopkeeper thinks about it.
 function overdueDays(customerId, now = Date.now()) {
-  const entries = load().transactions.filter((t) => t.customerId === customerId).sort((a, b) => a.ts - b.ts);
+  const entries = activeEntries().filter((t) => t.customerId === customerId).sort((a, b) => a.ts - b.ts);
   const open = [];
   for (const t of entries) {
     if (t.type === 'credit') { open.push({ ts: t.ts, left: t.amount }); continue; }
@@ -272,7 +324,7 @@ function statementFor(customerId) {
   const customer = getCustomer(customerId);
   if (!customer) return null;
   let running = 0;
-  const entries = load().transactions
+  const entries = activeEntries()
     .filter((t) => t.customerId === customerId)
     .sort((a, b) => a.ts - b.ts)
     .map((t) => {
@@ -291,7 +343,7 @@ function csvCell(v) {
 function exportCsv() {
   const s = load();
   const rows = [['Date', 'Customer', 'Type', 'Amount (INR)', 'Voice receipt', 'Entered by']];
-  for (const t of [...s.transactions].sort((a, b) => a.ts - b.ts)) {
+  for (const t of activeEntries().sort((a, b) => a.ts - b.ts)) {
     rows.push([new Date(t.ts).toISOString(), getCustomer(t.customerId)?.name || '?', t.type === 'credit' ? 'Udhaar given' : 'Payment received', t.amount, t.audio ? 'yes' : 'no', { browser: 'Browser speech', 'wispr-flow': 'Wispr Flow', typed: 'Typed', whatsapp: 'WhatsApp' }[t.source] || '']);
   }
   rows.push([], ['Customer', 'Balance due (INR)', 'Days overdue']);
@@ -302,7 +354,7 @@ function exportCsv() {
 // Everything except the audio, so the browser can keep a copy of its own khata.
 function backup() {
   const s = load();
-  return { shop: s.shop, creditLimit: s.creditLimit, customers: s.customers, transactions: s.transactions.map(({ audio, ...t }) => t) };
+  return { commandIds: (s.commands || []).map((c) => c.id), shop: s.shop, creditLimit: s.creditLimit, customers: s.customers, transactions: s.transactions.map(({ audio, ...t }) => t) };
 }
 
 function snapshot() {
@@ -311,9 +363,9 @@ function snapshot() {
     shop: s.shop,
     creditLimit: limitOf(null),
     customers: s.customers.map((c) => ({ ...c, balance: balanceOf(c.id), overdueDays: overdueDays(c.id), limit: limitOf(c) })).sort((a, b) => b.balance - a.balance),
-    transactions: s.transactions.slice(-25).reverse().map((t) => ({ ...t, name: getCustomer(t.customerId)?.name || '?' })),
+    transactions: s.transactions.slice(-25).reverse().map((t) => ({ ...t, superseded: s.transactions.some((x) => x.replaces === t.id), name: getCustomer(t.customerId)?.name || '?' })),
     summary: summary(),
   };
 }
 
-module.exports = { meta, SOURCES, tagSource, limitOf, setLimit, backup, statementFor, exportCsv, overdueDays, inSpace, spaceId, isFresh, restore, attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };
+module.exports = { runCommand, activeEntries, meta, SOURCES, tagSource, limitOf, setLimit, backup, statementFor, exportCsv, overdueDays, inSpace, spaceId, isFresh, restore, attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };
