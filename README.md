@@ -46,6 +46,9 @@ You don't need any keys or a `.env` file. Without Docker, run `node server.js` w
 
 ## What you can say
 
+Also: several entries at once ("Ramesh 100 udhaar, Sunita 200 udhaar"), "send Ramesh his bill", "help", and "Ramesh ko 200 mat likho" (nothing is written). Money the shop hands over ("Ramesh ko 200 diye") is udhaar and is read back. Any old entry can be changed or cancelled by tapping it in the customer's khata; the original stays in history.
+
+
 | Language | Say | What happens |
 |---|---|---|
 | Hindi / Hinglish | `Ramesh ne 200 udhaar liye` | Adds ₹200 credit to Ramesh and speaks the new balance |
@@ -154,10 +157,13 @@ mic ──► Web Speech API (browser, hi-IN / te-IN / mr-IN / ta-IN / bn-IN / e
 ```
 server.js          HTTP server + JSON API (Node built-ins only)
 src/translit.js    Indic script → Latin, normalisation, name outlines
-src/numbers.js     Spoken numbers in 6 languages
+src/numbers.js     Spoken numbers
 src/parser.js      Intents, keywords, name matching, yes/no
 src/engine.js      Conversation steps and ledger actions
-src/replies.js     Spoken replies in Hindi, Telugu, Marathi, Tamil, Bengali, English
+src/replies.js     Spoken replies from the language packs
+src/safety.js      When to ask before saving
+src/lexicon.js     Word lists built from the language packs
+src/links.js       Encrypted statement links
 src/store.js       JSON-file ledger + voice receipt clips
 src/llm.js         Optional Claude fallback
 public/            Frontend (mic, reply card, customers, history)
@@ -183,6 +189,7 @@ All calls take the visitor's private ledger id in an `x-space` header, or `?s=` 
 | GET/POST | `/api/whatsapp` | Meta WhatsApp Cloud API webhook (verification and messages) |
 | POST | `/api/restore` | Browser hands back its copy of a lost ledger (only if the server one is untouched) |
 | POST | `/api/undo` | `{ "lang": "hi" }` |
+| POST | `/api/entry` | `{ "id", "amount", "type" }` or `{ "id", "cancel": true }` |
 | POST | `/api/reset` | |
 
 ## Limits of this prototype

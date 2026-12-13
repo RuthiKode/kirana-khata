@@ -33,22 +33,60 @@
 5. Put the files in `bench/data/` and run `npm run bench`. `bench/report.md` then shows browser speech and Wispr Flow side by side, per language. Copy the numbers into the deck's accuracy slide.
 
 ## 90-second demo (from the laptop: `node server.js`)
-1. "Digital khata and voice khata already exist. Ours asks before it writes doubtful money."
-2. Speak: "Ramesh ko 500 ka saman diya". It reads it back and says why. Say *haan*.
-3. Click the command box, dictate with Wispr Flow: "Anil Sharma ne 100 udhaar liye".
-4. Open Ramesh's **Statement** in a second tab. Tap **Wrong** on the new entry.
-5. Back in the app: the entry shows *Customer says wrong*. Dictate "Ramesh ne 500 udhaar liye" first if it is not the last entry, then "nahi, 500 nahi, 350 tha", then *haan*. The original stays in history.
-6. "No shopkeeper has used this yet. 99% is our typed test set, not speech. Please try to break it."
+Reset the demo data first.
 
-The correction command changes the **last** entry only, so do step 5 before adding anything else, or skip step 3.
+1. "Digital khata and voice khata already exist. Ours asks before it writes doubtful money."
+2. Speak "Ramesh ko 500 ka saman diya". It reads it back and says why. Say *haan*.
+3. Say "nahi, 500 nahi, 350 tha", then *haan*. The original stays in history.
+4. Dictate into the box with Wispr Flow: "Sunita 100 udhaar, Lakshmi ne 50 diye". One read-back, one *haan*, two entries.
+5. Say "Ramesh ko 200 mat likho". Nothing is written.
+6. Say "send Ramesh his bill". Open the **Statement**, tap **Wrong**, and show *Customer says wrong* in the app.
+7. "No shopkeeper has used this yet. Please try to break it."
+
+The spoken correction changes the **last** entry only, so keep step 3 right after step 2. Older entries are changed by tapping them in the customer's khata.
+
+## What mentors may try
+| They say or do | What happens |
+|---|---|
+| "help", "hello" | Example sentences |
+| "aaj kitna udhaar diya", "total baaki kitna hai" | Today's summary |
+| "Anil 100 udhaar" | Asks which Anil |
+| "Ramesh ko 200 diye" | Read back as udhaar, never saved silently |
+| "Ramesh ki entry delete karo" | Opens Ramesh's khata; tap the entry, cancel it |
+| "bijli ka bill 800 bhara" | Not treated as a customer's udhaar (asks or declines) |
+| "kal Ramesh 200 dega" | Known gap: reads it back as udhaar. Say *nahi* |
 
 ## Jury answers
-- **Market:** about 13 million kirana stores (2021-era estimates). A 2022 survey of 198 customers found about a third regularly use store credit. Not our TAM claim.
-- **Why not Khatabook?** It can add voice, and voice khata apps exist. Our bet is safety before writing and a correction trail. No moat is proven yet.
+- **Problem:** udhaar is written from memory in a paper book while the shopkeeper's hands are busy. Errors become arguments with customers.
+- **Market:** about 13 million kirana stores (2021-era estimates). A 2022 survey of 198 customers found about a third regularly use store credit. Neither figure is our own TAM claim.
+- **Why voice wins:** one sentence replaces find customer, tap, type, save. Reading back matters because speech gets money wrong.
+- **Why not Khatabook?** It can add voice, and voice khata apps exist. Our bet is safety before writing, the customer's answer, and a history nobody can silently edit. No moat is proven yet.
+- **Depth beyond APIs:** own rule engine for 10 languages, fuzzy and phonetic name matching, disagreement between speech guesses, signed follow-up questions, duplicate and limit checks, append-only corrections.
 - **Accuracy?** 126 typed sentences we wrote and tuned against. Speech accuracy is not measured.
-- **Shopkeepers?** None yet. The pilot is the next step.
+- **Shopkeepers?** None yet. The pilot is the next step: 10 to 20 shops, 4 weeks, measure daily use and first-time accuracy.
 - **Business?** Free ledger; paid automation is a hypothesis. No lending today.
-- **Privacy?** Not production compliant: no login, no consent notice, no retention rules yet. These come before a pilot.
+- **Risks:** noisy shops (read-back, typed box, Flow); wrong name or amount (ask before writing, correction trail); privacy (no login, consent or retention rules yet, needed before a pilot); hosted storage is temporary (run locally for the demo); competitors add voice (win on trust, not on voice).
+
+## Our own score estimate
+Self-assessed, not measured against other teams.
+
+| Round 1 | Before today | Now |
+|---|---|---|
+| Build depth (50) | 34 | 39 |
+| Live reliability (20) | 11 | 14 |
+| Voice-first flow (15) | 11 | 12 |
+| User fit (15) | 11 | 11 |
+| **Total** | **67** | **76** |
+
+| Round 2 (25 each) | Before today | Now |
+|---|---|---|
+| Problem and market | 14 | 14 |
+| Edge and adoption | 12 | 13 |
+| Technical depth | 17 | 19 |
+| Risks | 17 | 18 |
+| **Total** | **60** | **64** |
+
+Reasons: off-script sentences that saved wrong money are fixed, and batch entry and manual changes add depth. Market and user fit cannot rise without a real shopkeeper.
 
 ## If something breaks
 | Problem | Do this |

@@ -3,8 +3,7 @@
 // Wispr Flow as a keyboard, so this is optional.
 //
 // Providers are switched on by environment variables only:
-//   Wispr Flow API  WISPR_API_URL + WISPR_API_KEY (invite-only API; see
-//                   docs/finale-plan.md). Needs ffmpeg to turn a voice note
+//   Wispr Flow API  WISPR_API_URL + WISPR_API_KEY (invite-only API). Needs ffmpeg to turn a voice note
 //                   into the 16 kHz WAV it accepts.
 // With nothing configured, enabled() is false and callers fall back to text.
 

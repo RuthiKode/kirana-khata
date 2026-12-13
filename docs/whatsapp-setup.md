@@ -45,7 +45,7 @@ From a phone you added in step 2, send a WhatsApp message to the test number:
 | `lang te`, then `రమేష్ బాకీ ఎంత?` | The reply in Telugu |
 | `ledger` | Who owes the most |
 
-**Voice notes:** they get a polite "please type it" reply until a speech service is switched on. See `docs/finale-plan.md`.
+**Voice notes:** they get a polite "please type it" reply until a speech service is switched on. See `.env.example`.
 
 ## If it doesn't reply
 - **Verify and save fails:** the verify token in Meta and in Vercel differ, or you didn't redeploy after adding it.
