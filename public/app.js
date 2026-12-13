@@ -174,6 +174,12 @@ async function api(path, body) {
 async function send(text, byVoice = false, audio = null, alts = [], source = 'typed', wav = null) {
   text = text.trim();
   app.usedVoice = byVoice;
+  // "Close" puts the open khata away without a tap.
+  if (app.openCustomer && /^close(?: it| (?:the )?account)?[.!]?$/i.test(text)) {
+    closeSheet('custSheet');
+    if (app.shop) resumeShop();
+    return;
+  }
   if (!text && !wav) return;
   $('heard').textContent = text ? `“${text}”` : '…';
   setMic('busy');
@@ -192,6 +198,8 @@ async function send(text, byVoice = false, audio = null, alts = [], source = 'ty
     render(result.state);
     showReply(result);
     if (result.reminder && !app.demo) openWhatsApp(whatsapp(result.reminder, result.customerId));
+    // A khata left open would hide what the next command did.
+    if (!result.open && app.openCustomer && result.customerId !== app.openCustomer) closeSheet('custSheet');
     if (result.open) openCustomer(result.customerId);
     else if (app.openCustomer && result.customerId === app.openCustomer) openCustomer(app.openCustomer, { keepFocus: true });
     await new Promise((done) => speak(result.reply, done));

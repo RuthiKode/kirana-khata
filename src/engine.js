@@ -75,8 +75,15 @@ const OPEN_RE = /\b(?:open|khol\w*|teru\w*|show)\b/;
 const ACCOUNT_RE = /\b(?:acount|account|khata|hisab|ledger)\b/;
 const OPEN_WORDS = /^(?:open|khol\w*|teru\w*|show|acounts?|accounts?|khata|hisab|ledger|the|my|of|for|please|karo|kar|do|de|ka|ki|ke|s)$/;
 
+// "Delete Suresh", "Suresh ko delete karo". Entries are changed on the khata
+// instead, so sentences about an entry are left alone.
+const DELETE_RE = /^(?:please )?(?:delete|remove) (.+)$|^(.+?) (?:ko )?(?:delete|hatao|hata do)(?: karo| kar do)?$/;
+const DELETE_WORDS = /^(?:the|customer|acounts?|accounts?|khata|name|naam|details|all|and|of|ka|ki|ke|ko|s|please)$/;
+const ENTRY_RE = /\b(?:entry|entri|entries|last|bil|bill|it|that|this)\b/;
+
 // A mobile number as spoken: digits, or one word per digit, with "double"/"triple".
-const DIGITS = { zero: 0, oh: 0, shunya: 0, sunya: 0, one: 1, ek: 1, two: 2, do: 2, three: 3, tin: 3, teen: 3, four: 4, char: 4, five: 5, panch: 5, paanch: 5, six: 6, che: 6, chhe: 6, chah: 6, seven: 7, sat: 7, saat: 7, eight: 8, ath: 8, aath: 8, nine: 9, nau: 9 };
+// Keys are normalised the same way speech is ("three" becomes "thre").
+const DIGITS = Object.fromEntries(Object.entries({ zero: 0, oh: 0, shunya: 0, sunya: 0, one: 1, ek: 1, two: 2, do: 2, three: 3, tin: 3, teen: 3, four: 4, char: 4, five: 5, panch: 5, paanch: 5, six: 6, che: 6, chhe: 6, chah: 6, seven: 7, sat: 7, saat: 7, eight: 8, ath: 8, aath: 8, nine: 9, nau: 9 }).map(([word, d]) => [normalize(word), d]));
 function phoneIn(text) {
   let digits = '';
   let times = 1;
@@ -137,6 +144,11 @@ function apply(action, lang, { confirmed = false } = {}) {
 
   if (action.kind === 'balance') {
     return { status: 'done', reply: r.balance(name, store.balanceOf(customer.id)), customerId: customer.id, ...(action.open && { open: true }) };
+  }
+  if (action.kind === 'delete') {
+    if (!confirmed) return ask('confirm', 'delete', action, r.deleteAsk(name, store.balanceOf(customer.id)));
+    store.removeCustomer(customer.id);
+    return { status: 'done', reply: r.deleted(name) };
   }
   if (action.kind === 'remind') {
     return { status: 'done', reply: r.remind(name), customerId: customer.id, reminder: billFor(customer, lang) };
@@ -375,7 +387,10 @@ function followUp(text, lang, context, pending) {
 
   const move = norm.match(/^gal(?:a)?ti se (.+) bola (.+) (?:pe|par) dalo$/);
   const edit = /^(?:nahin? |no )?.+ (?:nahin?|not) .+ tha$/.test(norm);
-  if (!move && !edit) return null;
+  const words = norm.replace(/[.,!]/g, ' ').replace(/ +/g, ' ').trim();
+  const fix = /^(?:no )?(?:it was )?(?:rs )?(\d+) (?:rupees )?not (?:rs )?(\d+)(?: rupees)?$/.exec(words);
+  const set = /^(?:no )?(?:change|make) (?:it|that) (?:to )?(\d+)(?: rupees)?$/.exec(words);
+  if (!move && !edit && !fix && !set) return null;
   const tx = store.activeEntries().at(-1);
   const action = pending?.type === 'confirm' ? pending.action : null;
   if (pending && (!action || action.compound || action.replaces)) return repeat;
@@ -393,6 +408,11 @@ function followUp(text, lang, context, pending) {
         pending: { type: 'new', name, action: next } };
     }
     next.customerId = matches[0].id;
+  } else if (fix) {
+    if (Number(fix[2]) !== next.amount) return repeat;
+    next.amount = Number(fix[1]);
+  } else if (set) {
+    next.amount = Number(set[1]);
   } else {
     const { groups } = amountsIn(norm.split(' '));
     if (groups.length !== 2 || groups[0].amount !== next.amount) return repeat;
@@ -449,6 +469,11 @@ async function understand(text, lang = 'en', pending = null, { alts = [], comman
   if (OPEN_RE.test(spoken) && ACCOUNT_RE.test(spoken) && parsed.amount === null) {
     const nameTokens = spoken.split(' ').filter((w) => w && !OPEN_WORDS.test(w));
     if (nameTokens.length) return { ...withCustomer('balance', { ...parsed, nameTokens, rawName: null, open: true }, text, lang), intent: 'open' };
+  }
+  const wish = DELETE_RE.exec(spoken.trim().replace(/ +/g, ' '));
+  if (wish && parsed.amount === null && !ENTRY_RE.test(spoken)) {
+    const nameTokens = (wish[1] || wish[2]).split(' ').filter((w) => w && !DELETE_WORDS.test(w));
+    if (nameTokens.length) return { ...withCustomer('delete', { ...parsed, nameTokens, rawName: null }, text, lang), intent: 'delete' };
   }
   const allBills = !named.length && /\b(?:bil|bils|bills|statements?)\b/.test(parsed.norm)
     && (/\b(?:bils|bills|statements)\b/.test(parsed.norm) || ALL_RE.test(parsed.norm))

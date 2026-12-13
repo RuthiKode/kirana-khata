@@ -49,3 +49,35 @@ test('a short number is asked again; skip saves without one; cancel saves nothin
   await say('cancel', (await say('Add Ruthik')).pending);
   assert.strictEqual(store.customers().length, before);
 });
+
+test('"delete ..." asks first, then removes the customer and every entry', async () => {
+  store.reset();
+  const ask = await say('Delete Ramesh');
+  assert.match(ask.reply, /₹450/);
+  assert.ok(store.getCustomer('c1'), 'nothing removed before yes');
+  await say('no', ask.pending);
+  assert.ok(store.getCustomer('c1'));
+  for (const text of ["delete Ramesh's account", 'Ramesh ko delete karo']) assert.strictEqual((await say(text)).pending.action.kind, 'delete', text);
+  const done = await say('yes', (await say('remove customer Ramesh')).pending);
+  assert.match(done.reply, /deleted/);
+  assert.ok(!store.getCustomer('c1'));
+  assert.strictEqual(store.load().transactions.some((t) => t.customerId === 'c1'), false);
+});
+
+test('English corrections change the last entry after a yes', async () => {
+  store.reset();
+  for (const [fix, want] of [['No, 800 not 900.', 800], ['make it 700', 700]]) {
+    const done = await say('Sunita took 900 rupees on credit');
+    store.load().context = { customerId: done.customerId, transactionId: done.transactionId, at: Date.now() };
+    const ask = await engine.handle(fix, 'en', null);
+    assert.strictEqual(ask.status, 'pending', fix);
+    await say('yes', ask.pending);
+    assert.strictEqual(store.activeEntries().at(-1).amount, want, fix);
+  }
+});
+
+test('a number spoken one word at a time is understood', async () => {
+  store.reset();
+  const back = await say('nine eight seven six five four three two one zero', (await say('Add Suresh')).pending);
+  assert.match(back.reply, /9876543210/);
+});

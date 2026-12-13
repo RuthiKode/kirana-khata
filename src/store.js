@@ -165,6 +165,26 @@ function restore(data) {
 const AUDIO_TYPES = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3' };
 const MAX_AUDIO_BYTES = 600 * 1024;
 
+// Removes a customer with every entry, answer and recording. There is no undo,
+// so callers must have asked first.
+function removeCustomer(id) {
+  const s = load();
+  if (!getCustomer(id)) return false;
+  const gone = new Set();
+  for (const t of s.transactions) {
+    if (t.customerId !== id) continue;
+    gone.add(t.id);
+    const ext = t.audio && AUDIO_TYPES[t.audio];
+    if (ext) fs.rmSync(path.join(paths().audio, `${t.id}.${ext}`), { force: true });
+  }
+  s.customers = s.customers.filter((c) => c.id !== id);
+  s.transactions = s.transactions.filter((t) => !gone.has(t.id));
+  s.responses = (s.responses || []).filter((r) => !gone.has(r.entryId));
+  untouched.delete(spaceId());
+  save();
+  return true;
+}
+
 function attachAudio(txId, dataUrl) {
   const tx = load().transactions.find((t) => t.id === txId);
   const match = /^data:(audio\/[a-z0-9.+-]+)(?:;[^,]*)?;base64,(.+)$/i.exec(String(dataUrl || ''));
@@ -451,4 +471,4 @@ function snapshot() {
   };
 }
 
-module.exports = { dueFor, dueInfo, collectionDay, setPay, amend, save, runCommand, activeEntries, meta, SOURCES, tagSource, limitOf, setLimit, setPhone, respond, backup, statementFor, exportCsv, overdueDays, inSpace, spaceId, isFresh, restore, attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };
+module.exports = { removeCustomer, dueFor, dueInfo, collectionDay, setPay, amend, save, runCommand, activeEntries, meta, SOURCES, tagSource, limitOf, setLimit, setPhone, respond, backup, statementFor, exportCsv, overdueDays, inSpace, spaceId, isFresh, restore, attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };

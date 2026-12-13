@@ -1,5 +1,23 @@
 # Demo day checklist
 
+## English voice demo (tested 13 Dec)
+
+Before: on a laptop in Chrome, **More → Reset demo data**, language **English (UK)**, save a UPI ID under **UPI**, allow pop-ups. Click **Start Shop Mode** once.
+
+| Say | Shows |
+|---|---|
+| Add Suresh · *the 10 digits* · yes | hands-free new customer, number read back |
+| Suresh took 500 rupees on credit | entry saved |
+| Suresh paid 200 rupees | part payment, balance ₹300 |
+| Suresh took 500 rupees on credit · no | asks before writing doubtful money |
+| Open Suresh's account · close | history and balance |
+| Who owes the most | top dues |
+| Send the bills · yes · *click the name* | bill with due date and Pay Now |
+| What is today's summary | spoken day total |
+| Delete Suresh · yes | confirms, then removes |
+
+Speak after each reply finishes. Groq's free tier allows about 20 spoken commands a minute. "Stop" ends Shop Mode; a button does too.
+
 ## Bring
 - **Your own phone hotspot.** Don't depend on the venue Wi-Fi.
 - **A wired or USB headset mic.** The browser's speech recognition and Wispr Flow both do far better in a noisy hall with a headset.

@@ -36,6 +36,8 @@ function replies(lang) {
     batchLine: (name, kind, a) => say(kind === 'payment' ? 'batchPayment' : 'batchCredit', { name, amount: rs(a) }),
     batchAsk: (list, count) => say('batchAsk', { list, count }),
     batchSaved: (count) => say('batchSaved', { count }),
+    deleteAsk: (name, b) => say('deleteAsk', { name, balance: rs(b) }),
+    deleted: (name) => say('deleted', { name }),
     newPhone: (name) => say('newPhone', { name }),
     phoneAgain: () => say('phoneAgain'),
     billsAsk: (count, total, missing) => say('billsAsk', { count, total: rs(total), missing }),

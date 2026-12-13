@@ -106,9 +106,11 @@
     "whyConfirm": "Asked because: please check before saving"
   },
   "replies": {
+    "deleteAsk": "Delete {name} and all their entries? Balance due: {balance}. Yes or no.",
+    "deleted": "{name} deleted.",
     "newPhone": "Adding {name}. Say their mobile number, or say skip.",
     "phoneAgain": "I need 10 digits. Say the number again, or say skip.",
-    "billsAsk": "Send bills to {count} customers, {total} in all? Without a number: {missing}.",
+    "billsAsk": "Customers to bill: {count}, {total} in all. Without a number: {missing}. Send?",
     "billsNone": "No customer with dues has a WhatsApp number saved.",
     "billsSent": "Bills sent: {count}. Failed: {failed}.",
     "billsTap": "Bills ready: {count}. Tap each name to send.",
