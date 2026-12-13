@@ -308,7 +308,7 @@
         "my",
         "plz"
       ],
-      "yes": [
+      "yes": ["yah", "yep", "yup", 
         "yes",
         "yeah",
         "ok",
@@ -316,7 +316,7 @@
         "confirm",
         "sure"
       ],
-      "no": [
+      "no": ["nah", "nope", 
         "no",
         "cancel"
       ],

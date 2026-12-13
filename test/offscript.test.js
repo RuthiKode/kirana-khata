@@ -102,3 +102,9 @@ test('WhatsApp links carry the Indian country code', async () => {
   assert.match(res.reminder.whatsapp, /wa\.me\/919876543210\?/);
   assert.equal(res.reminder.phone, '919876543210');
 });
+
+test('yes and no work in any language, whatever the screen language', () => {
+  const { yesNo } = require('../src/parser');
+  for (const w of ['yes', 'yah', 'yep', 'haan', 'ha', 'OK', 'यस', 'ओके', 'ఓకే', 'అవును', 'ஆமா', 'ಹೌದು', 'അതെ', 'হ্যাঁ', 'હા', 'ਹਾਂ']) assert.equal(yesNo(w), 'yes', w);
+  for (const w of ['no', 'na', 'naa', 'nah', 'nope', 'nahi', 'नो', 'नहीं', 'వద్దు', 'வேண்டாம்', 'ಬೇಡ', 'വേണ്ട', 'না', 'ના', 'ਨਹੀਂ']) assert.equal(yesNo(w), 'no', w);
+});
