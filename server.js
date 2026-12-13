@@ -93,7 +93,7 @@ const routes = {
           text = heard.text.slice(0, 500);
           heardBy = heard.provider;
         }
-      } catch { /* keep the browser's text */ }
+      } catch (err) { console.warn('Speech service failed:', err.message); /* keep the browser's text */ }
     }
     if (!text) return { status: 'done', reply: replies(lang).unknown(), heardBy, state: state() };
     const result = await engine.handle(text, lang, body.pending || null, { alts });

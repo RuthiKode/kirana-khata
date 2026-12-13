@@ -59,8 +59,14 @@ const groq = {
     form.set('temperature', '0');
     form.set('response_format', 'verbose_json');
     // Customer names, so they are spelt the way the khata has them. The model
-    // reads only about 224 tokens of this.
-    if (names.length) form.set('prompt', names.join(', ').slice(0, 400));
+    // reads about 224 tokens of this, and Groq refuses more than 896 bytes
+    // (Indian scripts take three a letter), so whole names are added up to that.
+    let prompt = '';
+    for (const name of names) {
+      const next = prompt ? `${prompt}, ${name}` : name;
+      if (Buffer.byteLength(next) <= 800) prompt = next;
+    }
+    if (prompt) form.set('prompt', prompt);
     const res = await fetch(GROQ_URL, { method: 'POST', headers: { authorization: `Bearer ${process.env.GROQ_API_KEY}` }, body: form, signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(`Groq API ${res.status}`);
     const data = await res.json();

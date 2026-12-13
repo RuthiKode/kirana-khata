@@ -55,3 +55,9 @@ test('if Groq fails, the browser text is used', async () => {
   assert.strictEqual(r.heardBy, 'browser');
   assert.strictEqual(r.amount, 100);
 });
+
+test('a long list of Indian-script names stays within Groq\'s prompt limit', async () => {
+  replies.push({ status: 200, json: { text: 'ok' } });
+  await require('../src/asr').transcribe(Buffer.alloc(100), 'audio/wav', 'hi', Array.from({ length: 80 }, () => 'रमेश कुमार'));
+  assert.ok(Buffer.byteLength(calls.at(-1).body.get('prompt')) <= 896);
+});
