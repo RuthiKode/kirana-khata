@@ -28,7 +28,8 @@ async function loadLangs() {
 
 async function loadPack(code) {
   if (I18N.packs[code]) return I18N.packs[code];
-  const res = await fetch(`/lang/${code}.json`);
+  // A regional variant ("en-gb") shares its base language's pack.
+  const res = await fetch(`/lang/${code.split('-')[0]}.json`);
   const data = res.ok ? await res.json() : null;
   if (!data?.ui) throw new Error(`No language pack for ${code}`);
   I18N.packs[code] = data;
@@ -102,7 +103,7 @@ function t(key, vars) {
 
 function bi(key, vars) {
   const en = fill(pack('en').ui[key] ?? key, vars);
-  const local = app.lang === 'en' ? null : fill(pack().ui[key] ?? en, vars);
+  const local = app.lang.startsWith('en') ? null : fill(pack().ui[key] ?? en, vars);
   return { en, local: local && local !== en ? local : null };
 }
 
@@ -190,6 +191,7 @@ async function send(text, byVoice = false, audio = null, alts = [], source = 'ty
     app.lastChangedCustomer = result.customerId || null;
     render(result.state);
     showReply(result);
+    if (result.reminder && !app.demo) openWhatsApp(whatsapp(result.reminder, result.customerId));
     if (result.open) openCustomer(result.customerId);
     else if (app.openCustomer && result.customerId === app.openCustomer) openCustomer(app.openCustomer, { keepFocus: true });
     await new Promise((done) => speak(result.reply, done));
@@ -570,6 +572,15 @@ function closeSlip() {
 }
 
 // The message plus a link to the customer's own statement page (with voice receipts).
+// "Send the bill" opens the chat with the message ready. WhatsApp itself needs
+// the final tap on send. If the browser blocks the new tab, a phone goes there
+// directly and a computer keeps the button on screen.
+function openWhatsApp(url) {
+  const tab = window.open(url, '_blank');
+  if (tab) tab.opener = null;
+  else if (window.matchMedia('(pointer: coarse)').matches) location.assign(url);
+}
+
 function whatsapp(m, customerId) {
   const text = customerId ? `${m.message}\n🔗 ${statementUrl(customerId)}` : m.message;
   return `https://wa.me/${m.phone || ''}?text=${encodeURIComponent(text)}`;
@@ -579,7 +590,7 @@ function whatsapp(m, customerId) {
 
 // The name in the chosen language's script when we know it.
 function localName(c) {
-  if (app.lang === 'en') return '';
+  if (app.lang.startsWith('en')) return '';
   const re = new RegExp(`[${langMeta().scriptRange}]`);
   return (c.aliases || []).find((a) => re.test(a)) || '';
 }

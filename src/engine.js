@@ -17,7 +17,7 @@ const CONFIRM_ABOVE = 10000;
 
 // The customer's name in the script of the chosen language, if we know it.
 const SCRIPT_RE = Object.fromEntries(Object.entries(PACKS)
-  .filter(([code]) => code !== 'en')
+  .filter(([code]) => !code.startsWith('en'))
   .map(([code, p]) => [code, new RegExp(`[${p.meta.scriptRange}]`)]));
 
 function nameIn(customer, lang) {
@@ -392,6 +392,10 @@ async function understand(text, lang = 'en', pending = null, { alts = [], comman
   if (parsed.intent === 'unknown' && named.length && parsed.amount === null && parsed.tokens.length <= 2) parsed.intent = 'balance';
   // "Ramesh ka hisaab batao" asks about one person, not the whole day.
   if (parsed.intent === 'summary' && matchCustomers(parsed.nameTokens, store.customers()).length === 1) parsed.intent = 'balance';
+  // "Send the bill" right after talking about someone means their bill.
+  if (parsed.intent === 'remind' && !parsed.nameTokens.length && store.getCustomer(context.customerId)) {
+    return { ...apply({ customerId: context.customerId, kind: 'remind' }, lang), intent: 'remind' };
+  }
   let result;
   switch (parsed.intent) {
     case 'credit':

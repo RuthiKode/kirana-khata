@@ -18,6 +18,9 @@ const PACKS = {
   pa: require('../public/lang/pa.json'),
 };
 
+// Same words as English; only the speech recogniser's accent differs.
+PACKS['en-gb'] = { ...PACKS.en, meta: { ...PACKS.en.meta, code: 'en-gb', name: 'English (UK)', english: 'UK English', speech: 'en-GB' } };
+
 const CODES = Object.keys(PACKS);
 const DEFAULT = 'en';
 

@@ -102,14 +102,14 @@ const routes = {
     // Voice receipt: keep the shopkeeper's recorded sentence with the new entry.
     if (result.transactionId && body.audio) result.receipt = store.attachAudio(result.transactionId, body.audio);
     if (result.transactionId && body.source) store.tagSource(result.transactionId, String(body.source));
-    if (lang !== langs.DEFAULT) result.replyEn = inEnglish(result.say);
+    if (!lang.startsWith(langs.DEFAULT)) result.replyEn = inEnglish(result.say);
     delete result.say;
     return { ...result, state: state() };
   },
   'POST /api/undo': async (body) => {
     const lang = LANGS.includes(body.lang) ? body.lang : langs.DEFAULT;
     const result = await engine.handle('undo', lang, null);
-    if (lang !== langs.DEFAULT) result.replyEn = inEnglish(result.say);
+    if (!lang.startsWith(langs.DEFAULT)) result.replyEn = inEnglish(result.say);
     delete result.say;
     return { ...result, state: state() };
   },

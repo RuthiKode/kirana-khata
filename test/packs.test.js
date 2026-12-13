@@ -23,7 +23,7 @@ for (const code of CODES) {
 
   test(`${code}: meta has a speech locale and script range`, () => {
     assert.strictEqual(p.meta.code, code);
-    assert.match(p.meta.speech, /^[a-z]{2}-IN$/);
+    assert.match(p.meta.speech, /^[a-z]{2}-(IN|GB)$/);
     assert.ok(new RegExp(`[${p.meta.scriptRange}]`));
     assert.ok(p.meta.name && p.meta.english && p.meta.sample);
   });

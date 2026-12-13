@@ -108,3 +108,10 @@ test('yes and no work in any language, whatever the screen language', () => {
   for (const w of ['yes', 'yah', 'yep', 'haan', 'ha', 'OK', 'यस', 'ओके', 'ఓకే', 'అవును', 'ஆமா', 'ಹೌದು', 'അതെ', 'হ্যাঁ', 'હા', 'ਹਾਂ']) assert.equal(yesNo(w), 'yes', w);
   for (const w of ['no', 'na', 'naa', 'nah', 'nope', 'nahi', 'नो', 'नहीं', 'వద్దు', 'வேண்டாம்', 'ಬೇಡ', 'വേണ്ട', 'না', 'ના', 'ਨਹੀਂ']) assert.equal(yesNo(w), 'no', w);
 });
+
+test('"send bill" means the customer just talked about; UK English works like English', async () => {
+  await handle('Sunita ne 50 diye', 'en-gb', null, { commandId: 'uk-1' });
+  const res = await say('send bill');
+  assert.equal(res.intent, 'remind', res.reply);
+  assert.match(res.reminder.message, /Sunita/);
+});
