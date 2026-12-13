@@ -201,4 +201,4 @@ All calls take the visitor's private ledger id in an `x-space` header, or `?s=` 
 
 ## Server speech to text (optional)
 
-Set `GROQ_API_KEY` to transcribe with Groq Whisper (`GROQ_STT_MODEL`, default `whisper-large-v3`). Phones, and browsers without speech recognition, then record and send the audio to the server; without a key they use the browser's recognition. The shopkeeper's voice goes to Groq, a third party. Locally: copy `.env.example` to `.env` and run `node --env-file=.env server.js`.
+Set `GROQ_API_KEY` to transcribe with Groq Whisper (`GROQ_STT_MODEL`, default `whisper-large-v3`). Phones, and browsers without speech recognition, then record and send the audio to the server; without a key they use the browser's recognition. With `SARVAM_API_KEY` also set, Indian languages go to Sarvam (`saaras:v4`) and English stays on Groq. The shopkeeper's voice goes to these third parties. Locally: copy `.env.example` to `.env` and run `node --env-file=.env server.js`.

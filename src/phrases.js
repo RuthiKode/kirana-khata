@@ -3,7 +3,7 @@
 // or change nothing, are widened here.
 
 const ADD_RE = /(?: (?:ko|ni|na|nu|nun))? (?:ad|yad|at|ayad|aid|d|jod|jodo|jod lo|umeri)(?: (?:karo|kar|chey|cheyi|panu|madu|lo|de|do))$/;
-const DELETE_RE = /(?: (?:ko|ni|na|nu|nun))? (?:(?:delete|dilit|tilit|dilir|hata|hatao|kadhun|kadhi|mita|khodun|bad|kami|kt)(?: (?:karo|kar|chey|cheyi|panu|madu|tak|nakh|de|do|dao))?|tisey|etututu|tegeduhaku|olivak)$/;
+const DELETE_RE = /(?: (?:ko|ni|na|nu|nun))? (?:(?:delete|dilit|delit|tilit|telit|dilir|hata|hatao|kadhun|kadhi|mita|khodun|bad|kami|kt)(?: (?:karo|kar|chey|cheyi|panu|madu|tak|nakh|de|do|dao))?|tisey|etututu|tegeduhaku|olivak)$/;
 // The case ending a new name picks up: "Sureshala ad kar" adds Suresh.
 const ENDING = { mr: /a?la$/, bn: /a?ke$/, gu: /a?ne$/, ml: /ine$/ };
 const ENTRY_RE = /\b(?:entry|entri|entries|last|bil|it|that|this)\b/;

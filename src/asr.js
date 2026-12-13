@@ -2,6 +2,7 @@
 // cannot recognise speech) and for WhatsApp voice notes. Optional.
 //
 // Providers are switched on by environment variables only:
+//   Sarvam          SARVAM_API_KEY (SARVAM_STT_MODEL, default saaras:v4)
 //   Groq Whisper    GROQ_API_KEY (GROQ_STT_MODEL, default whisper-large-v3)
 //   Wispr Flow API  WISPR_API_URL + WISPR_API_KEY (invite-only API). Needs ffmpeg to turn a voice note
 //                   into the 16 kHz WAV it accepts.
@@ -76,7 +77,29 @@ const groq = {
   },
 };
 
-const PROVIDERS = [wispr, groq];
+// Built for Indian languages; preferred over Whisper for them.
+const sarvam = {
+  name: 'sarvam',
+  enabled: () => Boolean(process.env.SARVAM_API_KEY),
+  async transcribe(buffer, mime, lang, names = []) {
+    const code = String(lang || 'en').split('-')[0];
+    const language = `${code === 'or' ? 'od' : code}-IN`;
+    const form = new FormData();
+    const ext = /(wav|ogg|webm|mp4|mpeg)/.exec(mime)?.[1] || 'ogg';
+    form.set('file', new Blob([buffer], { type: mime }), `speech.${ext === 'mpeg' ? 'mp3' : ext}`);
+    form.set('model', process.env.SARVAM_STT_MODEL || 'saaras:v4');
+    form.set('mode', 'transcribe');
+    form.set('language_code', language);
+    const terms = names.filter((n) => n.length <= 64).slice(0, 50);
+    if (terms.length) form.set('keyterms', JSON.stringify(terms));
+    const res = await fetch('https://api.sarvam.ai/speech-to-text', { method: 'POST', headers: { 'api-subscription-key': process.env.SARVAM_API_KEY }, body: form, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`Sarvam API ${res.status}`);
+    const data = await res.json();
+    return { text: String(data.transcript || '').trim(), provider: 'sarvam', language: code };
+  },
+};
+
+const PROVIDERS = [wispr, sarvam, groq];
 
 function provider() {
   return PROVIDERS.find((p) => p.enabled()) || null;
@@ -86,11 +109,21 @@ function enabled() {
   return Boolean(provider());
 }
 
+// English stays with Whisper where both are set (the English flow was tested on
+// it); Indian languages go to Sarvam. The next one takes over if one fails.
+function order(lang) {
+  const ready = PROVIDERS.filter((p) => p.enabled());
+  const english = String(lang || 'en').startsWith('en');
+  return english ? [...ready].sort((a, b) => (a === sarvam) - (b === sarvam)) : ready;
+}
+
 // Returns { text, provider, language }, or throws if nothing is configured.
 async function transcribe(buffer, mime, lang, names) {
-  const p = provider();
-  if (!p) throw new Error('No speech service configured');
-  return p.transcribe(buffer, mime, lang, names);
+  let failure = new Error('No speech service configured');
+  for (const p of order(lang)) {
+    try { return await p.transcribe(buffer, mime, lang, names); } catch (err) { failure = err; }
+  }
+  throw failure;
 }
 
 module.exports = { enabled, transcribe, provider };

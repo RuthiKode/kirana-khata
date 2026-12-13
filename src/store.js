@@ -327,7 +327,7 @@ function meta(key, value) {
 }
 
 // Where an entry came from: browser speech, Wispr Flow, typing or WhatsApp.
-const SOURCES = new Set(['browser', 'wispr-flow', 'groq-whisper', 'typed', 'whatsapp']);
+const SOURCES = new Set(['browser', 'wispr-flow', 'groq-whisper', 'sarvam', 'typed', 'whatsapp']);
 
 function tagSource(txId, source) {
   const tx = load().transactions.find((t) => t.id === txId);
@@ -446,7 +446,7 @@ function exportCsv() {
   const s = load();
   const rows = [['Date', 'Customer', 'Type', 'Amount (INR)', 'Voice receipt', 'Entered by']];
   for (const t of activeEntries().sort((a, b) => a.ts - b.ts)) {
-    rows.push([new Date(t.ts).toISOString(), getCustomer(t.customerId)?.name || '?', t.type === 'credit' ? 'Udhaar given' : 'Payment received', t.amount, t.audio ? 'yes' : 'no', { browser: 'Browser speech', 'wispr-flow': 'Wispr Flow', 'groq-whisper': 'Groq Whisper', typed: 'Typed', whatsapp: 'WhatsApp' }[t.source] || '']);
+    rows.push([new Date(t.ts).toISOString(), getCustomer(t.customerId)?.name || '?', t.type === 'credit' ? 'Udhaar given' : 'Payment received', t.amount, t.audio ? 'yes' : 'no', { browser: 'Browser speech', 'wispr-flow': 'Wispr Flow', 'groq-whisper': 'Groq Whisper', sarvam: 'Sarvam', typed: 'Typed', whatsapp: 'WhatsApp' }[t.source] || '']);
   }
   rows.push([], ['Customer', 'Balance due (INR)', 'Days overdue']);
   for (const c of s.customers) rows.push([c.name, balanceOf(c.id), overdueDays(c.id)]);

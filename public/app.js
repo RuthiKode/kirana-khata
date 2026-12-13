@@ -232,7 +232,7 @@ async function send(text, byVoice = false, audio = null, alts = [], source = 'ty
 // It stops after 2.5 s of silence, or when the shopkeeper taps Done.
 
 const SILENCE_MS = 2500;
-const ASR_NAMES = { 'wispr-flow': 'Wispr Flow', 'groq-whisper': 'Groq Whisper' };
+const ASR_NAMES = { 'wispr-flow': 'Wispr Flow', 'groq-whisper': 'Groq Whisper', sarvam: 'Sarvam' };
 // Loudness above which a sound counts as speech (and at least 3x the room noise).
 const SPEECH_LEVEL = 0.015;
 
