@@ -226,7 +226,7 @@ test('settling in full always asks and pays exactly what is due', async () => {
 test('phone numbers and new customers are saved by voice, after a yes', async () => {
   await answer(await say('रमेश का नंबर 98765 43210 है'));
   assert.equal(store.getCustomer('c1').phone, '9876543210');
-  await answer(await say('नया ग्राहक राजू जोड़ो'));
+  await answer(await say('नया ग्राहक राजू जोड़ो'), 'skip');
   assert.ok(store.customers().some((c) => c.name === 'Raju'));
   assert.equal(store.summary().entries, 0);
 });

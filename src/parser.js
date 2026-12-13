@@ -87,7 +87,9 @@ const BILL_RE = /\b(?:bil|statement)\b/; // "bill bhejo" shares; "bill kitna hai
 const EDIT_RE = /\b(?:delete|badlo|badal|hatao|edit)\b|\bchange\b.*\bentry\b|\bentry\b.*\b(?:change|cancel)\b/;
 const PHONE_WORD_RE = /\b(?:number|nambar|numbar|namber|nanbar|phone|fon|mobile|mobail|contact)\b/;
 const ADD_RE = /\b(?:naya|nya|nev|kotha|kota) (?:grahak|customer|kastamar)\b|\bad (?:a )?customer\b|\b(?:grahak|customer) (?:jodo|jod do|ad|banao)\b/;
-const ADD_WORDS = new Set(['naya', 'nya', 'new', 'kotha', 'kota', 'grahak', 'customer', 'kastamar', 'add', 'a', 'jodo', 'jod', 'do', 'banao', 'karo', 'cherchu', 'cheyandi', 'hai', 'hain', 'called', 'named', 'name', 'nam'].map((w) => normalize(w)));
+// Just "Add Ruthik" or "Ruthik ko add karo".
+const ADD_NAME_RE = /^(?:please )?ad (?!entry|bil)[a-z]+(?: [a-z]+){0,2}$|^[a-z]+(?: [a-z]+)? ko (?:ad|jod|jodo)(?: karo| kar do| do)?$/;
+const ADD_WORDS = new Set(['as', 'ko', 'kar', 'please', 'naya', 'nya', 'new', 'kotha', 'kota', 'grahak', 'customer', 'kastamar', 'add', 'a', 'jodo', 'jod', 'do', 'banao', 'karo', 'cherchu', 'cheyandi', 'hai', 'hain', 'called', 'named', 'name', 'nam'].map((w) => normalize(w)));
 
 function parse(text) {
   const cleaned = cleanTokens(text);
@@ -104,7 +106,7 @@ function parse(text) {
   let intent = 'unknown';
   let fallback = false;
   if (isPhone) intent = 'phone';
-  else if (!amount && ADD_RE.test(norm)) intent = 'add';
+  else if (!amount && (ADD_RE.test(norm) || ADD_NAME_RE.test(norm))) intent = 'add';
   else if (!amount && !negated && SETTLE_RE.test(norm)) intent = 'settle';
   else if (amount && hasAny(norm, KEYWORDS.limit)) intent = 'limit';
   else if (hasAny(norm, KEYWORDS.undo) && !amount) intent = 'undo';

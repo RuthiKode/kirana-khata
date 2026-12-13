@@ -70,6 +70,51 @@ function sendBills(lang) {
 
 const ALL_RE = /\b(?:al|all|sab|sabko|sabako|sabka|sabhi|sabke|sabake|everyone|everybody|andariki|andarikee)\b/;
 
+// "Open Ruthik's account", "Ruthik ka khata kholo".
+const OPEN_RE = /\b(?:open|khol\w*|teru\w*|show)\b/;
+const ACCOUNT_RE = /\b(?:acount|account|khata|hisab|ledger)\b/;
+const OPEN_WORDS = /^(?:open|khol\w*|teru\w*|show|acounts?|accounts?|khata|hisab|ledger|the|my|of|for|please|karo|kar|do|de|ka|ki|ke|s)$/;
+
+// A mobile number as spoken: digits, or one word per digit, with "double"/"triple".
+const DIGITS = { zero: 0, oh: 0, shunya: 0, sunya: 0, one: 1, ek: 1, two: 2, do: 2, three: 3, tin: 3, teen: 3, four: 4, char: 4, five: 5, panch: 5, paanch: 5, six: 6, che: 6, chhe: 6, chah: 6, seven: 7, sat: 7, saat: 7, eight: 8, ath: 8, aath: 8, nine: 9, nau: 9 };
+function phoneIn(text) {
+  let digits = '';
+  let times = 1;
+  for (const word of normalize(text).replace(/[^a-z0-9 ]+/g, ' ').split(' ')) {
+    if (word === 'double' || word === 'dabal') { times = 2; continue; }
+    if (word === 'triple' || word === 'tripal') { times = 3; continue; }
+    const d = /^\d+$/.test(word) ? word : DIGITS[word];
+    if (d !== undefined) digits += String(d).repeat(times);
+    times = 1;
+  }
+  const phone = digits.replace(/^(?:91|0)(?=\d{10}$)/, '');
+  return { digits, phone: /^[6-9]\d{9}$/.test(phone) ? phone : null };
+}
+
+const askNewPhone = (name, alias, reply) => ({ status: 'pending', reply, pending: { type: 'newPhone', name, alias } });
+
+// A new customer's number is asked for, then read back before anything is saved.
+function newPhone(texts, pending, lang) {
+  const r = replies(lang);
+  const said = normalize(texts[0]).replace(/[^a-z0-9 ]+/g, ' ').trim();
+  const save = (phone) => {
+    const customer = store.addCustomer(pending.name, pending.alias);
+    if (phone) store.setPhone(customer.id, phone);
+    const name = nameIn(customer, lang);
+    return { status: 'done', reply: phone ? r.phoneSaved(name, phone) : r.customerAdded(name), customerId: customer.id };
+  };
+  if (/\b(?:cancel|kansal|radd?|rehne do)\b/.test(said)) return { status: 'done', reply: r.cancelled() };
+  if (/\b(?:skip|skipp|later|baad|bad me|no number|nahi hai|nahin hai)\b/.test(said)) return save(null);
+  const heard = texts.map(phoneIn).find((x) => x.phone) || phoneIn(texts[0]);
+  if (heard.phone) {
+    return { status: 'pending', reply: r.phoneAsk(pending.name, heard.phone), pending: { type: 'newPhone', name: pending.name, alias: pending.alias, phone: heard.phone } };
+  }
+  const answer = !heard.digits && texts.map(yesNo).find(Boolean);
+  if (answer === 'yes' && pending.phone) return save(pending.phone);
+  if (answer === 'no' && !pending.phone) return { status: 'done', reply: r.cancelled() };
+  return askNewPhone(pending.name, pending.alias, r.phoneAgain());
+}
+
 function reminderLinks(customer, message) {
   message += TAG;
   const text = encodeURIComponent(message);
@@ -91,7 +136,7 @@ function apply(action, lang, { confirmed = false } = {}) {
   const name = nameIn(customer, lang);
 
   if (action.kind === 'balance') {
-    return { status: 'done', reply: r.balance(name, store.balanceOf(customer.id)), customerId: customer.id };
+    return { status: 'done', reply: r.balance(name, store.balanceOf(customer.id)), customerId: customer.id, ...(action.open && { open: true }) };
   }
   if (action.kind === 'remind') {
     return { status: 'done', reply: r.remind(name), customerId: customer.id, reminder: billFor(customer, lang) };
@@ -172,6 +217,7 @@ function withCustomer(kind, parsed, text, lang) {
     tracked: parsed.tracked, readBack: Boolean(parsed.fallback || parsed.disagree),
     why: parsed.heardTwoWays ? 'disagree' : 'unsure' };
   if (parsed.phone) action.phone = parsed.phone;
+  if (parsed.open) action.open = true;
   if (parsed.settle) Object.assign(action, { settle: true, amount: 0 });
   if (parsed.nameTokens.length === 0) return { status: 'done', reply: r.noName() };
 
@@ -363,6 +409,7 @@ async function understand(text, lang = 'en', pending = null, { alts = [], comman
   if (pending && !accepts(pending, context)) return { status: 'done', reply: r.expired() };
   const follow = followUp(texts[0], lang, context, pending);
   if (follow) return follow;
+  if (pending?.type === 'newPhone') return newPhone(texts, pending, lang);
   if (pending) {
     const answers = texts.map((t) => pending.type === 'choose'
       ? pickOption(t, pending.options.map(store.getCustomer).filter(Boolean))?.id || yesNo(t)
@@ -398,6 +445,11 @@ async function understand(text, lang = 'en', pending = null, { alts = [], comman
 
   if (parsed.refused) return { status: 'done', reply: r.cancelled(), intent: 'refused' };
   const named = matchCustomers(parsed.nameTokens, store.customers());
+  const spoken = normalize(text.replace(/['’]s\b/gi, '')).replace(/[^a-z0-9 ]+/g, ' ');
+  if (OPEN_RE.test(spoken) && ACCOUNT_RE.test(spoken) && parsed.amount === null) {
+    const nameTokens = spoken.split(' ').filter((w) => w && !OPEN_WORDS.test(w));
+    if (nameTokens.length) return { ...withCustomer('balance', { ...parsed, nameTokens, rawName: null, open: true }, text, lang), intent: 'open' };
+  }
   const allBills = !named.length && /\b(?:bil|bils|bills|statements?)\b/.test(parsed.norm)
     && (/\b(?:bils|bills|statements)\b/.test(parsed.norm) || ALL_RE.test(parsed.norm))
     && /bhej|\bsend\b|pamp/.test(parsed.norm);
@@ -459,7 +511,7 @@ async function understand(text, lang = 'en', pending = null, { alts = [], comman
       const existing = store.customers().find((c) => normalize(c.name) === parsed.newName);
       result = existing
         ? { status: 'done', reply: r.customerExists(nameIn(existing, lang)), customerId: existing.id }
-        : { status: 'pending', reply: r.newCustomer(name), pending: { type: 'new', name, alias: spoken } };
+        : askNewPhone(name, spoken, r.newPhone(name));
       break;
     }
     case 'dues': {

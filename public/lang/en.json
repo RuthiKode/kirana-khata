@@ -106,6 +106,8 @@
     "whyConfirm": "Asked because: please check before saving"
   },
   "replies": {
+    "newPhone": "Adding {name}. Say their mobile number, or say skip.",
+    "phoneAgain": "I need 10 digits. Say the number again, or say skip.",
     "billsAsk": "Send bills to {count} customers, {total} in all? Without a number: {missing}.",
     "billsNone": "No customer with dues has a WhatsApp number saved.",
     "billsSent": "Bills sent: {count}. Failed: {failed}.",
