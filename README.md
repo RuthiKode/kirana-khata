@@ -196,3 +196,7 @@ All calls take the visitor's private ledger id in an `x-space` header, or `?s=` 
 - The language is picked with one tap. The browser recogniser doesn't detect it automatically yet.
 - Each browser holds one shop's ledger, with no login. A shop PIN and multi-device sync are the next step.
 - Reminders open WhatsApp or SMS with the message filled in. The shopkeeper presses send.
+
+## Server speech to text (optional)
+
+Set `GROQ_API_KEY` to transcribe with Groq Whisper (`GROQ_STT_MODEL`, default `whisper-large-v3`). Phones, and browsers without speech recognition, then record and send the audio to the server; without a key they use the browser's recognition. The shopkeeper's voice goes to Groq, a third party. Locally: copy `.env.example` to `.env` and run `node --env-file=.env server.js`.

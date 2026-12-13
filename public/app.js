@@ -224,6 +224,9 @@ async function send(text, byVoice = false, audio = null, alts = [], source = 'ty
 // It stops after 2.5 s of silence, or when the shopkeeper taps Done.
 
 const SILENCE_MS = 2500;
+const ASR_NAMES = { 'wispr-flow': 'Wispr Flow', 'groq-whisper': 'Groq Whisper' };
+// Loudness above which a sound counts as speech (and at least 3x the room noise).
+const SPEECH_LEVEL = 0.015;
 
 // randomUUID exists only on HTTPS and localhost.
 function newId() {
@@ -275,9 +278,9 @@ function setupRecognition() {
   if (!SR) {
     $('voiceNote').hidden = false;
     $('voiceNote').textContent = 'This browser has no speech recognition. Open the app in Chrome or Edge to speak, or use Type instead.';
-    return null;
+    if (!navigator.mediaDevices?.getUserMedia) return null;
   }
-  const rec = new SR();
+  const rec = SR ? new SR() : {};
   rec.interimResults = true;
   rec.continuous = true;
   // Up to 3 guesses: the server picks the best reading and reads back when they disagree.
@@ -323,24 +326,76 @@ function setupRecognition() {
     // Some phones can't share the mic between recognition and recording.
     if (e.error === 'audio-capture') app.recordingOff = true;
   };
+  // Phones, and browsers without recognition, only record; the server's speech
+  // service writes the words. Phones cannot reliably do both at once.
+  const native = SR && { start: rec.start?.bind(rec), stop: rec.stop?.bind(rec), abort: rec.abort?.bind(rec) };
+  let recordOnly = false;
+  let turn = 0;
+  const endRecording = () => {
+    if (!recordOnly) return;
+    turn += 1;
+    recordOnly = false;
+    rec.onend();
+  };
+  rec.start = () => {
+    recordOnly = app.serverAsr && (!native || matchMedia('(pointer: coarse)').matches);
+    if (!recordOnly) {
+      if (native) return native.start();
+      app.starting = false;
+      return showReply({ reply: $('voiceNote').textContent }, 'error');
+    }
+    // Made during the tap, or iPhones leave it suspended.
+    app.audioCtx = app.audioCtx || new AudioContext();
+    app.audioCtx.resume();
+    const mine = ++turn;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+      // Cancelled while the phone was still asking for the mic.
+      if (mine !== turn) return stream.getTracks().forEach((track) => track.stop());
+      app.micStream?.getTracks().forEach((track) => track.stop());
+      app.micStream = stream;
+      finals = [];
+      alternatives = [];
+      app.micError = null;
+      app.starting = false;
+      app.listening = true;
+      setMic('listening');
+      startRecording();
+      // Nobody spoke at all.
+      silence = setTimeout(endRecording, 7000);
+    }).catch(() => {
+      if (mine !== turn) return;
+      app.micError = tb('micBlocked');
+      if (app.shop) stopShop();
+      endRecording();
+    });
+  };
+  rec.stop = () => (recordOnly ? endRecording() : native?.stop());
+  rec.abort = () => (recordOnly ? endRecording() : native?.abort());
+  app.onLevel = (speaking) => {
+    if (!recordOnly || !speaking) return;
+    clearTimeout(silence);
+    silence = setTimeout(endRecording, SILENCE_MS);
+  };
   rec.onend = async () => {
     clearTimeout(silence);
     app.starting = false;
     app.listening = false;
     setMic('idle');
     const audio = await stopRecording();
-    const wav = stopPcm();
+    let wav = stopPcm();
+    // Silence is not sent: speech services invent words for it.
+    if (!app.heardSpeech && !finals.length) wav = null;
     if (app.cancelled) { app.cancelled = false; $('heard').textContent = ''; return; }
     const text = finals.join(' ').trim();
     if (app.shop) {
       if (!text && !wav) return resumeShop();
       if (/^(?:stop(?: shop mode)?|bas karo|बस करो|शॉप मोड बंद करो)[.!]?$/i.test(text)) return stopShop();
-      if (text) app.shop.lastSpeech = Date.now();
+      if (text || wav) app.shop.lastSpeech = Date.now();
     }
     // Keep conflicts from earlier phrases too (e.g. the customer's name).
     const alts = alternatives.flatMap((choices, index) => choices.map((choice) =>
       finals.map((part, i) => i === index ? choice : part).join(' '))).slice(0, 4);
-    // With Wispr on the server, its audio is sent even if the browser heard nothing.
+    // With a speech service on the server, the audio is sent even if the browser heard nothing.
     if (text || wav) send(text, true, audio, alts, 'browser', wav);
     else showReply({ reply: app.micError || t('noSpeech'), replyEn: app.micError ? null : (app.lang === 'en' ? null : pack('en').ui.noSpeech) }, 'error');
   };
@@ -351,7 +406,7 @@ function setupRecognition() {
 // While the browser recognises speech, we also record the same sentence, so it
 // can be played back later if a customer disputes an entry.
 
-// When the server has a speech service (Wispr Flow), the same speech is also
+// When the server has a speech service, the same speech is also
 // captured as 16 kHz mono PCM and sent as WAV, the format that service takes.
 const WAV_RATE = 16000;
 const WAV_MAX_SECONDS = 30;
@@ -359,16 +414,26 @@ const WAV_MAX_SECONDS = 30;
 function startPcm(stream) {
   if (!app.serverAsr || !window.AudioContext) return;
   try {
-    const ctx = new AudioContext({ sampleRate: WAV_RATE });
+    // Recorded at the device's own rate and reduced to 16 kHz afterwards:
+    // some browsers refuse a microphone at a different rate.
+    const ctx = app.audioCtx = app.audioCtx || new AudioContext();
+    ctx.resume();
     const source = ctx.createMediaStreamSource(stream);
     const proc = ctx.createScriptProcessor(4096, 1, 1);
     const chunks = [];
     let samples = 0;
+    let noise = 1;
+    app.heardSpeech = false;
     proc.onaudioprocess = (e) => {
-      if (samples >= WAV_RATE * WAV_MAX_SECONDS) return;
+      if (samples >= ctx.sampleRate * WAV_MAX_SECONDS) return app.recognition.stop();
       const data = new Float32Array(e.inputBuffer.getChannelData(0));
       chunks.push(data);
       samples += data.length;
+      const level = Math.sqrt(data.reduce((sum, x) => sum + x * x, 0) / data.length);
+      noise = Math.min(noise, level);
+      const speaking = level > Math.max(SPEECH_LEVEL, Math.min(noise * 3, 0.1));
+      if (speaking) app.heardSpeech = true;
+      app.onLevel?.(speaking);
     };
     source.connect(proc);
     proc.connect(ctx.destination);
@@ -380,19 +445,31 @@ function stopPcm() {
   const pcm = app.pcm;
   app.pcm = null;
   if (!pcm) return null;
-  try { pcm.source.disconnect(); pcm.proc.disconnect(); pcm.ctx.close(); } catch { /* already closed */ }
-  const total = pcm.chunks.reduce((n, c) => n + c.length, 0);
-  if (total < pcm.rate / 4) return null;
+  try { pcm.source.disconnect(); pcm.proc.disconnect(); } catch { /* already closed */ }
+  const recorded = pcm.chunks.reduce((n, c) => n + c.length, 0);
+  if (recorded < pcm.rate / 4) return null;
+  const all = new Float32Array(recorded);
+  pcm.chunks.reduce((at, c) => { all.set(c, at); return at + c.length; }, 0);
+  const step = Math.max(1, pcm.rate / WAV_RATE);
+  const total = Math.floor(recorded / step);
+  const rate = Math.round(pcm.rate / step);
   // 16-bit PCM WAV, mono.
   const buf = new ArrayBuffer(44 + total * 2);
   const v = new DataView(buf);
   const str = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
   str(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
   v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, pcm.rate, true); v.setUint32(28, pcm.rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
   str(36, 'data'); v.setUint32(40, total * 2, true);
   let o = 44;
-  for (const c of pcm.chunks) for (let i = 0; i < c.length; i++, o += 2) v.setInt16(o, Math.max(-1, Math.min(1, c[i])) * 0x7fff, true);
+  for (let i = 0; i < total; i++, o += 2) {
+    // Averaging each step is enough of a filter for speech.
+    const from = Math.floor(i * step);
+    const to = Math.max(from + 1, Math.floor((i + 1) * step));
+    let sum = 0;
+    for (let j = from; j < to; j++) sum += all[j];
+    v.setInt16(o, Math.max(-1, Math.min(1, sum / (to - from))) * 0x7fff, true);
+  }
   let bin = '';
   const bytes = new Uint8Array(buf);
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -522,8 +599,8 @@ function showReply(result, forced) {
 
   // When the server transcribed the speech with Wispr Flow, say so, quietly.
   const src = $('slipSource');
-  src.hidden = result.heardBy !== 'wispr-flow';
-  if (!src.hidden) src.replaceChildren(el('span', 'flow-mark', 'Flow'), document.createTextNode(tb('fromFlow')));
+  src.hidden = !ASR_NAMES[result.heardBy];
+  if (!src.hidden) src.replaceChildren(...(result.heardBy === 'wispr-flow' ? [el('span', 'flow-mark', 'Flow'), document.createTextNode(tb('fromFlow'))] : [el('span', 'flow-mark', ASR_NAMES[result.heardBy])]));
 
   $('reply').textContent = result.reply;
   $('replyEn').textContent = result.replyEn || '';
@@ -629,8 +706,9 @@ function render(state) {
   app.state = state;
   if (state.backup) store('khata.state', state);
   $('shop').textContent = state.shop;
-  app.serverAsr = state.voice?.server === 'wispr-flow';
-  $('aiBadge').textContent = `Speech: ${app.serverAsr ? 'Wispr Flow on the server, browser speech as backup' : 'browser speech'}. Understanding: ${state.ai?.enabled ? `rules + AI fallback (${state.ai.model})` : 'built-in rules, no API key needed'}.`;
+  app.serverAsr = Boolean(state.voice?.server);
+  if (app.serverAsr) $('voiceNote').hidden = true;
+  $('aiBadge').textContent = `Speech: ${app.serverAsr ? `${ASR_NAMES[state.voice.server] || state.voice.server} on the server, browser speech as backup` : 'browser speech'}. Understanding: ${state.ai?.enabled ? `rules + AI fallback (${state.ai.model})` : 'built-in rules, no API key needed'}.`;
   $('sTotal').textContent = rupees(state.summary.total);
   $('sCredit').textContent = `+${rupees(state.summary.credit)}`;
   $('sCollected').textContent = `−${rupees(state.summary.collected)}`;

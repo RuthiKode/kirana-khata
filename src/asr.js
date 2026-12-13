@@ -1,8 +1,8 @@
-// Server-side speech to text, for audio that does not come from a browser
-// (WhatsApp voice notes). The app itself uses the browser's speech service or
-// Wispr Flow as a keyboard, so this is optional.
+// Server-side speech to text, for the app's microphone (phones whose browser
+// cannot recognise speech) and for WhatsApp voice notes. Optional.
 //
 // Providers are switched on by environment variables only:
+//   Groq Whisper    GROQ_API_KEY (GROQ_STT_MODEL, default whisper-large-v3)
 //   Wispr Flow API  WISPR_API_URL + WISPR_API_KEY (invite-only API). Needs ffmpeg to turn a voice note
 //                   into the 16 kHz WAV it accepts.
 // With nothing configured, enabled() is false and callers fall back to text.
@@ -44,7 +44,33 @@ const wispr = {
   },
 };
 
-const PROVIDERS = [wispr];
+const GROQ_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
+
+const groq = {
+  name: 'groq-whisper',
+  enabled: () => Boolean(process.env.GROQ_API_KEY),
+  async transcribe(buffer, mime, lang, names = []) {
+    const language = String(lang || 'en').split('-')[0];
+    const form = new FormData();
+    const ext = /(wav|ogg|webm|mp4|mpeg)/.exec(mime)?.[1] || 'ogg';
+    form.set('file', new Blob([buffer], { type: mime }), `speech.${ext}`);
+    form.set('model', process.env.GROQ_STT_MODEL || 'whisper-large-v3');
+    form.set('language', language);
+    form.set('temperature', '0');
+    form.set('response_format', 'verbose_json');
+    // Customer names, so they are spelt the way the khata has them. The model
+    // reads only about 224 tokens of this.
+    if (names.length) form.set('prompt', names.join(', ').slice(0, 400));
+    const res = await fetch(GROQ_URL, { method: 'POST', headers: { authorization: `Bearer ${process.env.GROQ_API_KEY}` }, body: form, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`Groq API ${res.status}`);
+    const data = await res.json();
+    // Whisper writes words over silence; say nothing instead.
+    const silent = data.segments?.length && data.segments.every((s) => s.no_speech_prob > 0.6);
+    return { text: silent ? '' : String(data.text || '').trim(), provider: 'groq-whisper', language };
+  },
+};
+
+const PROVIDERS = [wispr, groq];
 
 function provider() {
   return PROVIDERS.find((p) => p.enabled()) || null;

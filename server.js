@@ -101,7 +101,7 @@ const routes = {
     result.heard = text;
     // Voice receipt: keep the shopkeeper's recorded sentence with the new entry.
     if (result.transactionId && body.audio) result.receipt = store.attachAudio(result.transactionId, body.audio);
-    if (result.transactionId && body.source) store.tagSource(result.transactionId, String(body.source));
+    if (result.transactionId && body.source) store.tagSource(result.transactionId, heardBy && heardBy !== 'browser' ? heardBy : String(body.source));
     if (!lang.startsWith(langs.DEFAULT)) result.replyEn = inEnglish(result.say);
     delete result.say;
     return { ...result, state: state() };
