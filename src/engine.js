@@ -476,6 +476,7 @@ async function understand(text, lang = 'en', pending = null, { alts = [], comman
       return { ...askNewPhone(name, null, r.newPhone(name)), intent: 'add' };
     }
     if (phrases.wantsAllBills(spoken)) return { ...askBills(lang), intent: 'bills' };
+    if (phrases.wantsBill(spoken) && named.length) parsed.intent = 'remind';
     if (phrases.DUES_RE.test(spoken)) parsed.intent = 'dues';
     if (phrases.BALANCE_RE.test(spoken) && named.length) parsed.intent = 'balance';
     if (phrases.SUMMARY_RE.test(spoken) && !named.length) parsed.intent = 'summary';

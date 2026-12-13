@@ -12,10 +12,10 @@ const OPEN_RE = /\b(?:open|opan|khol\w*|ughad|teru\w*|show|chupinchu|dakhav|katu
 const ACCOUNT_RE = /\b(?:acount|account|akaunt|akavunt|khata\w*|khatan|khatun|khate|hisab|hishob|hiseb|leka|kanaku|kanak|ledger)\b/;
 const OPEN_WORDS = /^(?:open|opan|khol\w*|ughad|teru\w*|show|chupinchu|dakhav|katu|dekhao|torisu|kanik|batav|vikha|acounts?|accounts?|akaunt|akavunt|khata\w*|khatan|khatun|khate|hisab|hishob|hiseb|leka|kanaku|kanak|ledger|the|my|of|for|please|na|ni|nu|da|chey|panu|madu|karo|kar|do|de|ka|ki|ke|s)$/;
 
-const BILL_RE = /\b(?:bil|bils|bills|bilu|bilulu|bilan|pil|pilu|statements?)\b/;
+const BILL_RE = /\b(?:bil|bils|bills|bilu|bilulu|bilan|pil|pilu|pilum|bilun|statements?)\b/;
 const PLURAL_RE = /\b(?:bils|bills|bilulu|bilan|statements)\b/;
-const ALL_RE = /\b(?:al|all|sab|sabh|sabko|sabako|sabka|sabaka|sabhi|sabke|sabake|everyone|everybody|andariki|andarikee|sagalyana|sagalyanchi|sarvana|elarukum|elorukum|sabaike|sobaike|sabaiko|elarigu|elavarkun|elavarkum|elarkun|badhane|badhanne|sarian|saran)\b/;
-const SEND_RE = /bhej|\bsend\b|pamp|panpu|panpinchu|pathav|pathao|pathiye|anupu|anupitu|kalis|kalsu|ayak|\bvit\b|mokal|\bghl\b/;
+const ALL_RE = /\b(?:al|all|sab|sabh|sabko|sabako|sabka|sabaka|sabhi|sabke|sabake|everyone|everybody|andariki|andarikee|sagalyana|sagalyanchi|sarvana|elarukum|elorukum|sabaike|sobaike|sabaiko|elarigu|elavarkun|elavarkum|elarkun|badhane|badhanne|sarian|saran|sare|sara|saare|ela|elaa|badha)\b/;
+const SEND_RE = /bhej|\bsend\b|pamp|panpu|panpinchu|pathav|pathao|pathiye|anupu|anupitu|kalis|kalsu|ayak|\bvit\b|mokal|\bghl\b|ayach|vatsap|watsap|whatsap/;
 
 const DUES_RE = /\b(?:(?:sagalyat|sarvat) jast|udhari (?:jast|vadhare)|sabatheke beshi|rompa katan|eravun katan)\b/;
 const BALANCE_RE = /\b(?:evlo|yevlo|evalavu)\b.*\btar[au]|\bkitana nikalata\b/;
@@ -53,6 +53,8 @@ function nameBefore(spoken, re, lang) {
   return words;
 }
 
+// "Send Ramesh the bill", however it is said; who is named decides whose.
+const wantsBill = (spoken) => BILL_RE.test(spoken) && SEND_RE.test(spoken);
 const wantsAllBills = (spoken) => BILL_RE.test(spoken) && (PLURAL_RE.test(spoken) || ALL_RE.test(spoken)) && SEND_RE.test(spoken);
 
-module.exports = { SUMMARY_RE, BILL_RE, newCustomer, ADD_RE, DELETE_RE, DUES_RE, BALANCE_RE, GAVE_RE, CREDIT_WORDS, openName, nameBefore, wantsAllBills };
+module.exports = { wantsBill, SUMMARY_RE, BILL_RE, newCustomer, ADD_RE, DELETE_RE, DUES_RE, BALANCE_RE, GAVE_RE, CREDIT_WORDS, openName, nameBefore, wantsAllBills };
