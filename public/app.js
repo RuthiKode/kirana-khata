@@ -1120,6 +1120,19 @@ function bindActions() {
   for (const w of $$('.sheet-wrap')) w.addEventListener('click', (e) => { if (e.target === w) closeSheet(w.id); });
   for (const b of $$('.kind-btn')) b.addEventListener('click', () => setAddKind(b.dataset.kind));
 
+  $('upiBtn').onclick = () => {
+    $('upiVpa').value = app.state.pay?.vpa || '';
+    $('upiPhone').value = app.state.pay?.phone || '';
+    openSheet('upiSheet', $('upiVpa'));
+  };
+  $('upiForm').onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api('/api/shop', { vpa: $('upiVpa').value, phone: $('upiPhone').value });
+      render(res.state);
+      if (res.ok) closeSheet('upiSheet');
+    } catch { /* api() already showed the connection problem */ }
+  };
   $('addForm').onsubmit = (e) => {
     e.preventDefault();
     const name = $('addName').value.trim();
@@ -1205,7 +1218,7 @@ async function init() {
     // The server lost this ledger (a new serverless instance, a wiped disk)?
     // Hand back the copy this browser kept.
     const saved = store('khata.state');
-    if (state.fresh && saved?.backup?.transactions?.some((tx) => !String(tx.id).startsWith('seed-'))) {
+    if (state.fresh && (saved?.backup?.pay?.vpa || saved?.backup?.pay?.phone || saved?.backup?.transactions?.some((tx) => !String(tx.id).startsWith('seed-')))) {
       const back = await api('/api/restore', saved.backup).catch(() => null);
       if (back?.ok) state = back.state;
     }

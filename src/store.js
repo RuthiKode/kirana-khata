@@ -6,6 +6,7 @@
 // Requests without a space use the shared default ledger (data/khata.json).
 
 const fs = require('fs');
+const { cleanPay } = require('./pay');
 const path = require('path');
 const { AsyncLocalStorage } = require('async_hooks');
 
@@ -150,7 +151,8 @@ function restore(data) {
   const responses = (Array.isArray(data.responses) ? data.responses.slice(-500) : [])
     .filter((r) => r && RESPONSES.has(r.response) && cleanTx.some((t) => t.id === r.entryId))
     .map((r) => ({ entryId: r.entryId, response: r.response, ts: Number(r.ts) || Date.now() }));
-  spaces.set(spaceId(), { shop, creditLimit, responses, commands, customers: cleanCustomers, transactions: cleanTx });
+  const pay = cleanPay(data.pay) || { vpa: '', phone: '' };
+  spaces.set(spaceId(), { shop, pay, creditLimit, responses, commands, customers: cleanCustomers, transactions: cleanTx });
   untouched.delete(spaceId());
   save();
   return true;
@@ -243,6 +245,16 @@ function setPhone(customerId, phone) {
   untouched.delete(spaceId());
   save();
   return customer;
+}
+
+// Where customers can pay the shop.
+function setPay(data) {
+  const pay = cleanPay(data);
+  if (!pay) return false;
+  load().pay = pay;
+  untouched.delete(spaceId());
+  save();
+  return true;
 }
 
 const RESPONSES = new Set(['agree', 'dispute']);
@@ -370,7 +382,7 @@ function statementFor(customerId) {
       running += t.type === 'credit' ? t.amount : -t.amount;
       return { id: t.id, ts: t.ts, type: t.type, amount: t.amount, balance: running, audio: Boolean(t.audio), source: t.source || null, response: responseOf(t.id) };
     });
-  return { shop: load().shop, customer, balance: running, overdueDays: overdueDays(customerId), entries };
+  return { shop: load().shop, pay: load().pay, customer, balance: running, overdueDays: overdueDays(customerId), entries };
 }
 
 function csvCell(v) {
@@ -393,13 +405,14 @@ function exportCsv() {
 // Everything except the audio, so the browser can keep a copy of its own khata.
 function backup() {
   const s = load();
-  return { commandIds: (s.commands || []).map((c) => c.id), shop: s.shop, creditLimit: s.creditLimit, customers: s.customers, transactions: s.transactions.map(({ audio, ...t }) => t), responses: s.responses || [] };
+  return { commandIds: (s.commands || []).map((c) => c.id), shop: s.shop, pay: s.pay, creditLimit: s.creditLimit, customers: s.customers, transactions: s.transactions.map(({ audio, ...t }) => t), responses: s.responses || [] };
 }
 
 function snapshot() {
   const s = load();
   return {
     shop: s.shop,
+    pay: s.pay || { vpa: '', phone: '' },
     creditLimit: limitOf(null),
     customers: s.customers.map((c) => ({ ...c, balance: balanceOf(c.id), overdueDays: overdueDays(c.id), limit: limitOf(c) })).sort((a, b) => b.balance - a.balance),
     transactions: s.transactions.slice(-25).reverse().map((t) => ({ ...t, superseded: s.transactions.some((x) => x.replaces === t.id), response: responseOf(t.id), name: getCustomer(t.customerId)?.name || '?' })),
@@ -407,4 +420,4 @@ function snapshot() {
   };
 }
 
-module.exports = { amend, save, runCommand, activeEntries, meta, SOURCES, tagSource, limitOf, setLimit, setPhone, respond, backup, statementFor, exportCsv, overdueDays, inSpace, spaceId, isFresh, restore, attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };
+module.exports = { setPay, amend, save, runCommand, activeEntries, meta, SOURCES, tagSource, limitOf, setLimit, setPhone, respond, backup, statementFor, exportCsv, overdueDays, inSpace, spaceId, isFresh, restore, attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };

@@ -118,6 +118,7 @@ const routes = {
     const ok = Boolean(store.amend(String(body.id || ''), { amount: Number(body.amount), type: body.type, cancel: body.cancel === true }));
     return { ok, state: state() };
   },
+  'POST /api/shop': async (body) => ({ ok: store.setPay(body), state: state() }),
   // A customer's answer from their statement link. It is only a note on the
   // entry: it never changes an amount, a customer or a balance.
   'POST /api/statement/respond': async (body) => withLink(body.t, (st) => ({

@@ -2,9 +2,29 @@
 // It lists every udhaar and payment with a running balance, and a play button
 // for each voice receipt, so "I never took that" can be settled by listening.
 
+const { upiLink, qrSvg } = require('./pay');
+
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rs = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 const when = (ts) => new Date(ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+
+// Ways to pay what is due. A UPI app opens from the button on a phone; the QR
+// is for a second screen.
+function payCard(st) {
+  const { vpa, phone } = st.pay || {};
+  if (!(st.balance > 0) || !(vpa || phone)) return '';
+  const link = vpa && upiLink({ vpa }, st.shop, st.balance);
+  const row = (label, value) => `<p class="payee"><span class="muted">${label}</span> <b>${esc(value)}</b> <button data-copy="${esc(value)}">Copy</button></p>`;
+  return `
+  <div class="card pay">
+    <div>भुगतान करें / Pay ${rs(st.balance)}</div>
+    ${link ? `<a class="paybtn" href="${esc(link)}">UPI ऐप से भुगतान · Pay by UPI app</a>
+    <div class="qr">${qrSvg(link)}</div><p class="muted">दूसरे फ़ोन से स्कैन करें · Scan from another phone</p>` : ''}
+    ${vpa ? row('UPI ID', vpa) : ''}
+    ${phone ? row('मोबाइल / Mobile', phone) : ''}
+    <p class="muted">भुगतान के बाद दुकानदार एंट्री करेगा · The shop records your payment after receiving it.</p>
+  </div>`;
+}
 
 // Optional: the customer can say an entry looks right or is wrong. Silence changes nothing.
 function answer(e) {
@@ -45,11 +65,14 @@ function renderStatement(st, token) {
   th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
   .num { text-align:right; white-space:nowrap; } .credit { color:var(--red); } .payment { color:var(--green); } .muted { color:var(--muted); }
   audio { height:32px; max-width:150px; }
-  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .pay { text-align:center; }
+  .paybtn { display:block; margin:12px 0; padding:14px; border-radius:12px; background:var(--brand); color:#fff; font-weight:700; text-decoration:none; }
+  .qr svg { width:200px; height:200px; }
+  .payee { margin:8px 0; overflow-wrap:anywhere; }
   button { font:inherit; padding:8px 14px; border-radius:10px; border:1px solid var(--line); background:#fff; cursor:pointer; }
   .scroll { overflow-x:auto; }
   footer { color:var(--muted); font-size:13px; margin-top:12px; }
-  @media print { body { background:#fff; } .actions, audio { display:none; } .card { border:none; padding:0; } }
+  @media print { body { background:#fff; } .actions, .pay, audio { display:none; } .card { border:none; padding:0; } }
 </style>
 </head>
 <body>
@@ -61,7 +84,7 @@ function renderStatement(st, token) {
     <div class="big">${rs(Math.max(0, st.balance))}</div>
     ${overdue}
     <div class="actions"><button onclick="window.print()">🖨 Print / Save as PDF</button></div>
-  </div>
+  </div>${payCard(st)}
   <div class="card scroll">
     <table>
       <thead><tr><th>Date</th><th>Type</th><th class="num">Amount</th><th class="num">Balance</th><th>Voice receipt</th><th>Your answer (optional)</th></tr></thead>
@@ -72,6 +95,8 @@ function renderStatement(st, token) {
 </main>
 <script>
 document.addEventListener('click', async (e) => {
+  const c = e.target.closest('[data-copy]');
+  if (c) return navigator.clipboard.writeText(c.dataset.copy).then(() => { c.textContent = 'Copied ✓'; });
   const b = e.target.closest('.answer button');
   if (!b) return;
   const box = b.parentElement;

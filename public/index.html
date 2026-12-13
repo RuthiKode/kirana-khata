@@ -84,6 +84,7 @@
         <button class="btn quiet sm desk-only" data-action="demo"><svg class="ic"><use href="#i-play-demo"/></svg><span data-i18n="demo">Guided demo</span></button>
         <button class="btn quiet sm desk-only" data-action="install" hidden><svg class="ic"><use href="#i-phone"/></svg><span data-i18n="install">Install app</span></button>
         <a class="btn quiet sm desk-only" data-action="csv" download><svg class="ic"><use href="#i-down"/></svg><span>CSV</span></a>
+        <button class="btn quiet sm" id="upiBtn" aria-haspopup="dialog">UPI</button>
         <button class="lang-pill" id="langPill" aria-haspopup="dialog"><svg class="ic"><use href="#i-globe"/></svg><span id="langPillText">English</span></button>
       </div>
     </header>
@@ -256,6 +257,16 @@
       <div class="cols cols-day" aria-hidden="true"><span data-i18n="date">Date</span><span class="num" data-i18n="udhaar">Udhaar</span><span class="num" data-i18n="paid">Paid</span></div>
       <div class="ck-entries" id="ckEntries"></div>
     </div>
+  </div>
+
+  <!-- Where customers can pay the shop -->
+  <div class="sheet-wrap" id="upiSheet" hidden>
+    <form class="sheet" role="dialog" aria-modal="true" aria-labelledby="upiTitle" id="upiForm">
+      <div class="sheet-head"><h2 id="upiTitle">UPI · भुगतान</h2><button type="button" class="icon-btn" data-close><svg class="ic"><use href="#i-x"/></svg><span class="sr" data-i18n="close">Close</span></button></div>
+      <label class="field"><span>UPI ID</span><input id="upiVpa" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="name@bank" pattern="[A-Za-z0-9_.\-]{2,}@[A-Za-z][A-Za-z0-9]+"></label>
+      <label class="field"><span>Mobile · मोबाइल</span><input id="upiPhone" inputmode="numeric" autocomplete="off" pattern="[6-9][0-9]{9}" maxlength="10"></label>
+      <button class="btn primary big" type="submit"><svg class="ic"><use href="#i-check"/></svg><span data-i18n="save">Save</span></button>
+    </form>
   </div>
 
   <!-- Add an entry without speaking -->
