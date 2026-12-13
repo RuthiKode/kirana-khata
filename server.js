@@ -113,6 +113,11 @@ const routes = {
     delete result.say;
     return { ...result, state: state() };
   },
+  // Change or cancel one entry by hand, from the customer's khata.
+  'POST /api/entry': async (body) => {
+    const ok = Boolean(store.amend(String(body.id || ''), { amount: Number(body.amount), type: body.type, cancel: body.cancel === true }));
+    return { ok, state: state() };
+  },
   // A customer's answer from their statement link. It is only a note on the
   // entry: it never changes an amount, a customer or a balance.
   'POST /api/statement/respond': async (body) => withLink(body.t, (st) => ({

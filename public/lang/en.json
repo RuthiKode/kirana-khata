@@ -51,6 +51,7 @@
     "limit": "Limit",
     "overLimit": "Over limit",
     "setLimit": "Set limit",
+    "voidEntry": "Cancel this entry",
     "save": "Save",
     "remind": "Remind",
     "statement": "Statement",
@@ -111,6 +112,8 @@
     "undo": "Removed the last entry.",
     "undoNone": "Nothing to undo.",
     "unknown": "Sorry, I didn't catch that. Could you say it again?",
+    "help": "Say: \"Ramesh took 200\", \"Ramesh paid 100\", \"How much does Ramesh owe?\" or \"Send Ramesh his bill\".",
+    "editHint": "Opening {name}'s khata. Tap an entry to change or cancel it.",
     "noName": "I didn't catch the customer's name. Please say it again.",
     "notFound": "No customer called {name}.",
     "choose": "Which {first}? {options}?",
@@ -246,7 +249,7 @@
     },
     "grammar": {
       "suffixes": [],
-      "stopwords": [
+      "stopwords": ["total","kul","bhara","bhar","aaya","baje","umar","saal","bill","bijli","supplier","maal","rent","kiraya","entry",
         "how much",
         "collection",
         "full",

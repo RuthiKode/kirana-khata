@@ -132,7 +132,7 @@ test('garbled speech is not saved', async () => {
   store.reset();
   const count = store.load().transactions.length;
   const res = await engine.handle('hmm hello', 'hi');
-  assert.strictEqual(res.intent, 'unknown');
+  assert.strictEqual(res.intent, 'help'); // a greeting gets examples
   assert.strictEqual(store.load().transactions.length, count);
 });
 

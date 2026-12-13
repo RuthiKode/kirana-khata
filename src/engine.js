@@ -312,6 +312,17 @@ async function understand(text, lang = 'en', pending = null, { alts = [], comman
     }
   }
 
+  if (parsed.refused) return { status: 'done', reply: r.cancelled(), intent: 'refused' };
+  const named = matchCustomers(parsed.nameTokens, store.customers());
+  // Changing or removing an old entry is done on that customer's khata, where
+  // the shopkeeper can see which one; speech never guesses.
+  if (parsed.edit && named.length === 1 && parsed.intent !== 'remind') {
+    return { status: 'done', reply: r.editHint(nameIn(named[0], lang)), customerId: named[0].id, open: true, intent: 'edit' };
+  }
+  if (/^(?:help|madad|sahayam|hel+o|namaste|namaskar(?:am)?|thank you|thanks|dhanyavad|(?:tum )?(?:kya )?(?:kya )?(?:bol|kar) sakte h(?:o|ain)|what can (?:you do|i say))$/.test(parsed.norm)) {
+    return { status: 'done', reply: r.help(), intent: 'help' };
+  }
+
   if (WRITES.has(parsed.intent)) {
     if (/[-−]\s*₹?\s*\d/.test(text)) return { status: 'done', reply: r.invalidAmount() };
     const check = safety.inspect(parsed);
@@ -328,6 +339,10 @@ async function understand(text, lang = 'en', pending = null, { alts = [], comman
   if (parsed.intent === 'undo' && (parsed.disagree || texts.some((t) => parse(t).intent !== 'undo'))) return { status: 'done', reply: r.repeatCommand() };
   // "Ramesh ka khata dikhao" is a balance question.
   if (parsed.intent === 'unknown' && /\b(khata|hisab) (dikha|bata)/.test(parsed.norm)) parsed.intent = 'balance';
+  // Questions about the whole shop, and a bare name.
+  const wholeShop = /\b(?:aaj|aj|total|kul|today|kisne)\b/.test(normalize(text)) && !named.length;
+  if (wholeShop && ['balance', 'unknown'].includes(parsed.intent)) parsed.intent = 'summary';
+  if (parsed.intent === 'unknown' && named.length && parsed.amount === null && parsed.tokens.length <= 2) parsed.intent = 'balance';
   // "Ramesh ka hisaab batao" asks about one person, not the whole day.
   if (parsed.intent === 'summary' && matchCustomers(parsed.nameTokens, store.customers()).length === 1) parsed.intent = 'balance';
   let result;

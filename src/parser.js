@@ -75,6 +75,14 @@ function cleanTokens(text) {
 // Commands beyond the ledger verbs. Matched on normalised text, where doubled
 // letters are collapsed ("poora" -> "pora", "hisaab" -> "hisab").
 const SETTLE_RE = /\b(?:pora|pura|sara|sab) (?:(?:paisa|paise|udhar|baki|hisab) )?(?:(?:de )?(?:diya|die)|chuka|clear)|\bhisab (?:clear|saf|barabar|chukta)|\bsab chuka|\b(?:paid in ful|ful payment|cleared? (?:the )?(?:dues|acount|balance))\b|\bmota[mn] (?:(?:dabu|baki|apu) )?(?:ich?adu|ich?indi|katadu|katindi)/;
+// "Don't write it" is an order, never an entry.
+const REFUSE_RE = /\bmat (?:likh|dal|jod|ad|kar|chadha)|\b(?:likho|likhna|dalo|dalna|jodo) mat\b|\b(?:dont|don t|do not) (?:ad|write|record|save|put)\b|\brayak|\brayav?a?du\b/;
+// "Ramesh ko 200 diye", "I gave Ramesh 200": the shop handed it over, so udhaar.
+const SHOP_GAVE_RE = /\bko\b.*\b(?:diye|diya|die)\b|\bi (?:have )?gave\b|^gave\b|\bich?anu\b/;
+const RETURNED_RE = /\bvapas\b|\blota(?:ye|ya|i|ye hai)?\b|\blautay/;
+// "send Ramesh his bill", "hisaab bhejo": share the statement.
+const SEND_RE = /\b(?:bil|statement)\b|\bbhej|\bsend\b|\bpamp(?:u|andi|inchu)/;
+const EDIT_RE = /\b(?:entry|entri)\b|\b(?:delete|badlo|badal|hatao|change|edit)\b/;
 const PHONE_WORD_RE = /\b(?:number|nambar|numbar|namber|nanbar|phone|fon|mobile|mobail|contact)\b/;
 const ADD_RE = /\b(?:naya|nya|nev|kotha|kota) (?:grahak|customer|kastamar)\b|\bad (?:a )?customer\b|\b(?:grahak|customer) (?:jodo|jod do|ad|banao)\b/;
 const ADD_WORDS = new Set(['naya', 'nya', 'new', 'kotha', 'kota', 'grahak', 'customer', 'kastamar', 'add', 'a', 'jodo', 'jod', 'do', 'banao', 'karo', 'cherchu', 'cheyandi', 'hai', 'hain', 'called', 'named', 'name', 'nam'].map((w) => normalize(w)));
@@ -98,6 +106,7 @@ function parse(text) {
   else if (!amount && !negated && SETTLE_RE.test(norm)) intent = 'settle';
   else if (amount && hasAny(norm, KEYWORDS.limit)) intent = 'limit';
   else if (hasAny(norm, KEYWORDS.undo) && !amount) intent = 'undo';
+  else if (!amount && SEND_RE.test(norm)) intent = 'remind';
   else if (hasAny(norm, KEYWORDS.summary) && !amount) intent = 'summary';
   else if (hasAny(norm, KEYWORDS.remind) && !amount) intent = 'remind';
   else if (amount && hasAny(norm, KEYWORDS.credit)) intent = 'credit';
@@ -105,6 +114,11 @@ function parse(text) {
   else if (amount) { intent = 'credit'; fallback = true; }
   else if (hasAny(norm, KEYWORDS.dues)) intent = 'dues';
   else if (isQuestion) intent = 'balance';
+
+  // Money the shop handed over is udhaar, not a payment; money returned is a
+  // payment. Both are read back, because the verb alone can point either way.
+  if (amount && RETURNED_RE.test(norm) && !/\bko\b/.test(norm)) { intent = 'payment'; fallback = true; }
+  else if (intent === 'payment' && SHOP_GAVE_RE.test(norm)) { intent = 'credit'; fallback = true; }
 
   // A 'no'/'nahi' left after cleanup ('Ramesh ne 200 nahi diye': did NOT pay)
   // means the sentence may be negated: read it back instead of saving it.
@@ -116,13 +130,16 @@ function parse(text) {
   // Each word is tried with a case ending removed ("rameshki" -> "ramesh") and
   // as spoken, so a name that merely ends like a suffix ("Abdulla") still matches.
   const nameTokens = [...new Set(tokens
-    .filter((t) => !isNumberWord(t) && t.length >= 2)
+    .filter((t) => !isNumberWord(t) && t.length >= 2 && !STOPWORDS.has(t))
     .flatMap((t) => [stripSuffixes(t), t])
     .filter((t) => !STOPWORDS.has(t) && !ALL_KEYWORDS.some((re) => re.test(t)) && skeleton(t).length >= 2))];
 
   const newName = intent === 'add' ? tokens.filter((t) => !ADD_WORDS.has(t) && !GRAMMAR.fillers.has(t) && !GRAMMAR.stopwords.has(t)).join(' ') : null;
 
-  return { intent, amount, norm, tokens, nameTokens, fallback, quantity, phone: isPhone ? phone : null, newName };
+  const refused = REFUSE_RE.test(norm);
+  const edit = EDIT_RE.test(norm);
+
+  return { refused, edit, intent, amount, norm, tokens, nameTokens, fallback, quantity, phone: isPhone ? phone : null, newName };
 }
 
 function levenshtein(a, b) {

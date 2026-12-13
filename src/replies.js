@@ -32,6 +32,8 @@ function replies(lang) {
     undo: () => say('undo'),
     undoNone: () => say('undoNone'),
     unknown: () => say('unknown'),
+    help: () => say('help'),
+    editHint: (name) => say('editHint', { name }),
     noName: () => say('noName'),
     notFound: (name) => say('notFound', { name }),
     choose: (first, opts) => say('choose', { first, options: opts.join(or) }),

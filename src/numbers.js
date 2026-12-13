@@ -90,8 +90,8 @@ function amountsIn(rawTokens) {
 }
 
 // "2 kilo chawal", "ek packet", "phone 2": counts and model numbers, not money.
-const UNIT_RE = /^(?:kilos?|kg|kgs|gram|grams|gm|litres?|liters?|litar|litr|ltr|pakets?|packets?|paiket|pakit|dozen|darjan|darzan|botles?|botal|pis|pieces?|bori)$/;
-const MODEL_RE = /^(?:phone|fon|mobile|model|size)$/;
+const UNIT_RE = /^(?:kilos?|kg|kgs|gram|grams|gm|litres?|liters?|litar|litr|ltr|pakets?|packets?|paiket|pakit|dozen|darjan|darzan|botles?|botal|pis|pieces?|bori|baje|bajke|sal|years?)$/;
+const MODEL_RE = /^(?:phone|fon|mobile|model|size|umar|age)$/;
 
 function dropQuantities(tokens) {
   const drop = new Set();

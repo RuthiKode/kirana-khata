@@ -190,7 +190,8 @@ async function send(text, byVoice = false, audio = null, alts = [], source = 'ty
     app.lastChangedCustomer = result.customerId || null;
     render(result.state);
     showReply(result);
-    if (app.openCustomer && result.customerId === app.openCustomer) openCustomer(app.openCustomer, { keepFocus: true });
+    if (result.open) openCustomer(result.customerId);
+    else if (app.openCustomer && result.customerId === app.openCustomer) openCustomer(app.openCustomer, { keepFocus: true });
     await new Promise((done) => speak(result.reply, done));
     if (session && session === app.shop) resumeShop();
     else if (!session && app.pending && app.usedVoice) startListening();
@@ -691,10 +692,10 @@ function dayLabel(ts) {
   return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
-function entryRow(tx, label) {
+function entryRow(tx, label, onEdit) {
   const row = el('div', 'entry');
   const who = el('div', 'who');
-  who.append(el('span', 'row-name', label + (tx.superseded ? ' (replaced)' : tx.replaces ? ' (correction)' : '')));
+  who.append(el('span', 'row-name', label + (tx.cancelled ? ' (cancelled)' : tx.superseded ? ' (replaced)' : tx.replaces ? ' (correction)' : '')));
   // The customer's answer from their statement link (whoever holds the link).
   if (tx.response) who.append(el('small', tx.response === 'dispute' ? 'cr' : 'pd', tx.response === 'dispute' ? tb('disputed') : tb('looksRight')));
   who.append(el('small', '', new Date(tx.ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })));
@@ -706,6 +707,13 @@ function entryRow(tx, label) {
     play.setAttribute('aria-label', `${tb('receipt')}: ${label} ${rupees(tx.amount)}`);
     row.append(play);
   } else row.append(el('span'));
+  if (onEdit) {
+    who.tabIndex = 0;
+    who.setAttribute('role', 'button');
+    who.classList.add('editable');
+    who.onclick = onEdit;
+    who.onkeydown = (e) => { if (e.key === 'Enter') onEdit(); };
+  }
   return row;
 }
 
@@ -772,7 +780,8 @@ async function openCustomer(id, { keepFocus = false } = {}) {
   entries.innerHTML = '';
   if (!st.entries.length) entries.append(el('p', 'empty', tb('empty')));
   for (const e of [...st.entries].reverse()) {
-    entries.append(entryRow(e, new Date(e.ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })));
+    const date = new Date(e.ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    entries.append(entryRow(e, date, () => { closeSheet('custSheet'); openAdd(c.name, e); }));
   }
   if (!keepFocus || $('custSheet').hidden) openSheet('custSheet', $('custSheet').querySelector('[data-close]'));
 }
@@ -807,11 +816,28 @@ function renderCustomerActions(c) {
   box.append(button([icon('gauge'), biNode('setLimit')], () => { app.editingLimit = true; renderCustomerActions(c); }, 'btn'));
 }
 
-function openAdd(name = '') {
+// Also edits one existing entry (`entry`), where the name cannot change.
+function openAdd(name = '', entry = null) {
+  app.editing = entry;
   $('addName').value = name;
-  $('addAmount').value = '';
-  setAddKind('credit');
+  $('addName').readOnly = Boolean(entry);
+  $('addAmount').value = entry ? entry.amount : '';
+  $('voidBtn').hidden = !entry;
+  setAddKind(entry ? entry.type : 'credit');
   openSheet('addSheet', name ? $('addAmount') : $('addName'));
+}
+
+async function amendEntry(change) {
+  const id = app.editing.id;
+  const customer = app.state.customers.find((c) => c.name === $('addName').value);
+  closeSheet('addSheet');
+  try {
+    render((await api('/api/entry', { id, ...change })).state);
+  } catch {
+    return; // api() already showed the connection problem
+  }
+  app.pending = null;
+  if (customer) openCustomer(customer.id);
 }
 
 function setAddKind(kind) {
@@ -1088,10 +1114,12 @@ function bindActions() {
     const name = $('addName').value.trim();
     const amount = Math.round(Number($('addAmount').value));
     if (!name || !(amount > 0)) return;
+    if (app.editing) return amendEntry({ amount, type: app.addKind });
     closeSheet('addSheet');
     send(app.addKind === 'credit' ? `${name} took ${amount} on credit` : `${name} paid ${amount}`);
   };
 
+  $('voidBtn').onclick = () => { if (confirm('Cancel this entry? It stays in the history, marked cancelled.')) amendEntry({ cancel: true }); };
   $('mic').onclick = toggleMic;
   $('fab').onclick = toggleMic;
   $('typeBtn').onclick = () => openAdd();

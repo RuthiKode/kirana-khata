@@ -141,7 +141,7 @@ function restore(data) {
     if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000) return false;
     // Preserve only backward links to a real earlier entry.
     const replaces = t.replaces && cleanTx.some((old) => old.id === t.replaces) ? t.replaces : null;
-    cleanTx.push({ ...(replaces ? { replaces } : {}), id: String(t.id || '').slice(0, 40) || `t${Math.random().toString(36).slice(2, 10)}`, customerId: t.customerId, type: t.type, amount, text: String(t.text || '').slice(0, 200), ts: Number(t.ts) || Date.now(), ...(SOURCES.has(t.source) ? { source: t.source } : {}) });
+    cleanTx.push({ ...(replaces ? { replaces } : {}), ...(t.cancelled === true ? { cancelled: true } : {}), id: String(t.id || '').slice(0, 40) || `t${Math.random().toString(36).slice(2, 10)}`, customerId: t.customerId, type: t.type, amount, text: String(t.text || '').slice(0, 200), ts: Number(t.ts) || Date.now(), ...(SOURCES.has(t.source) ? { source: t.source } : {}) });
   }
   const shop = typeof data.shop === 'string' ? data.shop.slice(0, 80) : load().shop;
   const creditLimit = Number(data.creditLimit) > 0 && Number(data.creditLimit) <= 10000000 ? Number(data.creditLimit) : DEFAULT_LIMIT;
@@ -194,7 +194,7 @@ function customers() {
 function activeEntries() {
   const entries = load().transactions;
   const replaced = new Set(entries.map((t) => t.replaces).filter(Boolean));
-  return entries.filter((t) => !replaced.has(t.id));
+  return entries.filter((t) => !replaced.has(t.id) && !t.cancelled);
 }
 
 function balanceOf(customerId) {
@@ -261,13 +261,24 @@ function responseOf(entryId) {
   return load().responses?.findLast((r) => r.entryId === entryId)?.response || null;
 }
 
-function addTransaction(customerId, type, amount, text, replaces = null) {
+function addTransaction(customerId, type, amount, text, replaces = null, cancelled = false) {
   const tx = { id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, customerId, type, amount, text: text || '', ts: Date.now() };
   if (replaces) tx.replaces = replaces;
+  if (cancelled) tx.cancelled = true;
   load().transactions.push(tx);
   untouched.delete(spaceId());
   save();
   return tx;
+}
+
+// A manual change or cancellation from the customer's khata. Nothing is erased:
+// a new entry replaces the old one, and a cancelled one counts for nothing.
+function amend(txId, { amount, type, cancel } = {}) {
+  const old = activeEntries().find((t) => t.id === txId);
+  if (!old) return null;
+  if (cancel) return addTransaction(old.customerId, old.type, old.amount, 'Cancelled by hand', old.id, true);
+  if (!['credit', 'payment'].includes(type) || !Number.isSafeInteger(amount) || amount <= 0 || amount > 10000000) return null;
+  return addTransaction(old.customerId, type, amount, 'Changed by hand', old.id);
 }
 
 // Small per-ledger settings, e.g. a WhatsApp sender's language and the
@@ -298,7 +309,7 @@ function undoLast() {
   if (idx === -1) return null;
   if (s.transactions[idx].replaces) {
     const original = s.transactions.find((t) => t.id === s.transactions[idx].replaces);
-    return addTransaction(original.customerId, original.type, original.amount, 'Undo correction', s.transactions[idx].id);
+    return addTransaction(original.customerId, original.type, original.amount, 'Undo correction', s.transactions[idx].id, original.cancelled);
   }
   const [removed] = s.transactions.splice(idx, 1);
   if (removed.audio) fs.rmSync(path.join(paths().audio, `${removed.id}.${AUDIO_TYPES[removed.audio]}`), { force: true });
@@ -396,4 +407,4 @@ function snapshot() {
   };
 }
 
-module.exports = { save, runCommand, activeEntries, meta, SOURCES, tagSource, limitOf, setLimit, setPhone, respond, backup, statementFor, exportCsv, overdueDays, inSpace, spaceId, isFresh, restore, attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };
+module.exports = { amend, save, runCommand, activeEntries, meta, SOURCES, tagSource, limitOf, setLimit, setPhone, respond, backup, statementFor, exportCsv, overdueDays, inSpace, spaceId, isFresh, restore, attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };
