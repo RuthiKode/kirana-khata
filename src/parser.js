@@ -81,8 +81,10 @@ const REFUSE_RE = /\bmat (?:likh|dal|jod|ad|kar|chadha)|\b(?:likho|likhna|dalo|d
 const SHOP_GAVE_RE = /\bko\b.*\b(?:diye|diya|die)\b|\bi (?:have )?gave\b|^gave\b|\bich?anu\b/;
 const RETURNED_RE = /\bvapas\b|\blota(?:ye|ya|i|ye hai)?\b|\blautay/;
 // "send Ramesh his bill", "hisaab bhejo": share the statement.
-const SEND_RE = /\b(?:bil|statement)\b|\bbhej|\bsend\b|\bpamp(?:u|andi|inchu)/;
-const EDIT_RE = /\b(?:entry|entri)\b|\b(?:delete|badlo|badal|hatao|change|edit)\b/;
+const SEND_RE = /\bbhej|\bsend\b|\bpamp(?:u|andi|inchu)/;
+const BILL_RE = /\b(?:bil|statement)\b/; // "bill bhejo" shares; "bill kitna hai" asks
+// "entry kar do" writes and "50 change diya" is loose coins, so neither alone edits.
+const EDIT_RE = /\b(?:delete|badlo|badal|hatao|edit)\b|\bchange\b.*\bentry\b|\bentry\b.*\b(?:change|cancel)\b/;
 const PHONE_WORD_RE = /\b(?:number|nambar|numbar|namber|nanbar|phone|fon|mobile|mobail|contact)\b/;
 const ADD_RE = /\b(?:naya|nya|nev|kotha|kota) (?:grahak|customer|kastamar)\b|\bad (?:a )?customer\b|\b(?:grahak|customer) (?:jodo|jod do|ad|banao)\b/;
 const ADD_WORDS = new Set(['naya', 'nya', 'new', 'kotha', 'kota', 'grahak', 'customer', 'kastamar', 'add', 'a', 'jodo', 'jod', 'do', 'banao', 'karo', 'cherchu', 'cheyandi', 'hai', 'hain', 'called', 'named', 'name', 'nam'].map((w) => normalize(w)));
@@ -106,7 +108,7 @@ function parse(text) {
   else if (!amount && !negated && SETTLE_RE.test(norm)) intent = 'settle';
   else if (amount && hasAny(norm, KEYWORDS.limit)) intent = 'limit';
   else if (hasAny(norm, KEYWORDS.undo) && !amount) intent = 'undo';
-  else if (!amount && SEND_RE.test(norm)) intent = 'remind';
+  else if (!amount && (SEND_RE.test(norm) || (BILL_RE.test(norm) && !isQuestion))) intent = 'remind';
   else if (hasAny(norm, KEYWORDS.summary) && !amount) intent = 'summary';
   else if (hasAny(norm, KEYWORDS.remind) && !amount) intent = 'remind';
   else if (amount && hasAny(norm, KEYWORDS.credit)) intent = 'credit';

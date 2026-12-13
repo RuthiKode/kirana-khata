@@ -164,7 +164,9 @@ function withCustomer(kind, parsed, text, lang) {
 // part needs its own known customer and amount, or nothing is taken. They are
 // always read back together and saved on one yes.
 function batchOf(text) {
-  const parts = String(text).split(/\s*(?:[,;।]|\b(?:aur|and)\b|और|మరియు)\s*/i).filter((p) => p.trim());
+  // Dictation adds punctuation and openers ("Okay, ..."); neither is an entry.
+  const parts = String(text).split(/\s*(?:,(?!\d)|[;।]|\.(?=\s+\D)|\b(?:aur|and)\b|और|మరియు)\s*/i)
+    .filter((p) => p.trim() && !/^(?:okay|ok|so|haan|acha+|achha)\W*$/i.test(p.trim()));
   if (parts.length < 2 || parts.length > 5) return null;
   const items = [];
   for (const part of parts) {

@@ -80,3 +80,18 @@ test('one unclear part rejects the whole batch', async () => {
   }
   assert.equal(store.load().transactions.length, before);
 });
+
+test('everyday words are not mistaken for edit or send commands', async () => {
+  for (const text of ['Ramesh ke naam 200 ki entry kar do', 'Ramesh ko 50 change diya']) {
+    store.reset();
+    const res = await say(text);
+    assert.notEqual(res.intent, 'edit', text);
+    assert.equal(res.amount > 0, true, text);
+  }
+  assert.equal((await say('Ramesh ka bill kitna hai?')).intent, 'balance');
+});
+
+test('punctuation and rupee signs from dictation still batch', async () => {
+  const res = await say('Okay, Ramesh ₹100 udhaar, Sunita Rs. 200 udhaar.');
+  assert.deepEqual(res.pending?.items?.map((i) => i.amount), [100, 200], res.reply);
+});
