@@ -12,6 +12,11 @@
     "nativeReviewed": true
   },
   "ui": {
+    "collection": "నెలవారీ వసూలు",
+    "due": "గడువు",
+    "overdue": "గడువు దాటింది",
+    "partPaid": "గడువుకు ముందు కొంత చెల్లింపు",
+    "collectDay": "నెలలో వసూలు రోజు",
     "idle": "మైక్ నొక్కి మాట్లాడండి",
     "listening": "వింటున్నాను…",
     "answer": "సమాధానం చెప్పండి…",
@@ -101,6 +106,11 @@
     "whyConfirm": "ఎందుకు అడిగామంటే: రాసే ముందు చూడండి"
   },
   "replies": {
+    "billsAsk": "{count} మంది కస్టమర్లకు బిల్లులు పంపనా, మొత్తం {total}? నంబర్ లేనివారు: {missing}.",
+    "billsNone": "బాకీ ఉన్న ఏ కస్టమర్ WhatsApp నంబర్ సేవ్ కాలేదు.",
+    "billsSent": "పంపిన బిల్లులు: {count}. విఫలం: {failed}.",
+    "billsTap": "సిద్ధంగా ఉన్న బిల్లులు: {count}. పంపడానికి ప్రతి పేరు నొక్కండి.",
+    "billDue": "గడువు తేదీ",
     "credit": "{name}, {amount} అప్పు రాశాను. మొత్తం బాకీ {balance}.",
     "payment": "{name} నుండి {amount} వచ్చింది. ఇంకా బాకీ {balance}.",
     "balance": "{name} బాకీ {balance}.",

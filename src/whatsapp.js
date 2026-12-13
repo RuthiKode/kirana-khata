@@ -56,6 +56,29 @@ async function sendText(to, body) {
   return res.ok;
 }
 
+// Sending from the shop's number is switched on for one ledger only, because a
+// public site must not let any visitor message people. Meta only delivers a
+// first message like this as an approved template ({{1}} name, {{2}} amount,
+// {{3}} due date, {{4}} link).
+function canSendBills(space) {
+  const e = process.env;
+  return Boolean(e.WHATSAPP_TOKEN && e.WHATSAPP_PHONE_NUMBER_ID && e.WHATSAPP_BILL_TEMPLATE && e.WHATSAPP_OWNER_SPACE && e.WHATSAPP_OWNER_SPACE === space);
+}
+
+async function sendBill(bill, link) {
+  const res = await fetch(graph(`${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.WHATSAPP_TOKEN}` },
+    body: JSON.stringify({ messaging_product: 'whatsapp', to: bill.phone, type: 'template', template: {
+      name: process.env.WHATSAPP_BILL_TEMPLATE,
+      language: { code: process.env.WHATSAPP_BILL_TEMPLATE_LANG || 'en' },
+      components: [{ type: 'body', parameters: [bill.name, `₹${bill.amount}`, bill.due || '-', link].map((text) => ({ type: 'text', text: String(text) })) }],
+    } }),
+    signal: AbortSignal.timeout(10000),
+  });
+  return res.ok;
+}
+
 async function downloadMedia(id) {
   const auth = { authorization: `Bearer ${process.env.WHATSAPP_TOKEN}` };
   const meta = await (await fetch(graph(id), { headers: auth, signal: AbortSignal.timeout(10000) })).json();
@@ -144,4 +167,4 @@ async function receive(rawBody, signature, baseUrl) {
   return { status: 200, handled };
 }
 
-module.exports = { verify, receive, spaceFor, signatureOk, handleMessage };
+module.exports = { canSendBills, sendBill, verify, receive, spaceFor, signatureOk, handleMessage };

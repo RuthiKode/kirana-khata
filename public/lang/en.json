@@ -12,6 +12,11 @@
     "nativeReviewed": true
   },
   "ui": {
+    "collection": "Monthly collection",
+    "due": "Due",
+    "overdue": "Overdue",
+    "partPaid": "Part payment before due date",
+    "collectDay": "Collection day of the month",
     "idle": "Tap the mic and speak",
     "listening": "Listening…",
     "answer": "Your answer…",
@@ -101,6 +106,11 @@
     "whyConfirm": "Asked because: please check before saving"
   },
   "replies": {
+    "billsAsk": "Send bills to {count} customers, {total} in all? Without a number: {missing}.",
+    "billsNone": "No customer with dues has a WhatsApp number saved.",
+    "billsSent": "Bills sent: {count}. Failed: {failed}.",
+    "billsTap": "Bills ready: {count}. Tap each name to send.",
+    "billDue": "Due date",
     "credit": "{name}, {amount} added on credit. Total due is now {balance}.",
     "payment": "Got {amount} from {name}. {balance} still due.",
     "balance": "{name} owes {balance}.",

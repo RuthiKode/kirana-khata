@@ -6,6 +6,7 @@ const { upiLink, qrSvg } = require('./pay');
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rs = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
+const dayOnly = (ts) => new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 const when = (ts) => new Date(ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 
 // Ways to pay what is due. A UPI app opens from the button on a phone; the QR
@@ -18,7 +19,7 @@ function payCard(st) {
   return `
   <div class="card pay">
     <div>भुगतान करें / Pay ${rs(st.balance)}</div>
-    ${link ? `<a class="paybtn" href="${esc(link)}">UPI ऐप से भुगतान · Pay by UPI app</a>
+    ${link ? `<a class="paybtn" href="${esc(link)}">Pay Now · अभी भुगतान करें</a>
     <div class="qr">${qrSvg(link)}</div><p class="muted">दूसरे फ़ोन से स्कैन करें · Scan from another phone</p>` : ''}
     ${vpa ? row('UPI ID', vpa) : ''}
     ${phone ? row('मोबाइल / Mobile', phone) : ''}
@@ -37,13 +38,13 @@ function renderStatement(st, token) {
   const rows = [...st.entries].reverse().map((e) => `
       <tr>
         <td>${esc(when(e.ts))}</td>
-        <td class="${e.type}">${e.type === 'credit' ? 'उधार / Credit' : 'जमा / Paid'}</td>
+        <td class="${e.type}">${e.type === 'credit' ? 'उधार / Credit' : 'जमा / Paid'}${e.partial ? '<br><small class="muted">आंशिक · Part payment before due date</small>' : ''}</td>
         <td class="num ${e.type}">${e.type === 'credit' ? '+' : '−'}${rs(e.amount)}</td>
         <td class="num">${rs(e.balance)}</td>
         <td>${e.audio ? `<audio controls preload="none" src="/api/audio?id=${encodeURIComponent(e.id)}${q}"></audio>` : '<span class="muted">—</span>'}</td>
         <td>${answer(e)}</td>
       </tr>`).join('');
-  const overdue = st.overdueDays > 30 ? `<p class="warn">सबसे पुराना उधार ${st.overdueDays} दिन से बाकी है · oldest credit is ${st.overdueDays} days old</p>` : '';
+  const overdue = st.due && st.balance > 0 ? `<p${st.lateDays ? ' class="warn"' : ''}>भुगतान की तारीख · Due date: ${esc(dayOnly(st.due))}${st.lateDays ? ` · ${st.lateDays} दिन देर · ${st.lateDays} days late` : ''}</p>` : '';
   return `<!doctype html>
 <html lang="hi">
 <head>
@@ -124,4 +125,24 @@ document.addEventListener('click', async (e) => {
 </html>`;
 }
 
-module.exports = { renderStatement };
+// The Pay Now page in a bill. Everything it needs travels in the link, so it
+// still opens after a hosted server has forgotten the ledger.
+function renderPay({ vpa, shop, amount }) {
+  const card = payCard({ balance: amount, pay: { vpa }, shop });
+  return `<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Pay Now · ${esc(shop)}</title>
+<style>
+  body { margin:0; font:16px/1.5 Mukta,"Nirmala UI",system-ui,sans-serif; background:#fbf6ea; color:#1f2933; }
+  main { max-width:420px; margin:0 auto; padding:24px 16px; text-align:center; }
+  h1 { color:#8e1b17; font-size:22px; margin:0 0 16px; }
+  .card { background:#fffdf6; border:1px solid #ddd3c0; border-radius:14px; padding:16px; }
+  .paybtn { display:block; margin:12px 0; padding:16px; border-radius:12px; background:#c24a15; color:#fff; font-weight:700; font-size:18px; text-decoration:none; }
+  .qr svg { width:220px; height:220px; } .muted { color:#645a4a; } .payee { overflow-wrap:anywhere; }
+  button { font:inherit; padding:6px 12px; border-radius:10px; border:1px solid #ddd3c0; background:#fff; }
+</style></head><body><main><h1>${esc(shop)}</h1>${card}</main>
+<script>document.addEventListener('click', (e) => { const c = e.target.closest('[data-copy]'); if (c) navigator.clipboard.writeText(c.dataset.copy).then(() => { c.textContent = 'Copied ✓'; }); });</script>
+</body></html>`;
+}
+
+module.exports = { renderStatement, renderPay };

@@ -20,7 +20,8 @@ test('limit phrases are understood, and a name like Seema is not', () => {
 
 test('credit past the limit asks first; yes saves, no cancels', async () => {
   store.reset();
-  // Ramesh owes 450, shop limit is 2000.
+  // Ramesh owes 450; no limit until the shopkeeper sets one.
+  store.setLimit('c1', 2000);
   const ask = await engine.handle('Ramesh ne 1800 udhaar liye', 'hi');
   assert.strictEqual(ask.status, 'pending');
   assert.strictEqual(ask.pending.reason, 'limit');
@@ -56,6 +57,7 @@ test('setting a limit by voice raises it', async () => {
 
 test('Telugu over-limit question is in Telugu', async () => {
   store.reset();
+  store.setLimit('c1', 2000);
   const ask = await engine.handle('రమేష్ 1800 అప్పు తీసుకున్నాడు', 'te');
   assert.strictEqual(ask.pending.reason, 'limit');
   assert.match(ask.reply, /పరిమితి/);
@@ -63,7 +65,7 @@ test('Telugu over-limit question is in Telugu', async () => {
 
 test('a big amount within the customer\'s own limit asks only once', async () => {
   store.reset();
-  // Abdul has his own ₹20,000 limit in the seed.
+  store.setLimit('c3', 20000);
   const ask = await engine.handle('Abdul ne 15000 udhaar liye', 'hi');
   assert.strictEqual(ask.pending.reason, 'large');
   const yes = await engine.handle('haan', 'hi', ask.pending);
@@ -78,6 +80,14 @@ test('limits survive a browser restore', () => {
     b.transactions.push({ id: 'x1', customerId: 'c1', type: 'credit', amount: 10, ts: Date.now() });
     assert.strictEqual(store.restore(b), true);
     assert.strictEqual(store.limitOf(store.getCustomer('c1')), 7000);
-    assert.strictEqual(store.limitOf(store.getCustomer('c2')), 3000);
+    // A shop-wide limit from an older backup is not brought back.
+    assert.strictEqual(store.limitOf(store.getCustomer('c2')), Infinity);
   });
+});
+
+test('no limit is set until the shopkeeper sets one', async () => {
+  store.reset();
+  const res = await engine.handle('Ramesh ne 5000 udhaar liye', 'hi');
+  assert.strictEqual(res.status, 'done');
+  assert.strictEqual(store.snapshot().customers.find((c) => c.id === 'c1').limit, null);
 });

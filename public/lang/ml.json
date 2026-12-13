@@ -12,6 +12,11 @@
     "nativeReviewed": false
   },
   "ui": {
+    "collection": "മാസ പിരിവ്",
+    "due": "അവസാന തീയതി",
+    "overdue": "കാലാവധി കഴിഞ്ഞു",
+    "partPaid": "തീയതിക്ക് മുമ്പ് ഭാഗിക അടവ്",
+    "collectDay": "മാസത്തിലെ പിരിവ് ദിവസം",
     "idle": "മൈക്ക് അമർത്തി സംസാരിക്കൂ",
     "listening": "കേൾക്കുന്നു…",
     "answer": "മറുപടി പറയൂ…",
@@ -101,6 +106,11 @@
     "whyConfirm": "ചോദിച്ചത്: എഴുതുംമുമ്പ് നോക്കൂ"
   },
   "replies": {
+    "billsAsk": "{count} ഉപഭോക്താക്കൾക്ക് ബിൽ അയക്കട്ടെ, ആകെ {total}? നമ്പർ ഇല്ലാത്തവർ: {missing}.",
+    "billsNone": "ബാക്കിയുള്ള ആരുടെയും WhatsApp നമ്പർ സേവ് ചെയ്തിട്ടില്ല.",
+    "billsSent": "അയച്ച ബില്ലുകൾ: {count}. പരാജയം: {failed}.",
+    "billsTap": "തയ്യാറായ ബില്ലുകൾ: {count}. അയക്കാൻ ഓരോ പേരും അമർത്തുക.",
+    "billDue": "അവസാന തീയതി",
     "credit": "{name}, {amount} കടം എഴുതി. ആകെ ബാക്കി {balance}.",
     "payment": "{name} തന്നത് {amount}. ഇനി ബാക്കി {balance}.",
     "balance": "{name} ബാക്കി {balance}.",

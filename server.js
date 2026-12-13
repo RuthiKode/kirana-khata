@@ -9,7 +9,7 @@ const engine = require('./src/engine');
 const llm = require('./src/llm');
 const { LANGS, inEnglish, replies } = require('./src/replies');
 const langs = require('./src/langs');
-const { renderStatement } = require('./src/statement');
+const { renderStatement, renderPay } = require('./src/statement');
 const whatsapp = require('./src/whatsapp');
 const links = require('./src/links');
 const asr = require('./src/asr');
@@ -71,11 +71,37 @@ function state() {
   return { ...snap, fresh: store.isFresh(), space: store.spaceId(), voice: { server: asr.provider()?.name || null }, backup: store.backup(), ai: { enabled: llm.enabled(), model: llm.enabled() ? llm.MODEL : null }, confirmAbove: engine.CONFIRM_ABOVE };
 }
 
+const baseUrl = (req) => process.env.PUBLIC_URL
+  || `${String(req.headers['x-forwarded-proto'] || 'http').split(',')[0]}://${req.headers.host}`;
+
+// Adds the Pay Now link to each bill and, where the shop's WhatsApp number is
+// connected, sends the bills itself. Otherwise the app shows one button each.
+async function finishBills(result, lang, base) {
+  const { pay, shop } = store.load();
+  const all = result.bills || (result.reminder ? [result.reminder] : []);
+  for (const bill of all) {
+    bill.statement = `${base}/statement?t=${links.seal(store.spaceId(), bill.customerId || result.customerId)}`;
+    if (pay?.vpa && bill.amount > 0) {
+      const url = `${base}/pay?t=${links.sealData({ vpa: pay.vpa, shop, amount: bill.amount })}`;
+      bill.message += `\n💳 Pay Now: ${url}`;
+    }
+    const text = encodeURIComponent(result.bills ? `${bill.message}\n🔗 ${bill.statement}` : bill.message);
+    bill.whatsapp = `https://wa.me/${bill.phone}?text=${text}`;
+  }
+  if (!result.bills || !whatsapp.canSendBills(store.spaceId())) return;
+  let sent = 0;
+  for (const bill of result.bills) sent += (await whatsapp.sendBill(bill, bill.statement).catch(() => false)) ? 1 : 0;
+  const reply = replies(lang).billsSent(sent, result.bills.length - sent);
+  result.reply = String(reply);
+  result.say = { key: reply.key, args: reply.args };
+  delete result.bills;
+}
+
 const routes = {
   'GET /api/state': async () => state(),
   'GET /api/health': async () => ({ ok: true }),
   'GET /api/langs': async () => ({ default: langs.DEFAULT, langs: langs.list() }),
-  'POST /api/command': async (body) => {
+  'POST /api/command': async (body, req) => {
     const lang = LANGS.includes(body.lang) ? body.lang : langs.DEFAULT;
     // alts: the browser's other guesses for the same speech; the engine picks the best.
     let text = String(body.text || '').slice(0, 500);
@@ -102,6 +128,7 @@ const routes = {
     // Voice receipt: keep the shopkeeper's recorded sentence with the new entry.
     if (result.transactionId && body.audio) result.receipt = store.attachAudio(result.transactionId, body.audio);
     if (result.transactionId && body.source) store.tagSource(result.transactionId, heardBy && heardBy !== 'browser' ? heardBy : String(body.source));
+    await finishBills(result, lang, baseUrl(req));
     if (!lang.startsWith(langs.DEFAULT)) result.replyEn = inEnglish(result.say);
     delete result.say;
     return { ...result, state: state() };
@@ -186,6 +213,12 @@ async function route(req, res) {
   if (req.method === 'GET' && pathname === '/api/audio') return serveAudio(req, res);
   if (req.method === 'GET' && pathname === '/api/export.csv') return serveCsv(res);
   if (req.method === 'GET' && pathname === '/statement') return serveStatement(req, res);
+  if (req.method === 'GET' && pathname === '/pay') {
+    const data = links.openData(new URL(req.url, 'http://x').searchParams.get('t') || '');
+    return data?.vpa
+      ? send(res, 200, renderPay(data), 'text/html; charset=utf-8')
+      : send(res, 404, '<p>Payment link not found. Ask the shop for a new one.</p>', 'text/html; charset=utf-8');
+  }
   if (pathname === '/api/whatsapp') {
     if (req.method === 'GET') {
       const out = whatsapp.verify(new URL(req.url, 'http://x').searchParams);
@@ -200,7 +233,7 @@ async function route(req, res) {
   if (req.method === 'GET' && pathname === '/api/customer') {
     // One customer's full khata (every entry, running balance) for the customer page.
     const st = store.statementFor(new URL(req.url, 'http://x').searchParams.get('c') || '');
-    return st ? send(res, 200, { ...st, limit: store.limitOf(st.customer) }) : send(res, 404, { error: 'no such customer' });
+    return st ? send(res, 200, { ...st, limit: st.customer.limit || null }) : send(res, 404, { error: 'no such customer' });
   }
   const key = `${req.method} ${pathname}`;
   const action = routes[key];
@@ -210,7 +243,7 @@ async function route(req, res) {
   }
   try {
     const body = req.method === 'POST' ? await readBody(req) : {};
-    send(res, 200, await action(body));
+    send(res, 200, await action(body, req));
   } catch (err) {
     send(res, 400, { error: err.message });
   }

@@ -12,6 +12,11 @@
     "nativeReviewed": false
   },
   "ui": {
+    "collection": "मासिक वसुली",
+    "due": "देय",
+    "overdue": "थकीत",
+    "partPaid": "तारखेआधी अंशतः पैसे",
+    "collectDay": "महिन्यातील वसुलीचा दिवस",
     "idle": "माइक दाबा आणि बोला",
     "listening": "ऐकतोय…",
     "answer": "उत्तर द्या…",
@@ -101,6 +106,11 @@
     "whyConfirm": "विचारले कारण: लिहिण्याआधी तपासा"
   },
   "replies": {
+    "billsAsk": "{count} ग्राहकांना बिल पाठवू, एकूण {total}? नंबर नसलेले: {missing}.",
+    "billsNone": "बाकी असलेल्या कोणत्याही ग्राहकाचा WhatsApp नंबर सेव्ह नाही.",
+    "billsSent": "पाठवलेली बिले: {count}. अयशस्वी: {failed}.",
+    "billsTap": "तयार बिले: {count}. पाठवण्यासाठी प्रत्येक नाव दाबा.",
+    "billDue": "देय तारीख",
     "credit": "{name}, {amount} उधार लिहिले. आता एकूण {balance} बाकी.",
     "payment": "{name} कडून {amount} मिळाले. आता {balance} बाकी.",
     "balance": "{name} चे {balance} बाकी आहेत.",

@@ -145,14 +145,14 @@ function restore(data) {
     cleanTx.push({ ...(replaces ? { replaces } : {}), ...(t.cancelled === true ? { cancelled: true } : {}), id: String(t.id || '').slice(0, 40) || `t${Math.random().toString(36).slice(2, 10)}`, customerId: t.customerId, type: t.type, amount, text: String(t.text || '').slice(0, 200), ts: Number(t.ts) || Date.now(), ...(SOURCES.has(t.source) ? { source: t.source } : {}) });
   }
   const shop = typeof data.shop === 'string' ? data.shop.slice(0, 80) : load().shop;
-  const creditLimit = Number(data.creditLimit) > 0 && Number(data.creditLimit) <= 10000000 ? Number(data.creditLimit) : DEFAULT_LIMIT;
+  const collectionDay = cleanDay(data.collectionDay) || COLLECTION_DAY;
   const commands = Array.isArray(data.commandIds) ? data.commandIds.slice(-COMMAND_WINDOW)
     .filter((id) => typeof id === 'string' && id.length <= 100).map((id) => ({ id })) : [];
   const responses = (Array.isArray(data.responses) ? data.responses.slice(-500) : [])
     .filter((r) => r && RESPONSES.has(r.response) && cleanTx.some((t) => t.id === r.entryId))
     .map((r) => ({ entryId: r.entryId, response: r.response, ts: Number(r.ts) || Date.now() }));
   const pay = cleanPay(data.pay) || { vpa: '', phone: '' };
-  spaces.set(spaceId(), { shop, pay, creditLimit, responses, commands, customers: cleanCustomers, transactions: cleanTx });
+  spaces.set(spaceId(), { shop, pay, collectionDay, responses, commands, customers: cleanCustomers, transactions: cleanTx });
   untouched.delete(spaceId());
   save();
   return true;
@@ -218,15 +218,15 @@ function addCustomer(name, alias) {
   return customer;
 }
 
-const DEFAULT_LIMIT = 2000;
+
 
 // The most udhaar a customer may owe before the app asks first: their own
 // limit if one was set, otherwise the shop's.
 function limitOf(customer) {
   const own = Number(customer?.limit);
   if (Number.isFinite(own) && own > 0) return own;
-  const shop = Number(load().creditLimit);
-  return Number.isFinite(shop) && shop > 0 ? shop : DEFAULT_LIMIT;
+  // No limit unless the shopkeeper sets one for this customer.
+  return Infinity;
 }
 
 function setLimit(customerId, amount) {
@@ -250,8 +250,10 @@ function setPhone(customerId, phone) {
 // Where customers can pay the shop.
 function setPay(data) {
   const pay = cleanPay(data);
-  if (!pay) return false;
+  const day = data?.collectionDay ? cleanDay(data.collectionDay) : collectionDay();
+  if (!pay || !day) return false;
   load().pay = pay;
+  load().collectionDay = day;
   untouched.delete(spaceId());
   save();
   return true;
@@ -352,22 +354,50 @@ function topDues(limit = 3) {
     .slice(0, limit);
 }
 
-// How many days the oldest unpaid credit has been waiting. Payments settle the
-// oldest credit first, the way a shopkeeper thinks about it.
-function overdueDays(customerId, now = Date.now()) {
-  const entries = activeEntries().filter((t) => t.customerId === customerId).sort((a, b) => a.ts - b.ts);
-  const open = [];
-  for (const t of entries) {
-    if (t.type === 'credit') { open.push({ ts: t.ts, left: t.amount }); continue; }
-    let pay = t.amount;
-    while (pay > 0 && open.length) {
-      const take = Math.min(pay, open[0].left);
-      open[0].left -= take;
-      pay -= take;
-      if (open[0].left === 0) open.shift();
-    }
+// Udhaar is collected once a month, by default on the 10th. Each credit is due
+// on the first collection day after it was given, in Indian time.
+const COLLECTION_DAY = 10;
+const IST = 330 * 60000;
+const cleanDay = (d) => (Number.isInteger(Number(d)) && d >= 1 && d <= 28 ? Number(d) : null);
+const collectionDay = () => load().collectionDay || COLLECTION_DAY;
+
+function dueFor(ts, day = collectionDay()) {
+  const d = new Date(ts + IST);
+  const month = d.getUTCMonth() + (d.getUTCDate() >= day ? 1 : 0);
+  return Date.UTC(d.getUTCFullYear(), month, day, 23, 59, 59) - IST;
+}
+
+const historyOf = (customerId) => activeEntries().filter((t) => t.customerId === customerId).sort((a, b) => a.ts - b.ts);
+
+// Payments settle the oldest credit first, the way a shopkeeper thinks about it.
+function settle(open, t) {
+  if (t.type === 'credit') { open.push({ ts: t.ts, left: t.amount }); return; }
+  let pay = t.amount;
+  while (pay > 0 && open.length) {
+    const take = Math.min(pay, open[0].left);
+    open[0].left -= take;
+    pay -= take;
+    if (open[0].left === 0) open.shift();
   }
-  return open.length ? Math.max(0, Math.floor((now - open[0].ts) / 86400000)) : 0;
+}
+
+function oldestOpen(customerId) {
+  const open = [];
+  for (const t of historyOf(customerId)) settle(open, t);
+  return open[0]?.ts ?? null;
+}
+
+// How many days the oldest unpaid credit has been waiting.
+function overdueDays(customerId, now = Date.now()) {
+  const ts = oldestOpen(customerId);
+  return ts === null ? 0 : Math.max(0, Math.floor((now - ts) / 86400000));
+}
+
+// When what is owed now is due, and how many days past that it is.
+function dueInfo(customerId, now = Date.now()) {
+  const ts = oldestOpen(customerId);
+  const due = ts === null ? null : dueFor(ts);
+  return { due, lateDays: due !== null && now > due ? Math.ceil((now - due) / 86400000) : 0 };
 }
 
 // One customer's full history with a running balance, for the statement page.
@@ -375,14 +405,15 @@ function statementFor(customerId) {
   const customer = getCustomer(customerId);
   if (!customer) return null;
   let running = 0;
-  const entries = activeEntries()
-    .filter((t) => t.customerId === customerId)
-    .sort((a, b) => a.ts - b.ts)
-    .map((t) => {
-      running += t.type === 'credit' ? t.amount : -t.amount;
-      return { id: t.id, ts: t.ts, type: t.type, amount: t.amount, balance: running, audio: Boolean(t.audio), source: t.source || null, response: responseOf(t.id) };
-    });
-  return { shop: load().shop, pay: load().pay, customer, balance: running, overdueDays: overdueDays(customerId), entries };
+  const open = [];
+  const entries = historyOf(customerId).map((t) => {
+    const due = open.length ? dueFor(open[0].ts) : null;
+    settle(open, t);
+    running += t.type === 'credit' ? t.amount : -t.amount;
+    const partial = t.type === 'payment' && running > 0 && due !== null && t.ts <= due;
+    return { id: t.id, ts: t.ts, type: t.type, amount: t.amount, balance: running, partial, audio: Boolean(t.audio), source: t.source || null, response: responseOf(t.id) };
+  });
+  return { shop: load().shop, pay: load().pay, customer, balance: running, overdueDays: overdueDays(customerId), ...dueInfo(customerId), entries };
 }
 
 function csvCell(v) {
@@ -405,7 +436,7 @@ function exportCsv() {
 // Everything except the audio, so the browser can keep a copy of its own khata.
 function backup() {
   const s = load();
-  return { commandIds: (s.commands || []).map((c) => c.id), shop: s.shop, pay: s.pay, creditLimit: s.creditLimit, customers: s.customers, transactions: s.transactions.map(({ audio, ...t }) => t), responses: s.responses || [] };
+  return { commandIds: (s.commands || []).map((c) => c.id), shop: s.shop, pay: s.pay, collectionDay: s.collectionDay, customers: s.customers, transactions: s.transactions.map(({ audio, ...t }) => t), responses: s.responses || [] };
 }
 
 function snapshot() {
@@ -413,11 +444,11 @@ function snapshot() {
   return {
     shop: s.shop,
     pay: s.pay || { vpa: '', phone: '' },
-    creditLimit: limitOf(null),
-    customers: s.customers.map((c) => ({ ...c, balance: balanceOf(c.id), overdueDays: overdueDays(c.id), limit: limitOf(c) })).sort((a, b) => b.balance - a.balance),
+    collectionDay: collectionDay(),
+    customers: s.customers.map((c) => ({ ...c, balance: balanceOf(c.id), overdueDays: overdueDays(c.id), limit: c.limit || null, ...dueInfo(c.id) })).sort((a, b) => b.balance - a.balance),
     transactions: s.transactions.slice(-25).reverse().map((t) => ({ ...t, superseded: s.transactions.some((x) => x.replaces === t.id), response: responseOf(t.id), name: getCustomer(t.customerId)?.name || '?' })),
     summary: summary(),
   };
 }
 
-module.exports = { setPay, amend, save, runCommand, activeEntries, meta, SOURCES, tagSource, limitOf, setLimit, setPhone, respond, backup, statementFor, exportCsv, overdueDays, inSpace, spaceId, isFresh, restore, attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };
+module.exports = { dueFor, dueInfo, collectionDay, setPay, amend, save, runCommand, activeEntries, meta, SOURCES, tagSource, limitOf, setLimit, setPhone, respond, backup, statementFor, exportCsv, overdueDays, inSpace, spaceId, isFresh, restore, attachAudio, audioFor, load, reset, customers, getCustomer, addCustomer, addTransaction, undoLast, balanceOf, summary, topDues, snapshot };

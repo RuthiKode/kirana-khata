@@ -12,6 +12,11 @@
     "nativeReviewed": false
   },
   "ui": {
+    "collection": "માસિક વસૂલાત",
+    "due": "ચૂકવવાનું",
+    "overdue": "મુદત વીતી",
+    "partPaid": "તારીખ પહેલાં આંશિક ચુકવણી",
+    "collectDay": "મહિનાનો વસૂલાત દિવસ",
     "idle": "માઇક દબાવો અને બોલો",
     "listening": "સાંભળું છું…",
     "answer": "જવાબ આપો…",
@@ -101,6 +106,11 @@
     "whyConfirm": "પૂછ્યું કારણ: લખતાં પહેલાં તપાસો"
   },
   "replies": {
+    "billsAsk": "{count} ગ્રાહકોને બિલ મોકલું, કુલ {total}? નંબર વગરના: {missing}.",
+    "billsNone": "બાકી વાળા કોઈ ગ્રાહકનો WhatsApp નંબર સેવ નથી.",
+    "billsSent": "મોકલેલા બિલ: {count}. નિષ્ફળ: {failed}.",
+    "billsTap": "તૈયાર બિલ: {count}. મોકલવા દરેક નામ દબાવો.",
+    "billDue": "ચૂકવવાની તારીખ",
     "credit": "{name}, {amount} ઉધાર લખ્યું. હવે કુલ બાકી {balance}.",
     "payment": "{name} પાસેથી {amount} મળ્યા. હવે બાકી {balance}.",
     "balance": "{name}ના {balance} બાકી છે.",

@@ -30,6 +30,46 @@ function nameIn(customer, lang) {
 // receipt also tells another shopkeeper about the app.
 const TAG = '\n📒 Kirana Khata';
 
+const shortDate = (ts) => new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+
+// The bill: what is owed, the last few entries, when it is due and how to pay.
+function billFor(customer, lang) {
+  const r = replies(lang);
+  const st = store.statementFor(customer.id);
+  const { vpa, phone } = st.pay || {};
+  const lines = [
+    r.message(nameIn(customer, lang), st.balance, st.shop), '',
+    ...st.entries.slice(-5).map((e) => `${shortDate(e.ts)}  ${e.type === 'credit' ? '+' : '−'}₹${e.amount.toLocaleString('en-IN')}`),
+    st.due && `📅 ${r.billDue()}: ${shortDate(st.due)}`,
+    st.balance > 0 && vpa && `UPI: ${vpa}`,
+    st.balance > 0 && phone && `📱 ${phone}`,
+  ];
+  return { ...reminderLinks(customer, lines.filter((l) => l !== null && l !== false && l !== undefined).join('\n')), amount: st.balance, due: st.due && shortDate(st.due) };
+}
+
+function billTargets() {
+  const owing = store.customers().filter((c) => store.balanceOf(c.id) > 0);
+  const ready = owing.filter((c) => c.phone);
+  return { ready, missing: owing.length - ready.length };
+}
+
+// "Send the bills" goes to everyone who owes, so it is always confirmed.
+function askBills(lang) {
+  const r = replies(lang);
+  const { ready, missing } = billTargets();
+  if (!ready.length) return { status: 'done', reply: r.billsNone() };
+  const total = ready.reduce((sum, c) => sum + store.balanceOf(c.id), 0);
+  return { status: 'pending', reply: r.billsAsk(ready.length, total, missing), pending: { type: 'bills' } };
+}
+
+function sendBills(lang) {
+  const r = replies(lang);
+  const bills = billTargets().ready.map((c) => ({ customerId: c.id, name: nameIn(c, lang), ...billFor(c, lang) }));
+  return { status: 'done', reply: bills.length ? r.billsTap(bills.length) : r.billsNone(), bills };
+}
+
+const ALL_RE = /\b(?:al|all|sab|sabko|sabako|sabka|sabhi|sabke|sabake|everyone|everybody|andariki|andarikee)\b/;
+
 function reminderLinks(customer, message) {
   message += TAG;
   const text = encodeURIComponent(message);
@@ -54,9 +94,7 @@ function apply(action, lang, { confirmed = false } = {}) {
     return { status: 'done', reply: r.balance(name, store.balanceOf(customer.id)), customerId: customer.id };
   }
   if (action.kind === 'remind') {
-    const balance = store.balanceOf(customer.id);
-    const message = r.message(name, balance, store.load().shop);
-    return { status: 'done', reply: r.remind(name), customerId: customer.id, reminder: reminderLinks(customer, message) };
+    return { status: 'done', reply: r.remind(name), customerId: customer.id, reminder: billFor(customer, lang) };
   }
   if (action.kind === 'phone') {
     if (!confirmed) return ask('confirm', 'phone', action, r.phoneAsk(name, action.phone));
@@ -217,6 +255,7 @@ function resolvePending(text, pending, lang) {
   const answer = yesNo(text);
   if (answer === 'no') return { status: 'done', reply: r.cancelled() };
   if (answer !== 'yes') return { status: 'pending', reply: r.yesOrNo(), pending };
+  if (pending.type === 'bills') return sendBills(lang);
   if (pending.type === 'batch') return saveBatch(pending.items, lang);
   if (pending.action?.customerId && !store.getCustomer(pending.action.customerId)) return { status: 'done', reply: r.entryChanged() };
 
@@ -359,6 +398,10 @@ async function understand(text, lang = 'en', pending = null, { alts = [], comman
 
   if (parsed.refused) return { status: 'done', reply: r.cancelled(), intent: 'refused' };
   const named = matchCustomers(parsed.nameTokens, store.customers());
+  const allBills = !named.length && /\b(?:bil|bils|bills|statements?)\b/.test(parsed.norm)
+    && (/\b(?:bils|bills|statements)\b/.test(parsed.norm) || ALL_RE.test(parsed.norm))
+    && /bhej|\bsend\b|pamp/.test(parsed.norm);
+  if (allBills) return { ...askBills(lang), intent: 'bills' };
   // Changing or removing an old entry is done on that customer's khata, where
   // the shopkeeper can see which one; speech never guesses.
   if (parsed.edit && named.length === 1 && parsed.intent !== 'remind') {
@@ -426,8 +469,8 @@ async function understand(text, lang = 'en', pending = null, { alts = [], comman
     }
     case 'summary': {
       const s = store.summary();
-      const late = store.customers().map((c) => ({ c, days: store.overdueDays(c.id), balance: store.balanceOf(c.id) }))
-        .filter((d) => d.days >= 15 && d.balance > 0).sort((a, b) => b.days - a.days).slice(0, 3)
+      const late = store.customers().map((c) => ({ c, days: store.dueInfo(c.id).lateDays, balance: store.balanceOf(c.id) }))
+        .filter((d) => d.days > 0 && d.balance > 0).sort((a, b) => b.days - a.days).slice(0, 3)
         .map(({ c, balance }) => nameIn(c, lang) + ' ₹' + balance);
       const net = s.credit - s.collected;
       const extra = late.length ? r.summaryExtra(net, late.join(', ')) : r.summaryNet(net);

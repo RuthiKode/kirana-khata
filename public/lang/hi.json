@@ -12,6 +12,11 @@
     "nativeReviewed": true
   },
   "ui": {
+    "collection": "महीने की वसूली",
+    "due": "देय",
+    "overdue": "बकाया",
+    "partPaid": "तारीख से पहले कुछ भुगतान",
+    "collectDay": "महीने में वसूली का दिन",
     "idle": "माइक दबाइए और बोलिए",
     "listening": "सुन रहा हूँ…",
     "answer": "जवाब दीजिए…",
@@ -101,6 +106,11 @@
     "whyConfirm": "पूछा क्योंकि: लिखने से पहले जाँच लें"
   },
   "replies": {
+    "billsAsk": "{count} ग्राहकों को बिल भेजूँ, कुल {total}? बिना नंबर वाले: {missing}।",
+    "billsNone": "बाकी वाले किसी ग्राहक का WhatsApp नंबर सेव नहीं है।",
+    "billsSent": "भेजे गए बिल: {count}। नहीं गए: {failed}।",
+    "billsTap": "बिल तैयार: {count}। भेजने के लिए हर नाम दबाएँ।",
+    "billDue": "देय तारीख",
     "credit": "{name}, {amount} उधार लिखा। अब कुल {balance} बाकी है।",
     "payment": "{name} से {amount} मिले। अब {balance} बाकी है।",
     "balance": "{name} का {balance} बाकी है।",

@@ -453,3 +453,6 @@ ul { list-style: none; margin: 0; padding: 0; }
 .who.editable .row-name { text-decoration: underline dotted; text-underline-offset: 3px; }
 .desk-mic .btn { margin-top: var(--s3); }
 .cols-cust span:nth-child(3) { text-align: right; }
+.ck-summary { display: grid; gap: var(--s1); color: var(--ink-2); font-weight: 600; }
+.row .limit, .ck-summary .limit { font-weight: 500; }
+.links a.sent { opacity: .55; }

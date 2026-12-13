@@ -135,15 +135,10 @@
           <div class="total">
             <h1 class="total-label" id="totalLabel" data-i18n="totalDue">Total due</h1>
             <p class="total-amt" id="sTotal">₹0</p>
-            <p class="today">
-              <span class="today-k" data-i18n="today">Today</span>
-              <span class="cr" id="sCredit">+₹0</span><span class="today-w" data-i18n="udhaar">Udhaar</span>
-              <span class="pd" id="sCollected">−₹0</span><span class="today-w" data-i18n="paid">Paid</span>
-            </p>
           </div>
           <div class="ledger">
             <div class="ledger-head">
-              <h2 data-i18n="collectToday">Collect today</h2>
+              <h2 data-i18n="collection">Monthly collection</h2>
               <button class="link-btn mobile-only" data-go="customers" data-i18n="seeAll">See all</button>
             </div>
             <ul class="rows" id="attention"></ul>
@@ -163,7 +158,7 @@
               <input id="search" type="search" data-i18n-ph="search" autocomplete="off">
             </label>
             <div class="cols cols-cust desk-only-grid" aria-hidden="true">
-              <span data-i18n="customerName">Customer name</span><span data-i18n="limit">Limit</span><span data-i18n="balanceDue">Balance due</span>
+              <span data-i18n="customerName">Customer name</span><span data-i18n="due">Due</span><span data-i18n="balanceDue">Balance due</span>
             </div>
             <ul class="rows" id="customers"></ul>
           </div>
@@ -265,6 +260,7 @@
       <div class="sheet-head"><h2 id="upiTitle">UPI · भुगतान</h2><button type="button" class="icon-btn" data-close><svg class="ic"><use href="#i-x"/></svg><span class="sr" data-i18n="close">Close</span></button></div>
       <label class="field"><span>UPI ID</span><input id="upiVpa" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="name@bank" pattern="[A-Za-z0-9_.\-]{2,}@[A-Za-z][A-Za-z0-9]+"></label>
       <label class="field"><span>Mobile · मोबाइल</span><input id="upiPhone" inputmode="numeric" autocomplete="off" pattern="[6-9][0-9]{9}" maxlength="10"></label>
+      <label class="field"><span data-i18n="collectDay">Collection day of the month</span><input id="upiDay" type="number" min="1" max="28" required></label>
       <button class="btn primary big" type="submit"><svg class="ic"><use href="#i-check"/></svg><span data-i18n="save">Save</span></button>
     </form>
   </div>

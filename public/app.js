@@ -636,6 +636,7 @@ function showReply(result, forced) {
   }
   if (result.notify) links.append(link([icon('whatsapp'), tb('notify')], whatsapp(result.notify, result.customerId), 'wa'));
   if (result.customerId && (result.notify || result.reminder)) links.append(link([icon('file'), tb('statement')], statementUrl(result.customerId)));
+  if (result.bills) links.append(...billLinks(result.bills));
   if (result.receipt && result.transactionId) links.append(button([icon('play'), tb('receipt')], () => playReceipt(result.transactionId)));
 
   slip.setAttribute('data-open', '');
@@ -656,6 +657,15 @@ function openWhatsApp(url) {
   const tab = window.open(url, '_blank');
   if (tab) tab.opener = null;
   else if (window.matchMedia('(pointer: coarse)').matches) location.assign(url);
+}
+
+// Without a connected WhatsApp number, each bill is one tap.
+function billLinks(bills) {
+  return bills.map((b) => {
+    const a = link([icon('file'), `${b.name} · ${rupees(b.amount)}`], b.whatsapp, 'wa');
+    a.addEventListener('click', () => a.classList.add('sent'));
+    return a;
+  });
 }
 
 function whatsapp(m, customerId) {
@@ -689,10 +699,18 @@ function limitNode(c) {
   return box;
 }
 
+// Due date, what was taken and repaid, and the limit if one was set.
+function khataSummary(c, st) {
+  const box = el('div', 'ck-summary');
+  const total = (type) => rupees(st.entries.filter((e) => e.type === type).reduce((n, e) => n + e.amount, 0));
+  box.append(el('p', '', `${tb('udhaar')} ${total('credit')} · ${tb('paid')} ${total('payment')}`), dueNode(c));
+  if (c.limit) box.append(limitNode(c));
+  return box;
+}
+
 function tagsFor(c) {
   const tags = [];
-  if (c.balance > c.limit) tags.push(el('span', 'tag over', tb('overLimit')));
-  if (c.balance > 0 && c.overdueDays >= 15) tags.push(el('span', 'tag late', tb('days', { n: c.overdueDays })));
+  if (c.limit && c.balance > c.limit) tags.push(el('span', 'tag over', tb('overLimit')));
   return tags;
 }
 
@@ -718,22 +736,27 @@ function render(state) {
   if (app.serverAsr) $('voiceNote').hidden = true;
   $('aiBadge').textContent = `Speech: ${app.serverAsr ? `${ASR_NAMES[state.voice.server] || state.voice.server} on the server, browser speech as backup` : 'browser speech'}. Understanding: ${state.ai?.enabled ? `rules + AI fallback (${state.ai.model})` : 'built-in rules, no API key needed'}.`;
   $('sTotal').textContent = rupees(state.summary.total);
-  $('sCredit').textContent = `+${rupees(state.summary.credit)}`;
-  $('sCollected').textContent = `−${rupees(state.summary.collected)}`;
   $('custNames').replaceChildren(...state.customers.map((c) => { const o = el('option'); o.value = c.name; return o; }));
   renderAttention();
   renderCustomers();
   renderHistory();
 }
 
-// Home: who to collect from. Over-limit first, then the longest overdue.
+const shortDate = (ts) => new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+
+// "Due 10 Jan", or how late it is.
+function dueNode(c) {
+  if (!(c.balance > 0) || !c.due) return el('span', 'limit');
+  return c.lateDays
+    ? el('span', 'limit over', `${tb('overdue')} · ${tb('days', { n: c.lateDays })} · ${shortDate(c.due)}`)
+    : el('span', 'limit', `${tb('due')} ${shortDate(c.due)}`);
+}
+
+// Home: everyone who owes, in the order it falls due.
 function renderAttention() {
   const box = $('attention');
   box.innerHTML = '';
-  const owing = app.state.customers.filter((c) => c.balance > 0);
-  const flagged = owing.filter((c) => c.balance > c.limit || c.overdueDays >= 15)
-    .sort((a, b) => ((b.balance > b.limit) - (a.balance > a.limit)) || (b.overdueDays - a.overdueDays));
-  const rows = (flagged.length ? flagged : owing).slice(0, 5);
+  const rows = app.state.customers.filter((c) => c.balance > 0).sort((a, b) => (a.due - b.due) || (b.balance - a.balance));
   if (!rows.length) { box.append(el('li', 'empty', tb('nobodyDue'))); return; }
   for (const c of rows) {
     const li = el('li', 'cust-item');
@@ -742,11 +765,7 @@ function renderAttention() {
     const name = el('span', 'row-name', c.name);
     const alias = localName(c);
     if (alias) name.append(el('span', 'row-alias', alias));
-    const meta = el('span', 'row-meta');
-    const tags = tagsFor(c);
-    if (tags.length) meta.append(...tags);
-    else if (c.overdueDays >= 7) meta.append(tb('days', { n: c.overdueDays }));
-    main.append(name, meta);
+    main.append(name, dueNode(c));
     row.append(avatar(c), main, el('span', 'row-amt cr', rupees(c.balance)));
     li.append(row, remindButton(c));
     box.append(li);
@@ -772,7 +791,9 @@ function renderCustomers() {
     const tags = tagsFor(c);
     if (tags.length) { const meta = el('span', 'row-meta'); meta.append(...tags); who.append(meta); }
     const amt = el('span', c.balance > 0 ? 'row-amt cr' : 'row-amt zero', c.balance > 0 ? rupees(c.balance) : tb('clear'));
-    grid.append(who, limitNode(c), amt);
+    const when = dueNode(c);
+    if (c.limit) when.append(limitNode(c));
+    grid.append(who, when, amt);
     row.append(avatar(c), grid);
     li.append(row, c.balance > 0 ? remindButton(c) : el('span', 'remind-btn-space'));
     if (c.id === app.lastChangedCustomer) li.classList.add('changed');
@@ -796,6 +817,9 @@ function entryRow(tx, label, onEdit) {
   // The customer's answer from their statement link (whoever holds the link).
   if (tx.response) who.append(el('small', tx.response === 'dispute' ? 'cr' : 'pd', tx.response === 'dispute' ? tb('disputed') : tb('looksRight')));
   who.append(el('small', '', new Date(tx.ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })));
+  // Inside one customer's khata: what was still owed after this entry.
+  if (tx.balance !== undefined) who.append(el('small', '', `${tb('balanceDue')} ${rupees(tx.balance)}`));
+  if (tx.partial) who.append(el('small', 'pd', tb('partPaid')));
   row.append(who);
   row.append(el('span', 'num cr', tx.type === 'credit' ? rupees(tx.amount) : ''));
   row.append(el('span', 'num pd', tx.type === 'payment' ? rupees(tx.amount) : ''));
@@ -871,7 +895,7 @@ async function openCustomer(id, { keepFocus = false } = {}) {
   const due = $('ckDue');
   due.className = c.balance > 0 ? 'ck-amt' : 'ck-amt zero';
   due.textContent = c.balance > 0 ? rupees(c.balance) : tb('clear');
-  $('ckLimit').replaceWith(Object.assign(limitNode(c), { id: 'ckLimit' }));
+  $('ckLimit').replaceWith(Object.assign(khataSummary(c, st), { id: 'ckLimit' }));
   renderCustomerActions(c);
   const entries = $('ckEntries');
   entries.innerHTML = '';
@@ -889,7 +913,7 @@ function renderCustomerActions(c) {
   if (app.editingLimit) {
     const form = el('form', 'limit-form');
     const input = el('input');
-    Object.assign(input, { type: 'number', min: '100', step: '100', inputMode: 'numeric', value: String(c.limit) });
+    Object.assign(input, { type: 'number', min: '100', step: '100', inputMode: 'numeric', value: String(c.limit || '') });
     input.setAttribute('aria-label', `${tb('setLimit')}: ${c.name}`);
     const save = el('button', 'btn primary');
     save.type = 'submit';
@@ -1096,9 +1120,8 @@ const DEMO = [
   { lang: 'hi', say: 'Sunita ne 500 diye', cap: 'A payment comes in' },
   { lang: 'hi', say: 'Anil ne 100 udhaar liye', cap: 'Two customers named Anil: the app asks which one' },
   { lang: 'hi', say: 'Sharma', cap: 'The shopkeeper answers by voice' },
-  { lang: 'hi', say: 'Ramesh ne 1500 udhaar liye', cap: 'Ramesh would cross his ₹2,000 credit limit: it asks first' },
-  { lang: 'hi', say: 'haan', cap: 'The shopkeeper decides: yes, write it' },
-  { lang: 'hi', say: 'Ramesh ki limit 5000 karo', cap: 'Raise a customer\'s limit by voice' },
+  { lang: 'hi', say: 'Sabko bill bhejo', cap: 'Bills for everyone who owes: it asks first' },
+  { lang: 'hi', say: 'nahi', cap: 'Nothing goes out without a yes' },
   { lang: 'te', say: 'రమేష్ బాకీ ఎంత?', cap: 'Same ledger, now in Telugu' },
   { lang: 'kn', say: 'ಸುನೀತಾ 300 ಉದ್ರಿ ತಗೊಂಡ', cap: 'And in Kannada' },
   { lang: 'hi', say: 'Lakshmi ko yaad dilao', cap: 'A polite WhatsApp reminder, ready to send' },
@@ -1209,12 +1232,13 @@ function bindActions() {
   $('upiBtn').onclick = () => {
     $('upiVpa').value = app.state.pay?.vpa || '';
     $('upiPhone').value = app.state.pay?.phone || '';
+    $('upiDay').value = app.state.collectionDay;
     openSheet('upiSheet', $('upiVpa'));
   };
   $('upiForm').onsubmit = async (e) => {
     e.preventDefault();
     try {
-      const res = await api('/api/shop', { vpa: $('upiVpa').value, phone: $('upiPhone').value });
+      const res = await api('/api/shop', { vpa: $('upiVpa').value, phone: $('upiPhone').value, collectionDay: Number($('upiDay').value) });
       render(res.state);
       if (res.ok) closeSheet('upiSheet');
     } catch { /* api() already showed the connection problem */ }

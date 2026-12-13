@@ -24,22 +24,32 @@ function key() {
 }
 
 function seal(space, customerId) {
+  return sealData([space, customerId]);
+}
+
+function sealData(data) {
   const iv = crypto.randomBytes(12);
   const c = crypto.createCipheriv('aes-256-gcm', key(), iv);
-  const body = Buffer.concat([c.update(JSON.stringify([space, customerId]), 'utf8'), c.final()]);
+  const body = Buffer.concat([c.update(JSON.stringify(data), 'utf8'), c.final()]);
   return Buffer.concat([iv, c.getAuthTag(), body]).toString('base64url');
 }
 
 function open(token) {
+  const data = openData(token);
+  if (!Array.isArray(data)) return null;
+  const [space, customerId] = data;
+  return { space, customerId };
+}
+
+function openData(token) {
   try {
     const raw = Buffer.from(String(token), 'base64url');
     const d = crypto.createDecipheriv('aes-256-gcm', key(), raw.subarray(0, 12), { authTagLength: 16 });
     d.setAuthTag(raw.subarray(12, 28));
-    const [space, customerId] = JSON.parse(Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8'));
-    return { space, customerId };
+    return JSON.parse(Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8'));
   } catch {
     return null;
   }
 }
 
-module.exports = { seal, open };
+module.exports = { seal, open, sealData, openData };

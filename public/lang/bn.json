@@ -12,6 +12,11 @@
     "nativeReviewed": false
   },
   "ui": {
+    "collection": "মাসিক আদায়",
+    "due": "দেয়",
+    "overdue": "বকেয়া পেরিয়েছে",
+    "partPaid": "তারিখের আগে আংশিক পরিশোধ",
+    "collectDay": "মাসের আদায়ের দিন",
     "idle": "মাইক টিপে বলুন",
     "listening": "শুনছি…",
     "answer": "উত্তর দিন…",
@@ -101,6 +106,11 @@
     "whyConfirm": "জিজ্ঞেস করলাম কারণ: লেখার আগে দেখে নিন"
   },
   "replies": {
+    "billsAsk": "{count} জন গ্রাহককে বিল পাঠাব, মোট {total}? নম্বর নেই: {missing}।",
+    "billsNone": "বাকি থাকা কোনো গ্রাহকের WhatsApp নম্বর সেভ নেই।",
+    "billsSent": "পাঠানো বিল: {count}। ব্যর্থ: {failed}।",
+    "billsTap": "তৈরি বিল: {count}। পাঠাতে প্রতিটি নাম চাপুন।",
+    "billDue": "দেয় তারিখ",
     "credit": "{name}, {amount} ধার লিখলাম। এখন মোট বাকি {balance}।",
     "payment": "{name} থেকে {amount} পেলাম। এখন বাকি {balance}।",
     "balance": "{name} এর বাকি {balance}।",

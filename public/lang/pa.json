@@ -12,6 +12,11 @@
     "nativeReviewed": false
   },
   "ui": {
+    "collection": "ਮਹੀਨਾਵਾਰ ਉਗਰਾਹੀ",
+    "due": "ਦੇਣਯੋਗ",
+    "overdue": "ਮਿਆਦ ਲੰਘੀ",
+    "partPaid": "ਤਾਰੀਖ ਤੋਂ ਪਹਿਲਾਂ ਕੁਝ ਭੁਗਤਾਨ",
+    "collectDay": "ਮਹੀਨੇ ਦਾ ਉਗਰਾਹੀ ਦਿਨ",
     "idle": "ਮਾਈਕ ਦਬਾਓ ਤੇ ਬੋਲੋ",
     "listening": "ਸੁਣ ਰਿਹਾ ਹਾਂ…",
     "answer": "ਜਵਾਬ ਦਿਓ…",
@@ -101,6 +106,11 @@
     "whyConfirm": "ਪੁੱਛਿਆ ਕਿਉਂਕਿ: ਲਿਖਣ ਤੋਂ ਪਹਿਲਾਂ ਜਾਂਚੋ"
   },
   "replies": {
+    "billsAsk": "{count} ਗਾਹਕਾਂ ਨੂੰ ਬਿੱਲ ਭੇਜਾਂ, ਕੁੱਲ {total}? ਬਿਨਾਂ ਨੰਬਰ: {missing}।",
+    "billsNone": "ਬਾਕੀ ਵਾਲੇ ਕਿਸੇ ਗਾਹਕ ਦਾ WhatsApp ਨੰਬਰ ਸੇਵ ਨਹੀਂ।",
+    "billsSent": "ਭੇਜੇ ਬਿੱਲ: {count}। ਅਸਫਲ: {failed}।",
+    "billsTap": "ਤਿਆਰ ਬਿੱਲ: {count}। ਭੇਜਣ ਲਈ ਹਰ ਨਾਮ ਦਬਾਓ।",
+    "billDue": "ਦੇਣ ਦੀ ਤਾਰੀਖ",
     "credit": "{name}, {amount} ਉਧਾਰ ਲਿਖਿਆ। ਹੁਣ ਕੁੱਲ ਬਾਕੀ {balance}।",
     "payment": "{name} ਤੋਂ {amount} ਮਿਲੇ। ਹੁਣ ਬਾਕੀ {balance}।",
     "balance": "{name} ਦਾ {balance} ਬਾਕੀ ਹੈ।",

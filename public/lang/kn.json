@@ -12,6 +12,11 @@
     "nativeReviewed": false
   },
   "ui": {
+    "collection": "ಮಾಸಿಕ ವಸೂಲಿ",
+    "due": "ಗಡುವು",
+    "overdue": "ಗಡುವು ಮೀರಿದೆ",
+    "partPaid": "ಗಡುವಿನ ಮೊದಲು ಭಾಗಶಃ ಪಾವತಿ",
+    "collectDay": "ತಿಂಗಳ ವಸೂಲಿ ದಿನ",
     "idle": "ಮೈಕ್ ಒತ್ತಿ ಮಾತನಾಡಿ",
     "listening": "ಕೇಳುತ್ತಿದ್ದೇನೆ…",
     "answer": "ಉತ್ತರ ಹೇಳಿ…",
@@ -101,6 +106,11 @@
     "whyConfirm": "ಕೇಳಿದ ಕಾರಣ: ಬರೆಯುವ ಮೊದಲು ನೋಡಿ"
   },
   "replies": {
+    "billsAsk": "{count} ಗ್ರಾಹಕರಿಗೆ ಬಿಲ್ ಕಳುಹಿಸಲೇ, ಒಟ್ಟು {total}? ಸಂಖ್ಯೆ ಇಲ್ಲದವರು: {missing}.",
+    "billsNone": "ಬಾಕಿ ಇರುವ ಯಾವ ಗ್ರಾಹಕರ WhatsApp ಸಂಖ್ಯೆಯೂ ಉಳಿಸಿಲ್ಲ.",
+    "billsSent": "ಕಳುಹಿಸಿದ ಬಿಲ್‌ಗಳು: {count}. ವಿಫಲ: {failed}.",
+    "billsTap": "ಸಿದ್ಧ ಬಿಲ್‌ಗಳು: {count}. ಕಳುಹಿಸಲು ಪ್ರತಿ ಹೆಸರನ್ನು ಒತ್ತಿ.",
+    "billDue": "ಗಡುವು ದಿನಾಂಕ",
     "credit": "{name}, {amount} ಉದ್ರಿ ಬರೆದೆ. ಒಟ್ಟು ಬಾಕಿ {balance}.",
     "payment": "{name} ಅವರಿಂದ {amount} ಬಂತು. ಇನ್ನೂ ಬಾಕಿ {balance}.",
     "balance": "{name} ಬಾಕಿ {balance}.",
