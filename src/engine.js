@@ -10,6 +10,7 @@ const { parse, matchCustomers, matchQuality, pickOption, yesNo, displayName } = 
 const { PACKS } = require('./langs');
 const { normalize, skeleton } = require('./translit');
 const { replies } = require('./replies');
+const { GRAMMAR } = require('./lexicon');
 const llm = require('./llm');
 
 const CONFIRM_ABOVE = 10000;
@@ -159,6 +160,45 @@ function withCustomer(kind, parsed, text, lang) {
   return { status: 'done', reply: r.notFound(newName) };
 }
 
+// "Ramesh 100 udhaar, Sunita 200 udhaar": several entries in one breath. Each
+// part needs its own known customer and amount, or nothing is taken. They are
+// always read back together and saved on one yes.
+function batchOf(text) {
+  const parts = String(text).split(/\s*(?:[,;।]|\b(?:aur|and)\b|और|మరియు)\s*/i).filter((p) => p.trim());
+  if (parts.length < 2 || parts.length > 5) return null;
+  const items = [];
+  for (const part of parts) {
+    const p = parse(part);
+    const who = matchCustomers(p.nameTokens, store.customers());
+    const check = p.amount > 0 && safety.inspect(p);
+    const negated = p.tokens.some((t) => GRAMMAR.corrections.has(t));
+    if (!['credit', 'payment'].includes(p.intent) || !check || check.hold || check.compound || p.refused || negated
+      || p.amount > 10000000 || who.length !== 1 || matchQuality(p.nameTokens, who[0]) === 'fuzzy') return null;
+    items.push({ customerId: who[0].id, kind: check.goods ? 'credit' : p.intent, amount: p.amount, text: part.trim() });
+  }
+  return items;
+}
+
+function askBatch(items, lang) {
+  const r = replies(lang);
+  const lines = items.map((i) => {
+    const owed = store.balanceOf(i.customerId) + i.amount;
+    const tags = [
+      i.kind === 'credit' && owed > store.limitOf(store.getCustomer(i.customerId)) ? r.overLimitTag() : '',
+      safety.duplicate({ ...i, lang }, store.activeEntries()) ? r.duplicateTag() : '',
+    ];
+    return [r.batchLine(nameIn(store.getCustomer(i.customerId), lang), i.kind, i.amount), ...tags.map(String)].join(' ').trim();
+  });
+  return { status: 'pending', reply: r.batchAsk(lines.join('; '), items.length), pending: { type: 'batch', items } };
+}
+
+function saveBatch(items, lang) {
+  const r = replies(lang);
+  if (!items.every((i) => store.getCustomer(i.customerId))) return { status: 'done', reply: r.entryChanged() };
+  const saved = items.map((i) => store.addTransaction(i.customerId, i.kind, i.amount, i.text));
+  return { status: 'done', reply: r.batchSaved(saved.length), transactionId: saved.at(-1).id, customerId: saved.at(-1).customerId };
+}
+
 function resolvePending(text, pending, lang) {
   const r = replies(lang);
   if (pending.type === 'choose') {
@@ -173,6 +213,7 @@ function resolvePending(text, pending, lang) {
   const answer = yesNo(text);
   if (answer === 'no') return { status: 'done', reply: r.cancelled() };
   if (answer !== 'yes') return { status: 'pending', reply: r.yesOrNo(), pending };
+  if (pending.type === 'batch') return saveBatch(pending.items, lang);
   if (pending.action?.customerId && !store.getCustomer(pending.action.customerId)) return { status: 'done', reply: r.entryChanged() };
 
   if (pending.type === 'confirm') return apply(pending.action, lang, { confirmed: true });
@@ -326,6 +367,8 @@ async function understand(text, lang = 'en', pending = null, { alts = [], comman
   if (WRITES.has(parsed.intent)) {
     if (/[-−]\s*₹?\s*\d/.test(text)) return { status: 'done', reply: r.invalidAmount() };
     const check = safety.inspect(parsed);
+    const batch = check.hold && parsed.intent !== 'limit' && batchOf(text);
+    if (batch) return { ...askBatch(batch, lang), intent: 'batch' };
     if (check.hold) return { status: 'done', reply: r[check.hold]() };
     if (check.goods) parsed.intent = 'credit';
     if (check.compound) {

@@ -60,3 +60,23 @@ test('manual change and cancel keep the history and survive restore and undo', (
   store.undoLast();
   assert.equal(store.balanceOf('c1'), before + 150, 'undo brings it back');
 });
+
+test('several entries in one sentence are read back and saved together', async () => {
+  const before = store.load().transactions.length;
+  const res = await say('Ramesh 100 udhaar, Sunita 200 udhaar aur Lakshmi ne 50 diye');
+  assert.equal(res.pending?.type, 'batch');
+  assert.deepEqual(res.pending.items.map((i) => [i.kind, i.amount]), [['credit', 100], ['credit', 200], ['payment', 50]]);
+  assert.equal(store.load().transactions.length, before, 'nothing saved before yes');
+  const done = await handle('haan', 'en', res.pending);
+  assert.equal(store.load().transactions.length, before + 3, done.reply);
+});
+
+test('one unclear part rejects the whole batch', async () => {
+  const before = store.load().transactions.length;
+  for (const text of ['Ramesh 100 aur Nobody 200', 'Ramesh 100 aur 200', 'Ramesh 100, Anil 200',
+    'Ramesh 100 udhaar aur Sunita ne 200 nahi diye', 'Ramesh 100 aur Sunita 200 mat likho']) {
+    const res = await say(text);
+    assert.equal(res.pending, undefined, text);
+  }
+  assert.equal(store.load().transactions.length, before);
+});
