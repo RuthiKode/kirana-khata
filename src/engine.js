@@ -34,11 +34,13 @@ function reminderLinks(customer, message) {
   message += TAG;
   const text = encodeURIComponent(message);
   const phone = (customer.phone || '').replace(/\D/g, '');
+  // WhatsApp reads a number without its country code as some other country's.
+  const full = phone.length === 10 ? `91${phone}` : phone;
   return {
-    whatsapp: `https://wa.me/${phone}?text=${text}`,
+    whatsapp: `https://wa.me/${full}?text=${text}`,
     sms: `sms:${phone}?body=${text}`,
     message,
-    phone,
+    phone: full,
   };
 }
 

@@ -95,3 +95,10 @@ test('punctuation and rupee signs from dictation still batch', async () => {
   const res = await say('Okay, Ramesh ₹100 udhaar, Sunita Rs. 200 udhaar.');
   assert.deepEqual(res.pending?.items?.map((i) => i.amount), [100, 200], res.reply);
 });
+
+test('WhatsApp links carry the Indian country code', async () => {
+  store.setPhone('c1', '9876543210');
+  const res = await say('Ramesh ko bill bhejo');
+  assert.match(res.reminder.whatsapp, /wa\.me\/919876543210\?/);
+  assert.equal(res.reminder.phone, '919876543210');
+});
