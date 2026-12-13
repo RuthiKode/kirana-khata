@@ -246,6 +246,7 @@ function stopShop() {
   app.shop = null;
   if (app.shopButton) app.shopButton.textContent = tb('shopStart');
   if (app.shopStop) app.shopStop.hidden = true;
+  if (app.shopItem) app.shopItem.textContent = tb('shopStart');
   if (app.listening || app.starting) {
     app.cancelled = true;
     app.recognition.abort();
@@ -278,6 +279,17 @@ function setupShop() {
   app.shopStop = button(tb('shopStop'), stopShop, 'btn ghost-light');
   app.shopStop.hidden = true;
   $('listenCancel').after(app.shopStop);
+  // The voice desk is hidden on phones, so Shop Mode also sits under More.
+  const menu = document.querySelector?.('.more-list');
+  if (menu) {
+    const li = el('li', 'mobile-only');
+    app.shopItem = button(tb('shopStart'), () => {
+      app.shopButton.onclick();
+      app.shopItem.textContent = tb(app.shop ? 'shopStop' : 'shopStart');
+    }, 'more-item');
+    li.append(app.shopItem);
+    menu.prepend(li);
+  }
   document.addEventListener('visibilitychange', () => { if (document.hidden && app.shop) stopShop(); });
 }
 
