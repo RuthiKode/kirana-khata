@@ -50,15 +50,17 @@ function renderStatement(st, token) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700;800&display=swap">
 <title>${esc(st.customer.name)} · खाता विवरण / Statement</title>
 <style>
-  :root { --ink:#1f2933; --muted:#6b7280; --line:#e5e7eb; --brand:#e8710a; --red:#b42318; --green:#067647; }
+  :root { --ink:#1f2933; --muted:#6b7280; --line:#e5e7eb; --brand:#c24a15; --bahi:#8e1b17; --red:#b3261e; --green:#1b6a39; }
   * { box-sizing: border-box; }
-  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:#faf7f2; }
+  body { margin:0; font:16px/1.5 Mukta,"Nirmala UI",system-ui,sans-serif; color:var(--ink); background:#fbf6ea; }
   main { max-width:760px; margin:0 auto; padding:20px 16px 48px; }
-  h1 { font-size:20px; margin:0; } .shop { color:var(--muted); margin:2px 0 16px; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:16px; }
-  .big { font-size:34px; font-weight:700; color:${st.balance > 0 ? 'var(--red)' : 'var(--green)'}; }
+  h1 { font-size:22px; margin:0; color:var(--bahi); } .shop { color:var(--muted); margin:2px 0 16px; }
+  main::before { content:""; display:block; width:56px; height:5px; margin-bottom:10px; border-radius:3px; background:var(--bahi); }
+  .card { background:#fffdf6; border:1px solid #ddd3c0; border-radius:14px; padding:16px; margin-bottom:16px; }
+  .big { display:inline-block; font-size:40px; font-weight:800; line-height:1.2; border-bottom:4px double var(--ink); color:${st.balance > 0 ? 'var(--red)' : 'var(--green)'}; }
   .warn { color:var(--red); font-weight:600; margin:6px 0 0; }
   table { width:100%; border-collapse:collapse; font-size:14px; }
   th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:middle; }
@@ -72,6 +74,19 @@ function renderStatement(st, token) {
   button { font:inherit; padding:8px 14px; border-radius:10px; border:1px solid var(--line); background:#fff; cursor:pointer; }
   .scroll { overflow-x:auto; }
   footer { color:var(--muted); font-size:13px; margin-top:12px; }
+  /* On a phone each entry is a slip, so nothing scrolls sideways. */
+  @media (max-width: 560px) {
+    thead { display:none; }
+    table, tbody { display:block; }
+    tr { display:grid; grid-template-columns:1fr auto; gap:4px 12px; padding:12px 0; border-bottom:1px solid var(--line); }
+    td { display:block; padding:0; border:0; }
+    td.num { grid-column:1 / -1; text-align:left; font-size:22px; font-weight:700; }
+    td:nth-child(4) { grid-column:1 / -1; text-align:left; color:var(--muted); font-size:14px; font-weight:400; }
+    td:nth-child(4)::before { content:'बाकी / Balance  '; }
+    td:nth-child(5), td:nth-child(6) { grid-column:1 / -1; }
+    td:nth-child(5):has(> .muted) { display:none; }
+    td[colspan] { grid-column:1 / -1; }
+  }
   @media print { body { background:#fff; } .actions, .pay, audio { display:none; } .card { border:none; padding:0; } }
 </style>
 </head>

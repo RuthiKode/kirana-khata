@@ -34,7 +34,7 @@
 
   /* Space, shape, motion */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
-  --r: 6px;
+  --r: 10px;
   --target: 48px;
   --bar-h: 76px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -94,12 +94,12 @@ ul { list-style: none; margin: 0; padding: 0; }
 .brand-mark { width: 40px; height: 40px; border-radius: var(--r); background: var(--bahi); color: #fbe9c8; display: grid; place-items: center; flex: none; }
 .brand-mark svg, .ob-book svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .brand-text { display: flex; flex-direction: column; min-width: 0; }
-.brand-name { font-family: var(--num); font-weight: 600; font-size: var(--t-lg); line-height: 1.1; }
+.brand-name { font-family: var(--num); font-weight: 700; font-size: var(--t-lg); line-height: 1.2; white-space: nowrap; }
 .shop { color: var(--muted); font-size: var(--t-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar-actions { display: flex; align-items: center; gap: var(--s2); }
 .lang-pill {
   display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s3);
-  border: 1px solid var(--edge); border-radius: var(--r); background: var(--paper); font-weight: 600; color: var(--ink);
+  border: 1px solid var(--edge); border-radius: var(--r); background: var(--paper); font-weight: 600; color: var(--ink); white-space: nowrap;
 }
 
 .banner { padding: var(--s2) var(--s4); text-align: center; font-weight: 600; }
@@ -111,21 +111,35 @@ ul { list-style: none; margin: 0; padding: 0; }
 .pages { min-width: 0; }
 
 /* ---------- Home: the page total ---------- */
-.total { padding: var(--s2) 0 var(--s5); }
-.total-label { font-size: var(--t-md); font-weight: 600; color: var(--ink-2); }
-.total-amt {
-  display: inline-block; font-family: var(--num); font-weight: 800; font-size: var(--t-hero); line-height: 1.1;
-  padding-bottom: 2px; border-bottom: 5px double var(--ink); /* the accountant's closing rule */
+.total {
+  padding: var(--s5); margin-bottom: var(--s5); border-radius: 16px; background: var(--bahi); color: #fdf3df;
+  outline: 1px solid rgba(233, 185, 110, .55); outline-offset: -8px; /* the gold stitching */
 }
-.today { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s2); margin-top: var(--s3); color: var(--ink-2); }
+.total-label { font-size: var(--t-md); font-weight: 500; color: #f4dfc0; }
+.total-amt {
+  display: inline-block; margin: 0; font-family: var(--num); font-weight: 800; font-size: var(--t-hero); line-height: 1.15;
+  padding-bottom: 2px; border-bottom: 5px double #e9b96e; /* the accountant's closing rule */
+}
+.today { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s2); margin-top: var(--s4); }
 .today-k { font-weight: 600; margin-right: var(--s1); }
-.today .cr, .today .pd { font-family: var(--num); font-weight: 700; font-size: var(--t-lg); }
-.today-w { margin-right: var(--s3); }
+.today .cr, .today .pd { font-family: var(--num); font-weight: 700; font-size: var(--t-md); padding: 0 var(--s2); border-radius: 20px; background: var(--paper); }
+.today .cr { color: var(--cr); }
+.today .pd { color: var(--pd); }
+.today-w { margin-right: var(--s2); font-size: var(--t-sm); }
 .cr { color: var(--cr); }
 .pd { color: var(--pd); }
 
 /* ---------- Ledger: ruled rows with a red margin rule ---------- */
-.ledger { border-left: 2px solid var(--margin); padding-left: var(--s4); margin-bottom: var(--s6); }
+.ledger {
+  margin-bottom: var(--s5); padding: var(--s2) var(--s3) var(--s2) var(--s4); border: 1px solid var(--line); border-radius: 16px;
+  background: linear-gradient(90deg, transparent 8px, var(--margin) 8px 10px, transparent 10px) var(--slip);
+}
+.rows > li:last-child { border-bottom: 0; }
+.avatar {
+  width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%;
+  background: var(--cr-wash); color: var(--cr); font-family: var(--num); font-weight: 700; font-size: var(--t-md); line-height: 1;
+}
+.avatar.zero { background: var(--pd-wash); color: var(--pd); }
 .ledger-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); min-height: var(--target); border-bottom: 2px solid var(--ink); }
 .ledger-head h2 { font-size: var(--t-lg); font-weight: 600; }
 .count { color: var(--muted); font-family: var(--num); font-weight: 600; }
@@ -149,13 +163,13 @@ ul { list-style: none; margin: 0; padding: 0; }
 .tag.over { background: var(--cr-wash); color: var(--cr); }
 
 /* Limit: how much of the customer's limit is used */
-.limit { display: grid; gap: 2px; font-size: var(--t-sm); color: var(--muted); }
-.limit-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.limit { display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
+.limit-bar { height: 4px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .limit-bar i { display: block; height: 100%; background: var(--pd); }
 .limit.warn .limit-bar i { background: #c98a1a; }
 .limit.over .limit-bar i { background: var(--cr); }
 .limit.over { color: var(--cr); font-weight: 600; }
-.row .limit { margin-top: var(--s1); max-width: 240px; }
+.row .limit { margin-top: var(--s1); max-width: 180px; }
 
 /* Column heads for the ledgers */
 .cols { display: grid; gap: var(--s3); padding: var(--s2) 0; color: var(--muted); font-size: var(--t-sm); font-weight: 600; border-bottom: 1px solid var(--line); }
@@ -171,7 +185,8 @@ ul { list-style: none; margin: 0; padding: 0; }
 .entry .num { text-align: right; font-weight: 700; font-size: var(--t-md); }
 .play { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--edge); border-radius: 50%; background: var(--slip); color: var(--saffron-ink); }
 .play .ic { width: 18px; height: 18px; fill: currentColor; stroke: none; }
-.remind-btn { width: var(--target); height: var(--target); display: grid; place-items: center; border: 1px solid var(--edge); border-radius: var(--r); background: transparent; color: var(--ink-2); flex: none; }
+.remind-btn { width: var(--target); height: var(--target); display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--saffron-wash); color: var(--saffron-ink); flex: none; }
+.remind-btn-space { width: var(--target); flex: none; }
 
 .filters { display: flex; gap: var(--s2); padding: var(--s3) 0; flex-wrap: wrap; }
 .chip { min-height: 44px; padding: 0 var(--s3); border: 1px solid var(--edge); border-radius: var(--r); background: transparent; font-weight: 600; color: var(--ink-2); }
@@ -253,7 +268,8 @@ ul { list-style: none; margin: 0; padding: 0; }
   height: var(--bar-h); padding: var(--s2) 2px; border: 0; background: none; color: var(--muted); font-size: 14px; font-weight: 600; line-height: 1.15; text-align: center;
 }
 .tab .bi-loc { font-size: 13px; color: inherit; }
-.tab[aria-current="page"] { color: var(--ink); box-shadow: inset 0 3px 0 var(--bahi); }
+.tab[aria-current="page"] { color: var(--bahi); font-weight: 700; box-shadow: inset 0 3px 0 var(--bahi); }
+.tab[aria-current="page"] .ic { stroke-width: 2.2; }
 .speak { display: flex; flex-direction: column; align-items: center; gap: 2px; height: calc(var(--bar-h) + 24px); margin-top: -24px; padding: 0 0 var(--s2); border: 0; background: none; color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.15; }
 .speak-ring { width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; background: var(--saffron); color: #fff; border: 4px solid var(--paper-2); box-shadow: 0 0 0 1px var(--line); }
 .speak-ring svg { width: 30px; height: 30px; }
@@ -380,7 +396,16 @@ ul { list-style: none; margin: 0; padding: 0; }
   .cols-cust { grid-template-columns: 1fr 120px 104px 48px; }
 }
 
+@media (max-width: 430px) {
+  .bar { gap: var(--s2); padding-left: var(--s3); padding-right: var(--s3); }
+  .bar-actions .lang-pill { font-size: var(--t-sm); padding: 0 var(--s2); gap: var(--s1); }
+  .lang-pill .ic { width: 18px; height: 18px; }
+  .brand { gap: var(--s2); }
+  .brand-mark { width: 36px; height: 36px; }
+  .brand-name { font-size: var(--t-md); }
+}
 @media (max-width: 370px) {
+  .brand-mark { display: none; }
   :root { --t-hero: 40px; }
   .tab { font-size: 12px; }
 }
@@ -426,3 +451,5 @@ ul { list-style: none; margin: 0; padding: 0; }
 
 .who.editable { cursor: pointer; }
 .who.editable .row-name { text-decoration: underline dotted; text-underline-offset: 3px; }
+.desk-mic .btn { margin-top: var(--s3); }
+.cols-cust span:nth-child(3) { text-align: right; }

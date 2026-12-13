@@ -696,6 +696,14 @@ function tagsFor(c) {
   return tags;
 }
 
+// The first letter as written (a whole Indic syllable where the browser can split one).
+function avatar(c) {
+  const first = window.Intl?.Segmenter ? [...new Intl.Segmenter().segment(c.name)][0]?.segment : c.name[0];
+  const face = el('span', c.balance > 0 ? 'avatar' : 'avatar zero', (first || '').toUpperCase());
+  face.setAttribute('aria-hidden', 'true');
+  return face;
+}
+
 function remindButton(c) {
   const b = button(icon('bell'), (e) => { e.stopPropagation(); send(`remind ${c.name}`); }, 'remind-btn');
   b.setAttribute('aria-label', `${tb('remind')}: ${c.name}`);
@@ -739,7 +747,7 @@ function renderAttention() {
     if (tags.length) meta.append(...tags);
     else if (c.overdueDays >= 7) meta.append(tb('days', { n: c.overdueDays }));
     main.append(name, meta);
-    row.append(main, el('span', 'row-amt cr', rupees(c.balance)));
+    row.append(avatar(c), main, el('span', 'row-amt cr', rupees(c.balance)));
     li.append(row, remindButton(c));
     box.append(li);
   }
@@ -765,7 +773,7 @@ function renderCustomers() {
     if (tags.length) { const meta = el('span', 'row-meta'); meta.append(...tags); who.append(meta); }
     const amt = el('span', c.balance > 0 ? 'row-amt cr' : 'row-amt zero', c.balance > 0 ? rupees(c.balance) : tb('clear'));
     grid.append(who, limitNode(c), amt);
-    row.append(grid);
+    row.append(avatar(c), grid);
     li.append(row, c.balance > 0 ? remindButton(c) : el('span', 'remind-btn-space'));
     if (c.id === app.lastChangedCustomer) li.classList.add('changed');
     list.append(li);
