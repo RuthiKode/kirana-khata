@@ -83,3 +83,14 @@ test('the Pay Now link opens without the ledger, with the amount filled in', asy
   const page = await (await realFetch(url)).text();
   assert.match(page, /upi:\/\/pay\?pa=shop@okaxis&amp;pn=[^"]+&amp;am=450\.00/);
 });
+
+test('"send bill" sends it without a tap for the owner ledger', async () => {
+  const space = 'ownershop12345';
+  store.inSpace(space, () => { store.reset(); phones(); store.save(); });
+  sent.length = 0;
+  const r = await say(space, 'send Ramesh his bill');
+  assert.strictEqual(sent.length, 1);
+  assert.strictEqual(sent[0].to, '919876543210');
+  assert.match(r.reply, /Bills sent: 1/);
+  assert.strictEqual(r.reminder, undefined);
+});

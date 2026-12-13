@@ -754,7 +754,8 @@ function render(state) {
   $('shop').textContent = state.shop;
   app.serverAsr = Boolean(state.voice?.server);
   if (app.serverAsr) $('voiceNote').hidden = true;
-  $('aiBadge').textContent = `Speech: ${app.serverAsr ? `${ASR_NAMES[state.voice.server] || state.voice.server} on the server, browser speech as backup` : 'browser speech'}. Understanding: ${state.ai?.enabled ? `rules + AI fallback (${state.ai.model})` : 'built-in rules, no API key needed'}.`;
+  // The ledger id is what WHATSAPP_OWNER_SPACE must hold to send bills itself.
+  $('aiBadge').textContent = `Shop ID: ${state.space || '-'}. Speech: ${app.serverAsr ? `${ASR_NAMES[state.voice.server] || state.voice.server} on the server, browser speech as backup` : 'browser speech'}. Understanding: ${state.ai?.enabled ? `rules + AI fallback (${state.ai.model})` : 'built-in rules, no API key needed'}.`;
   $('sTotal').textContent = rupees(state.summary.total);
   $('custNames').replaceChildren(...state.customers.map((c) => { const o = el('option'); o.value = c.name; return o; }));
   renderAttention();

@@ -57,25 +57,33 @@ async function sendText(to, body) {
 }
 
 // Sending from the shop's number is switched on for one ledger only, because a
-// public site must not let any visitor message people. Meta only delivers a
-// first message like this as an approved template ({{1}} name, {{2}} amount,
-// {{3}} due date, {{4}} link).
+// public site must not let any visitor message people. Two ways to send:
+//   WHATSAPP_BILL_TEMPLATE  an approved template ({{1}} name, {{2}} amount,
+//                           {{3}} due date, {{4}} link); reaches anyone.
+//   WHATSAPP_FREEFORM=1     the full bill as text. Meta delivers it only to
+//                           people who messaged the number in the last 24 hours.
 function canSendBills(space) {
   const e = process.env;
-  return Boolean(e.WHATSAPP_TOKEN && e.WHATSAPP_PHONE_NUMBER_ID && e.WHATSAPP_BILL_TEMPLATE && e.WHATSAPP_OWNER_SPACE && e.WHATSAPP_OWNER_SPACE === space);
+  return Boolean(e.WHATSAPP_TOKEN && e.WHATSAPP_PHONE_NUMBER_ID && (e.WHATSAPP_BILL_TEMPLATE || e.WHATSAPP_FREEFORM === '1')
+    && e.WHATSAPP_OWNER_SPACE && e.WHATSAPP_OWNER_SPACE === space);
 }
 
 async function sendBill(bill, link) {
+  const name = process.env.WHATSAPP_BILL_TEMPLATE;
+  const content = name
+    ? { type: 'template', template: {
+      name,
+      language: { code: process.env.WHATSAPP_BILL_TEMPLATE_LANG || 'en' },
+      components: [{ type: 'body', parameters: [bill.name, `₹${bill.amount}`, bill.due || '-', link].map((text) => ({ type: 'text', text: String(text) })) }],
+    } }
+    : { type: 'text', text: { body: `${bill.message}\n🔗 ${link}`.slice(0, 4000) } };
   const res = await fetch(graph(`${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`), {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.WHATSAPP_TOKEN}` },
-    body: JSON.stringify({ messaging_product: 'whatsapp', to: bill.phone, type: 'template', template: {
-      name: process.env.WHATSAPP_BILL_TEMPLATE,
-      language: { code: process.env.WHATSAPP_BILL_TEMPLATE_LANG || 'en' },
-      components: [{ type: 'body', parameters: [bill.name, `₹${bill.amount}`, bill.due || '-', link].map((text) => ({ type: 'text', text: String(text) })) }],
-    } }),
+    body: JSON.stringify({ messaging_product: 'whatsapp', to: bill.phone, ...content }),
     signal: AbortSignal.timeout(10000),
   });
+  if (!res.ok) console.warn('WhatsApp send failed:', res.status, (await res.text().catch(() => '')).slice(0, 200));
   return res.ok;
 }
 

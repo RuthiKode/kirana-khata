@@ -88,13 +88,24 @@ async function finishBills(result, lang, base) {
     const text = encodeURIComponent(result.bills ? `${bill.message}\n🔗 ${bill.statement}` : bill.message);
     bill.whatsapp = `https://wa.me/${bill.phone}?text=${text}`;
   }
-  if (!result.bills || !whatsapp.canSendBills(store.spaceId())) return;
-  let sent = 0;
-  for (const bill of result.bills) sent += (await whatsapp.sendBill(bill, bill.statement).catch(() => false)) ? 1 : 0;
-  const reply = replies(lang).billsSent(sent, result.bills.length - sent);
+  if (!whatsapp.canSendBills(store.spaceId())) return;
+  const single = !result.bills && result.reminder;
+  const queue = result.bills || (single && single.phone ? [single] : []);
+  if (!queue.length) return;
+  if (single) {
+    const customer = store.getCustomer(result.customerId);
+    Object.assign(single, { name: customer.name });
+  }
+  const failed = [];
+  for (const bill of queue) if (!await whatsapp.sendBill(bill, bill.statement).catch(() => false)) failed.push(bill);
+  // A single bill that could not be sent opens in WhatsApp as before.
+  if (single && failed.length) return;
+  const reply = replies(lang).billsSent(queue.length - failed.length, failed.length);
   result.reply = String(reply);
   result.say = { key: reply.key, args: reply.args };
-  delete result.bills;
+  delete result.reminder;
+  // Whatever did not go stays on screen, one tap each.
+  if (failed.length) result.bills = failed; else delete result.bills;
 }
 
 const routes = {
