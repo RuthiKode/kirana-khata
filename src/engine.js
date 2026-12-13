@@ -12,6 +12,7 @@ const { normalize, skeleton } = require('./translit');
 const { replies } = require('./replies');
 const { GRAMMAR } = require('./lexicon');
 const llm = require('./llm');
+const phrases = require('./phrases');
 
 const CONFIRM_ABOVE = 10000;
 
@@ -67,13 +68,6 @@ function sendBills(lang) {
   const bills = billTargets().ready.map((c) => ({ customerId: c.id, name: nameIn(c, lang), ...billFor(c, lang) }));
   return { status: 'done', reply: bills.length ? r.billsTap(bills.length) : r.billsNone(), bills };
 }
-
-const ALL_RE = /\b(?:al|all|sab|sabko|sabako|sabka|sabhi|sabke|sabake|everyone|everybody|andariki|andarikee)\b/;
-
-// "Open Ruthik's account", "Ruthik ka khata kholo".
-const OPEN_RE = /\b(?:open|khol\w*|teru\w*|show)\b/;
-const ACCOUNT_RE = /\b(?:acount|account|khata|hisab|ledger)\b/;
-const OPEN_WORDS = /^(?:open|khol\w*|teru\w*|show|acounts?|accounts?|khata|hisab|ledger|the|my|of|for|please|karo|kar|do|de|ka|ki|ke|s)$/;
 
 // "Delete Suresh", "Suresh ko delete karo". Entries are changed on the khata
 // instead, so sentences about an entry are left alone.
@@ -465,20 +459,30 @@ async function understand(text, lang = 'en', pending = null, { alts = [], comman
 
   if (parsed.refused) return { status: 'done', reply: r.cancelled(), intent: 'refused' };
   const named = matchCustomers(parsed.nameTokens, store.customers());
-  const spoken = normalize(text.replace(/['’]s\b/gi, '')).replace(/[^a-z0-9 ]+/g, ' ');
-  if (OPEN_RE.test(spoken) && ACCOUNT_RE.test(spoken) && parsed.amount === null) {
-    const nameTokens = spoken.split(' ').filter((w) => w && !OPEN_WORDS.test(w));
-    if (nameTokens.length) return { ...withCustomer('balance', { ...parsed, nameTokens, rawName: null, open: true }, text, lang), intent: 'open' };
+  const spoken = normalize(text.replace(/['’]s\b/gi, '')).replace(/[^a-z0-9 ]+/g, ' ').trim().replace(/ +/g, ' ');
+  // A command about one known customer, or null if the words name nobody we know.
+  const about = (kind, nameTokens, extra) => (nameTokens && matchCustomers(nameTokens, store.customers()).length
+    ? { ...withCustomer(kind, { ...parsed, nameTokens, rawName: null, ...extra }, text, lang), intent: extra ? 'open' : kind } : null);
+  if (parsed.amount === null) {
+    const opening = phrases.openName(spoken);
+    if (opening) return about('balance', opening, { open: true }) || { status: 'done', reply: r.notFound(displayName(opening[0])), intent: 'open' };
+    const wish = DELETE_RE.exec(spoken);
+    const gone = wish && !ENTRY_RE.test(spoken) ? (wish[1] || wish[2]).split(' ').filter((w) => w && !DELETE_WORDS.test(w)) : phrases.nameBefore(spoken, phrases.DELETE_RE, lang);
+    const removal = about('delete', gone);
+    if (removal) return removal;
+    const fresh = parsed.intent === 'add' ? null : phrases.newCustomer(spoken) || phrases.nameBefore(spoken, phrases.ADD_RE, lang);
+    if (fresh && !matchCustomers(fresh, store.customers()).length) {
+      const name = fresh.map(displayName).join(' ');
+      return { ...askNewPhone(name, null, r.newPhone(name)), intent: 'add' };
+    }
+    if (phrases.wantsAllBills(spoken)) return { ...askBills(lang), intent: 'bills' };
+    if (phrases.DUES_RE.test(spoken)) parsed.intent = 'dues';
+    if (phrases.BALANCE_RE.test(spoken) && named.length) parsed.intent = 'balance';
+    if (phrases.SUMMARY_RE.test(spoken) && !named.length) parsed.intent = 'summary';
+  } else if (parsed.intent === 'credit' && phrases.GAVE_RE.test(spoken) && !phrases.CREDIT_WORDS.test(spoken)) {
+    parsed.intent = 'payment';
+    parsed.fallback = true;
   }
-  const wish = DELETE_RE.exec(spoken.trim().replace(/ +/g, ' '));
-  if (wish && parsed.amount === null && !ENTRY_RE.test(spoken)) {
-    const nameTokens = (wish[1] || wish[2]).split(' ').filter((w) => w && !DELETE_WORDS.test(w));
-    if (nameTokens.length) return { ...withCustomer('delete', { ...parsed, nameTokens, rawName: null }, text, lang), intent: 'delete' };
-  }
-  const allBills = !named.length && /\b(?:bil|bils|bills|statements?)\b/.test(parsed.norm)
-    && (/\b(?:bils|bills|statements)\b/.test(parsed.norm) || ALL_RE.test(parsed.norm))
-    && /bhej|\bsend\b|pamp/.test(parsed.norm);
-  if (allBills) return { ...askBills(lang), intent: 'bills' };
   // Changing or removing an old entry is done on that customer's khata, where
   // the shopkeeper can see which one; speech never guesses.
   if (parsed.edit && named.length === 1 && parsed.intent !== 'remind') {
@@ -503,6 +507,7 @@ async function understand(text, lang = 'en', pending = null, { alts = [], comman
     parsed.heardTwoWays = parsed.disagree;
     parsed.disagree ||= check.unsure || /[?]$/.test(text) || /\b(aur|and|or|ya)\b/.test(parsed.norm);
   }
+  if (parsed.intent === 'undo' && (named.length || phrases.BILL_RE.test(normalize(text)))) return { status: 'done', reply: r.repeatCommand() };
   if (parsed.intent === 'undo' && (parsed.disagree || texts.some((t) => parse(t).intent !== 'undo'))) return { status: 'done', reply: r.repeatCommand() };
   // "Ramesh ka khata dikhao" is a balance question.
   if (parsed.intent === 'unknown' && /\b(khata|hisab) (dikha|bata)/.test(parsed.norm)) parsed.intent = 'balance';
